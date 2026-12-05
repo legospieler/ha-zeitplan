@@ -111,7 +111,7 @@ class ScheduleEngine:
         _LOGGER.warning("Zeitplan-Engine wurde manuell aus dem Sicherheitsmodus wiederhergestellt")
         return not self._paused
 
-    def due_for_day(self, schedule: dict[str, Any], day: date) -> datetime | None:
+    def due_for_day(self, schedule: dict[str, Any], day: date, *, include_excluded: bool = False) -> datetime | None:
         """Return the local occurrence on a date, or None if not applicable."""
         try:
             start = date.fromisoformat(schedule["start_date"])
@@ -122,7 +122,7 @@ class ScheduleEngine:
             _LOGGER.exception("Invalid schedule date/repetition data: %s", schedule.get("id"))
             return None
 
-        if day.isoformat() in schedule.get("excluded_dates", []):
+        if not include_excluded and day.isoformat() in schedule.get("excluded_dates", []):
             return None
         if day < start or (end and day > end) or day.weekday() not in weekdays:
             return None
