@@ -15,7 +15,7 @@ const uid = () => {
   }).replace('xxxxxxxx', seed.slice(-8).padStart(8, '0'));
 };
 class ZeitplanCard extends HTMLElement {
-  setConfig(config) { this.config = config || {}; this._loaded = false; }
+  setConfig(config) { this.config = config || {}; this._entityFilter = this.config.entity || '*'; this._loaded = false; }
   set hass(hass) { this._hass = hass; if (!this._loaded) { this._loaded = true; this.refresh(); } }
   getCardSize() { return 8; }
   async ws(message) { return this._hass.callWS(message); }
@@ -209,11 +209,45 @@ class ZeitplanCard extends HTMLElement {
 }
 customElements.define('zeitplan-card',ZeitplanCard);
 class ZeitplanEntityButton extends HTMLElement {
-  setConfig(config){if(!config.entity)throw new Error('zeitplan-button benötigt entity:');this.config=config;}
+  static getConfigElement(){return document.createElement('zeitplan-button-editor');}
+  static getStubConfig(){return {entity:''};}
+  setConfig(config){this.config=config||{};}
   set hass(hass){this._hass=hass;this.render();}
-  render(){if(!this._hass||!this.config)return;const id=this.config.entity;this.innerHTML='<ha-card><div style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>'+esc(this._hass.states[id]?.attributes?.friendly_name||id)+'</span><button id="open" title="Zeitpläne anzeigen">◷</button></div><div id="panel" hidden></div></ha-card>';this.querySelector('#open').onclick=()=>{const panel=this.querySelector('#panel');panel.hidden=!panel.hidden;if(!panel.hidden){panel.innerHTML='';const card=document.createElement('zeitplan-card');card.setConfig({title:'Zeitpläne',entity:id});panel.appendChild(card);card.hass=this._hass;}};}
+  render(){
+    if(!this._hass||!this.config)return;
+    const id=this.config.entity||'';
+    const name=id?(this._hass.states[id]?.attributes?.friendly_name||id):'Bitte Entität im Karteneditor auswählen';
+    this.innerHTML='<ha-card><div style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>'+esc(name)+'</span><button id="open" title="Zeitpläne anzeigen" '+(!id?'disabled':'')+'>◷</button></div><div id="panel" hidden></div></ha-card>';
+    this.querySelector('#open').onclick=()=>{
+      if(!id)return;
+      const panel=this.querySelector('#panel');panel.hidden=!panel.hidden;
+      if(!panel.hidden){panel.innerHTML='';const card=document.createElement('zeitplan-card');card.setConfig({title:'Zeitpläne',entity:id});panel.appendChild(card);card.hass=this._hass;}
+    };
+  }
 }
 customElements.define('zeitplan-button',ZeitplanEntityButton);
+
+class ZeitplanButtonEditor extends HTMLElement {
+  setConfig(config){this.config=config||{};this.render();}
+  set hass(hass){this._hass=hass;this.render();}
+  connectedCallback(){this.render();}
+  render(){
+    if(!this._hass)return;
+    this.innerHTML='<ha-form></ha-form>';
+    const form=this.querySelector('ha-form');
+    form.hass=this._hass;
+    form.data={entity:this.config?.entity||''};
+    form.schema=[{name:'entity',label:'Entität für diese Zeitplan-Schaltfläche',required:true,selector:{entity:{}}}];
+    form.computeLabel=(schema)=>schema.label||schema.name;
+    form.addEventListener('value-changed',ev=>{
+      ev.stopPropagation();
+      const config={...this.config,entity:ev.detail.value.entity||''};
+      this.config=config;
+      this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
+    });
+  }
+}
+customElements.define('zeitplan-button-editor',ZeitplanButtonEditor);
 window.customCards=window.customCards||[];
 window.customCards.push({type:'zeitplan-card',name:'Zeitplan',description:'Lokale Zeitplanverwaltung'});
 window.customCards.push({type:'zeitplan-button',name:'Zeitplan-Schaltfläche',description:'Zeitpläne einer Entität'});
