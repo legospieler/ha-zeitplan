@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+from datetime import date, time
+from typing import Any
+from uuid import uuid4
+
+
+class ScheduleError(ValueError):
+    """Invalid schedule configuration."""
+
+
+ALLOWED_TIME_TYPES = {"fixed", "sunrise", "sunset"}
+MAX_CONDITION_DEPTH = 8
+MAX_CONDITION_CHILDREN = 20
+
+
+def _validate_condition(node: Any, depth: int = 0) -> None:
+    if node is None:
+        return
+    if depth > MAX_CONDITION_DEPTH or not isinstance(node, dict):
+        raise ScheduleError("Bedingung ist ungültig oder zu tief verschachtelt (max. 8 Ebenen)")
+    op = node.get("operator")
+    if op in ("and", "or"):
+        children = node.get("children")
+        if not isinstance(children, list) or not 1 <= len(children) <= MAX_CONDITION_CHILDREN:
+            raise ScheduleError("UND-/ODER-Gruppen benötigen 1 bis 20 Bedingungen")
+        for child in children:
+            _validate_condition(child, depth + 1)
+        return
+    if node.get("type") not in ("home", "away", "zone", "state"):
+        raise ScheduleError("Unbekannter Bedingungstyp")
+    entity_id = node.get("entity_id")
+    if not isinstance(entity_id, str) or "." not in entity_id:
+        raise ScheduleError("Für eine Bedingung muss eine Entität ausgewählt sein")
+    if node["type"] == "zone" and not isinstance(node.get("zone_entity_id"), str):
+        raise ScheduleError("Bitte eine Home-Assistant-Zone auswählen")
+    if node["type"] == "state" and not isinstance(node.get("state"), str):
+        raise ScheduleError("Bitte einen Vergleichszustand angeben")
+
+
+def _json_safe(value: Any, depth: int = 0) -> bool:
+    if depth > 8:
+        return False
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return True
+    if isinstance(value, list):
+        return len(value) <= 100 and all(_json_safe(item, depth + 1) for item in value)
+    if isinstance(value, dict):
+        return len(value) <= 100 and all(isinstance(k, str) and _json_safe(v, depth + 1) for k, v in value.items())
+    return False
+
+
+def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        raise ScheduleError("Zeitplan muss ein Objekt sein")
+    s = dict(data)
+    s.setdefault("id", str(uuid4()))
+    if not isinstance(s.get("name"), str) or not s["name"].strip():
+        raise ScheduleError("Name fehlt")
+    s["name"] = s["name"].strip()[:100]
+
+    targets = s.get("targets")
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 50:
+        raise ScheduleError("Ein Zeitplan benötigt 1 bis 50 Zielaktionen")
+    clean_targets = []
+    for target in targets:
+        if not isinstance(target, dict):
+            raise ScheduleError("Ungültige Zielaktion")
+        entity_id, service = target.get("entity_id"), target.get("service")
+        if not isinstance(entity_id, str) or "." not in entity_id or not isinstance(service, str) or "." not in service:
+            raise ScheduleError("Jede Zielaktion benötigt eine Entität und einen Dienst im Format domain.service")
+        domain = service.split(".", 1)[0]
+        entity_domain = entity_id.split(".", 1)[0]
+        if domain not in (entity_domain, "homeassistant"):
+            raise ScheduleError(f"Der Dienst {service} passt nicht zur Entität {entity_id}")
+        service_data = target.get("service_data", {})
+        if not isinstance(service_data, dict) or not _json_safe(service_data):
+            raise ScheduleError("Ungültige Aktionsdaten (nur JSON-kompatible Werte erlaubt)")
+        forbidden = {"entity_id", "device_id", "area_id", "floor_id", "target"}
+        if forbidden.intersection(service_data):
+            raise ScheduleError("Zielauswahl darf nur über die ausgewählte Entität erfolgen")
+        clean_targets.append({
+            "entity_id": entity_id,
+            "service": service,
+            "service_data": dict(service_data),
+            "value_label": str(target.get("value_label", service))[:100],
+            "continue_on_error": bool(target.get("continue_on_error", True)),
+        })
+
+    time_type = s.get("time_type", "fixed")
+    if time_type not in ALLOWED_TIME_TYPES:
+        raise ScheduleError("Ungültiger Zeittyp")
+    try:
+        clock = time.fromisoformat(s.get("time", "07:00"))
+        if clock.tzinfo is not None:
+            raise ValueError("Timezone not allowed in local wall time")
+        start = date.fromisoformat(s["start_date"])
+        end = date.fromisoformat(s["end_date"]) if s.get("end_date") else None
+    except (ValueError, KeyError, TypeError) as err:
+        raise ScheduleError("Ungültige Uhrzeit oder Datumsangabe") from err
+    if end and end < start:
+        raise ScheduleError("Enddatum darf nicht vor dem Startdatum liegen")
+
+    try:
+        interval = int(s.get("interval_weeks", 1))
+        weekdays = [int(day) for day in s.get("weekdays", [])]
+        offset = int(s.get("offset", 0))
+    except (TypeError, ValueError) as err:
+        raise ScheduleError("Wiederholung oder Offset ist ungültig") from err
+    if interval not in (1, 2, 3, 4):
+        raise ScheduleError("Intervall muss 1 bis 4 Wochen betragen")
+    if not weekdays or any(day not in range(7) for day in weekdays):
+        raise ScheduleError("Mindestens ein gültiger Wochentag ist erforderlich")
+    if offset < -120 or offset > 120 or offset % 5:
+        raise ScheduleError("Sonnenzeit-Offset muss zwischen -120 und +120 Minuten in 5-Minuten-Schritten liegen")
+    if time_type == "fixed" and offset != 0:
+        s["offset"] = 0
+
+    _validate_condition(s.get("condition"))
+    s["targets"] = clean_targets
+    s["enabled"] = bool(s.get("enabled", True))
+    s["entity_enabled"] = {str(k): bool(v) for k, v in (s.get("entity_enabled") or {}).items()}
+    s["interval_weeks"] = interval
+    s["weekdays"] = sorted(set(weekdays))
+    s["offset"] = offset if time_type != "fixed" else 0
+    s["time_type"] = time_type
+    s.setdefault("condition", None)
+    return s
+
+
+def _known_state(state_obj) -> bool:
+    return state_obj is not None and state_obj.state not in ("unknown", "unavailable", "none", "")
+
+
+def _coordinates_in_zone(state_obj, zone_state) -> bool | None:
+    """Return coordinate membership when the source exposes lat/lon attributes."""
+    try:
+        lat = float(state_obj.attributes.get("latitude"))
+        lon = float(state_obj.attributes.get("longitude"))
+        zlat = float(zone_state.attributes["latitude"])
+        zlon = float(zone_state.attributes["longitude"])
+        radius = float(zone_state.attributes.get("radius", 100))
+    except (TypeError, ValueError, KeyError):
+        return None
+    from math import asin, cos, radians, sin, sqrt
+    earth_radius = 6_371_000
+    dlat = radians(zlat - lat)
+    dlon = radians(zlon - lon)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat)) * cos(radians(zlat)) * sin(dlon / 2) ** 2
+    distance = 2 * earth_radius * asin(sqrt(min(1.0, a)))
+    return distance <= radius
+
+
+def condition_matches(hass, node: dict[str, Any] | None) -> tuple[bool, str]:
+    """Evaluate nested conditions fail-safe; unknown/unavailable is never true."""
+    if not node:
+        return True, "Keine Standortbedingung"
+    op = node.get("operator")
+    if op in ("and", "or"):
+        results = [condition_matches(hass, child) for child in node.get("children", [])]
+        if not results:
+            return False, "Leere Bedingungsgruppe"
+        ok = all(result[0] for result in results) if op == "and" else any(result[0] for result in results)
+        failed = [result[1] for result in results if not result[0]]
+        return ok, ("Alle UND-Bedingungen erfüllt" if op == "and" else "Mindestens eine ODER-Bedingung erfüllt") if ok else "; ".join(failed)[:300]
+
+    entity_id = node.get("entity_id", "")
+    state_obj = hass.states.get(entity_id)
+    if not _known_state(state_obj):
+        return False, f"Status/Standort von {entity_id} ist unbekannt"
+    actual = state_obj.state
+    kind = node.get("type")
+    if kind == "home":
+        home_zone = hass.states.get("zone.home")
+        coordinate_match = _coordinates_in_zone(state_obj, home_zone) if home_zone is not None else None
+        ok = coordinate_match if coordinate_match is not None else actual.casefold() == "home"
+        expected = "zu Hause"
+    elif kind == "away":
+        home_zone = hass.states.get("zone.home")
+        coordinate_match = _coordinates_in_zone(state_obj, home_zone) if home_zone is not None else None
+        ok = (not coordinate_match) if coordinate_match is not None else actual.casefold() != "home"
+        expected = "nicht zu Hause"
+    elif kind == "zone":
+        zone_entity_id = node.get("zone_entity_id", "")
+        zone_state = hass.states.get(zone_entity_id)
+        if not zone_entity_id.startswith("zone.") or not _known_state(zone_state):
+            return False, f"Zone {zone_entity_id} ist nicht verfügbar"
+        expected_state = zone_entity_id.split(".", 1)[1]
+        coordinate_match = _coordinates_in_zone(state_obj, zone_state)
+        if coordinate_match is not None:
+            ok = coordinate_match
+        else:
+            expected_name = str(zone_state.attributes.get("friendly_name", expected_state)).casefold()
+            ok = actual.casefold() in {expected_state.casefold(), expected_name}
+        expected = f"Zone {zone_state.attributes.get('friendly_name', expected_state)}"
+    else:
+        ok = actual == str(node.get("state", ""))
+        expected = f"Zustand {node.get('state')}"
+    return ok, f"{entity_id}: {'erfüllt' if ok else f'{actual} statt {expected}'}"
