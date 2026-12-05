@@ -193,7 +193,8 @@ class ZeitplanCard extends HTMLElement {
       const service=row.querySelector('.service');
       entity.onchange=()=>this.renderTargetRow(row);
       service.onchange=()=>this.renderTargetRow(row,service.value);
-      this.renderTargetRow(row,row.dataset.service||service.value, row._serviceData||null);
+      let storedData=null;try{storedData=JSON.parse(row.dataset.serviceData||'{}');}catch(e){}
+      this.renderTargetRow(row,row.dataset.service||service.value,storedData);
       row.dataset.service='';
       row._serviceData=null;
     });
@@ -202,8 +203,8 @@ class ZeitplanCard extends HTMLElement {
     const entity=t.entity_id||'';
     const options=this.entityOptions(entity,this._editorFilter||'*',this._editorAdvanced||false);
     const service=t.service||'';
-    const serviceData=JSON.stringify(t.service_data||{}).replace(/</g,'\\u003c');
-    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+options+'</select><label>Aktion</label><select class="service"></select><div class="value-area"></div></div>';
+    const serviceData=JSON.stringify(t.service_data||{});
+    return '<div class="target-edit" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+options+'</select><label>Aktion</label><select class="service"></select><div class="value-area"></div></div>';
   }
 }
 customElements.define('zeitplan-card',ZeitplanCard);
