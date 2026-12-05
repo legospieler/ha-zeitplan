@@ -75,6 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "schedules": schedules,
         "history": saved.get("history", [])[-MAX_HISTORY:],
         "entity_locks": saved.get("entity_locks") or {},
+        "engine_safety": saved.get("engine_safety") or {},
         "persist_lock": asyncio.Lock(),
         "engine": None,
     }
@@ -86,6 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "schedules": data["schedules"],
                 "history": data["history"][-MAX_HISTORY:],
                 "entity_locks": data["entity_locks"],
+                "engine_safety": data.get("engine_safety", {}),
             }
             await store.async_save(payload)
 
@@ -159,12 +161,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             log(schedule, "skipped", "Keine Zielaktion wurde ausgeführt", due)
         await persist()
 
+    async def safety_changed(status: dict[str, Any]) -> None:
+        data["engine_safety"] = dict(status)
+        await persist()
+
     engine = ScheduleEngine(
         hass,
         schedules=lambda: data["schedules"],
         execute=execute,
         log=log,
         persist=persist,
+        initial_safety_state=data.get("engine_safety"),
+        safety_changed=safety_changed,
     )
     data["engine"] = engine
 
@@ -240,6 +248,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "zones": _zone_list(hass),
             "location_entities": _location_entities(hass),
             "next_run": engine.next_run.isoformat() if engine.next_run else None,
+            "engine_safety": engine.safety_status,
         })
 
     @websocket_api.websocket_command({vol.Required("type"): "zeitplan/save", vol.Required("schedule"): dict})
@@ -306,6 +315,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await persist()
         connection.send_result(msg["id"], True)
 
+    @websocket_api.websocket_command({vol.Required("type"): "zeitplan/safety_resume"})
+    @websocket_api.async_response
+    async def ws_safety_resume(hass, connection, msg):
+        if not engine.safety_status["paused"]:
+            connection.send_result(msg["id"], {"resumed": False, "reason": "Engine ist nicht angehalten", "engine_safety": engine.safety_status})
+            return
+        resumed = await engine.async_resume()
+        if resumed:
+            log({"id": "engine", "name": "Zeitplan-Engine"}, "safety_resumed", "Sicherheitsmodus manuell aufgehoben; Engine wieder gestartet")
+            await persist()
+        connection.send_result(msg["id"], {"resumed": resumed, "engine_safety": engine.safety_status})
+
     @websocket_api.websocket_command({vol.Required("type"): "zeitplan/upcoming", vol.Required("days"): int})
     @websocket_api.async_response
     async def ws_upcoming(hass, connection, msg):
@@ -322,7 +343,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await persist()
         connection.send_result(msg["id"], True)
 
-    for command in (ws_list, ws_save, ws_delete, ws_toggle, ws_entity_toggle, ws_upcoming, ws_entity_global_toggle):
+    for command in (ws_list, ws_save, ws_delete, ws_toggle, ws_entity_toggle, ws_upcoming, ws_entity_global_toggle, ws_safety_resume):
         websocket_api.async_register_command(hass, command)
 
     engine.reschedule()
