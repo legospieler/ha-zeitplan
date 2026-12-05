@@ -219,12 +219,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for schedule in data["schedules"]:
             for offset in range(days_back + days_forward + 1):
                 day = start.date() + timedelta(days=offset)
-                due = engine.due_for_day(schedule, day)
+                due = engine.due_for_day(schedule, day, include_excluded=True)
                 if due is not None and start <= due <= now + timedelta(days=days_forward):
                     events.append({
                         "schedule_id": schedule["id"], "name": schedule["name"],
                         "at": due.isoformat(), "enabled": schedule.get("enabled", True),
                         "targets": schedule["targets"], "condition": schedule.get("condition"),
+                        "time_type": schedule.get("time_type", "fixed"),
+                        "offset": schedule.get("offset", 0),
+                        "excluded": day.isoformat() in schedule.get("excluded_dates", []),
                     })
         return sorted(events, key=lambda event: event["at"])
 
@@ -341,6 +344,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         engine.reschedule()
         connection.send_result(msg["id"], {"excluded": True, "date": occurrence_date})
 
+    @websocket_api.websocket_command({
+        vol.Required("type"): "zeitplan/include_occurrence",
+        vol.Required("schedule_id"): str,
+        vol.Required("date"): str,
+    })
+    @websocket_api.async_response
+    async def ws_include_occurrence(hass, connection, msg):
+        from datetime import date as date_type
+        try:
+            occurrence_date = date_type.fromisoformat(msg["date"]).isoformat()
+        except (TypeError, ValueError):
+            connection.send_error(msg["id"], "invalid_date", "Ungültiges Termindatum")
+            return
+        item = next((schedule for schedule in data["schedules"] if schedule.get("id") == msg["schedule_id"]), None)
+        if item is None:
+            connection.send_error(msg["id"], "not_found", "Zeitplan nicht gefunden")
+            return
+        excluded = set(item.get("excluded_dates", []))
+        if occurrence_date not in excluded:
+            connection.send_error(msg["id"], "not_excluded", "Dieser Termin ist nicht ausgenommen")
+            return
+        excluded.remove(occurrence_date)
+        item["excluded_dates"] = sorted(excluded)
+        log(item, "occurrence_included", f"Einzeltermin am {occurrence_date} wieder in die Serie aufgenommen")
+        await persist()
+        engine.reschedule()
+        connection.send_result(msg["id"], {"included": True, "date": occurrence_date})
+
     @websocket_api.websocket_command({vol.Required("type"): "zeitplan/toggle", vol.Required("schedule_id"): str, vol.Required("enabled"): bool})
     @websocket_api.async_response
     async def ws_toggle(hass, connection, msg):
@@ -394,7 +425,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await persist()
         connection.send_result(msg["id"], True)
 
-    for command in (ws_list, ws_save, ws_delete, ws_exclude_occurrence, ws_toggle, ws_entity_toggle, ws_upcoming, ws_entity_global_toggle, ws_safety_resume):
+    for command in (ws_list, ws_save, ws_delete, ws_exclude_occurrence, ws_include_occurrence, ws_toggle, ws_entity_toggle, ws_upcoming, ws_entity_global_toggle, ws_safety_resume):
         websocket_api.async_register_command(hass, command)
 
     engine.reschedule()
