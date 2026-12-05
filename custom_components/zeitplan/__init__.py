@@ -11,7 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.helpers.storage import Store
-from homeassistant.components import websocket_api
+from homeassistant.components import websocket_api, persistent_notification
 from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, MAX_HISTORY
@@ -163,6 +163,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def safety_changed(status: dict[str, Any]) -> None:
         data["engine_safety"] = dict(status)
+        notification_id = f"zeitplan_safety_{entry.entry_id}"
+        if status.get("paused"):
+            persistent_notification.async_create(
+                hass,
+                "Die Zeitplan-Engine wurde aus Sicherheitsgründen angehalten. "
+                f"Grund: {status.get('reason') or 'Unbekannter Fehler'}. "
+                "Bitte das Ausführungsprotokoll prüfen und die Engine anschließend "
+                "über die Zeitplan-Karte manuell wiederherstellen.",
+                title="Zeitplan: Sicherheitsmodus aktiv",
+                notification_id=notification_id,
+            )
+        else:
+            persistent_notification.async_dismiss(hass, notification_id)
         await persist()
 
     engine = ScheduleEngine(
