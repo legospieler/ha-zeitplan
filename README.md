@@ -1,53 +1,62 @@
-# Zeitplan für Home Assistant – Scheduler 0.3.1-testfix
+# Zeitplan für Home Assistant – 0.3.2 (Testversion)
 
-Eigenständige lokale Home-Assistant-Custom-Integration mit Lovelace-Karte. Sie ersetzt oder verändert keine vorhandenen Home-Assistant-Automationen.
+Eigenständige lokale Home-Assistant-Custom-Integration. Sie greift nicht in vorhandene Automationen ein. Diese Version ist für einen kontrollierten Funktionstest gedacht, noch nicht für einen unbeaufsichtigten Produktivbetrieb.
 
-## Abnahmestatus
-Die Python-Syntax, JavaScript-Syntax und 13 lokale Unit-Tests (Datenmodell, Bedingungen, Wochenrhythmus, Sommer-/Winterzeit und Sonnenzeitberechnung) wurden für dieses Paket als erfolgreich dokumentiert. Home Assistant Core war in der Build-Umgebung nicht installiert. Ein echter Start der Integration, WebSocket-Aufruf und Geräte-Service-Aufruf auf einer HA-Instanz sind daher nicht bestätigt. Zuerst in einer Testinstanz installieren.
+## Installieren über HACS
 
-## Scheduler
-- Ein zentraler Timer für den jeweils nächsten Termin; kein Sekunden-Polling.
-- Timer-Neuberechnung bei Änderungen; veraltete Callbacks werden per Generation-ID verworfen.
-- Nach HA-Start werden nur zukünftige Termine eingeplant; verpasste Ereignisse werden nicht nachgeholt.
-- Verspätete Callbacks haben ein Ausführungsfenster von 120 Sekunden; danach wird übersprungen.
-- HA-Zeitzone, DST-Behandlung und Sonnenaufgang/-untergang mit Offset −120 bis +120 Minuten.
-- Zeitpläne und ihre Aktionen werden sequenziell ausgeführt. Status, Entitätssperren und Verfügbarkeit werden vor Aktionen erneut geprüft.
-- Fehler werden pro Aktion protokolliert; weitere Aktionen laufen standardmäßig weiter.
-- Standortbedingungen unterstützen verschachtelte UND-/ODER-Gruppen, Home/Away, HA-Zonen und Zustände. Unknown/unavailable erfüllt keine Bedingung.
-- HA-Zonen stammen aus zone.*; person.*, device_tracker.* und GPS-Koordinaten werden unterstützt.
-
-## Datenmodell und UI
-- Ein gemeinsamer Zeitplan kann mehrere Zielaktionen mit individuellen Werten enthalten.
-- Feste Uhrzeit, Sonnenaufgang oder Sonnenuntergang.
-- Wiederholung jede 1.–4. Woche, Wochentage, Startdatum als Anker und optionales Enddatum.
-- Einzelne Zeitpläne und Entitätsziele sperrbar; zusätzliche globale Entitätssperre.
-- Protokollierung geplanter, ausgeführter, übersprungener und fehlerhafter Aktionen.
-- Kalender, 14-Tage-Vorschau, Wochen-/Monatsdarstellung und Entitätsfilter.
-
-## Installation
-1. HA-Backup erstellen.
-2. `custom_components/zeitplan` nach `/config/custom_components/zeitplan` kopieren (bei deinem Docker-Setup entspricht das üblicherweise `/srv/docker/homeassistant/config/custom_components/zeitplan`).
-3. Home Assistant neu starten.
-4. Einstellungen → Geräte & Dienste → Integration hinzufügen → Zeitplan.
-5. Dashboard-Ressource hinzufügen: `/zeitplan/zeitplan-card.js`, Typ JavaScript-Modul.
-6. Karte:
+1. Vorher ein vollständiges Home-Assistant-Backup erstellen.
+2. In HACS die drei Punkte oben rechts → **Benutzerdefinierte Repositories** öffnen.
+3. Repository-URL `https://github.com/legospieler/ha-zeitplan` eintragen.
+4. Kategorie **Integration** auswählen und hinzufügen.
+5. In HACS nach **Zeitplan** suchen und herunterladen.
+6. Home Assistant neu starten.
+7. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **Zeitplan**.
+8. Dashboard-Ressource hinzufügen:
+   - URL: `/zeitplan/zeitplan-card.js`
+   - Ressourcentyp: **JavaScript-Modul**
+9. Eine manuelle Karte hinzufügen:
 ```yaml
 type: custom:zeitplan-card
 title: Zeitsteuerung
 ```
-Entitätsbutton:
-```yaml
-type: custom:zeitplan-button
-entity: cover.rollladen_kueche
-```
 
-## Tests
+Alternativ kann die Integration manuell installiert werden: Den Ordner `custom_components/zeitplan` nach `/config/custom_components/zeitplan` kopieren. In deiner Docker-Installation ist das üblicherweise `/srv/docker/homeassistant/config/custom_components/zeitplan`. Danach Home Assistant neu starten.
+
+## In dieser Testversion enthalten
+
+- Speichern von Zeitplänen im Home-Assistant-Storage.
+- Einzelne Zielaktionen mit festen Uhrzeiten, Sonnenaufgang oder Sonnenuntergang.
+- Wiederholung jede 1.–4. Woche und Wochentagsauswahl.
+- Start- und optionales Enddatum.
+- Mehrere Zielaktionen in einem Zeitplan.
+- Ein zentraler Scheduler-Timer; nach einem HA-Neustart werden verpasste Ereignisse nicht nachgeholt.
+- Ausführungsprotokoll, Status und Entitätssperren im Backend.
+- Grundlegende Lovelace-Karte zum Anlegen, Anzeigen, Bearbeiten, Kopieren und Löschen.
+
+## Noch nicht vollständig
+
+- Die Karte hat noch keinen vollständigen visuellen Editor für verschachtelte Anwesenheits-/Zonenbedingungen.
+- Keine vollständige dynamische Auswahl aller HA-Dienste und ihrer jeweiligen Service-Schemata.
+- Die gewünschte Kalender-Wochen-/Monatsansicht und die vollständige Entitätsdetailansicht sind in dieser Testoberfläche noch nicht umgesetzt.
+- Ein echter Laufzeittest auf deiner Home-Assistant-Instanz ist noch nicht erfolgt.
+
+## Sicherer erster Test
+
+Zunächst nur einen ungefährlichen Testzeitplan mit einer unkritischen Test-Entität und einer Uhrzeit einige Minuten in der Zukunft anlegen. Prüfen:
+1. Wird der Zeitplan nach Speichern angezeigt?
+2. Wird der nächste Termin korrekt angezeigt?
+3. Wird die Aktion einmal ausgeführt?
+4. Erscheint das Ergebnis im Protokoll?
+5. Bleiben bestehende HA-Automationen unverändert?
+
+Keine Rollläden, Heizungen oder anderen sicherheits-/komfortkritischen Geräte für den ersten Test verwenden.
+
+## Entwicklerprüfungen
+
 ```bash
 python -m unittest discover -s tests -v
 python -m compileall -q custom_components/zeitplan
 node --check custom_components/zeitplan/www/zeitplan-card.js
 ```
-Die Scheduler-Tests verwenden HA-Stubs und ersetzen keinen Laufzeittest.
 
-## Grenzen
-Die UI bietet noch keine dynamische vollständige Schema-Auswahl sämtlicher HA-Dienste. Ein echter HA-Laufzeittest ist vor Produktiveinsatz zwingend. Bereits an ein Gerät übergebene Service-Aufrufe lassen sich nicht zuverlässig zurücknehmen.
+Die Unit-Tests mit HA-Stubs ersetzen keinen Test mit Home Assistant Core.
