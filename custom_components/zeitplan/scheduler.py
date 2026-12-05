@@ -203,7 +203,12 @@ class ScheduleEngine:
             self._next_run = wake_at
             def wake_callback(fired_at: datetime) -> None:
                 self.hass.async_create_task(self._on_timer(generation, fired_at, []))
-            self._cancel = async_track_point_in_time(self.hass, wake_callback, wake_at)
+            try:
+                self._cancel = async_track_point_in_time(self.hass, wake_callback, wake_at)
+            except Exception as err:
+                self._next_run = None
+                _LOGGER.exception("Zeitplan-Scheduler konnte den Wartetimer nicht registrieren")
+                self.hass.async_create_task(self._trip_safety("Fehler beim Registrieren des Scheduler-Timers", err))
             return
 
         next_due = min(item[0] for item in candidates)
@@ -211,7 +216,12 @@ class ScheduleEngine:
         self._next_run = next_due
         def due_callback(fired_at: datetime) -> None:
             self.hass.async_create_task(self._on_timer(generation, fired_at, due_schedules, next_due))
-        self._cancel = async_track_point_in_time(self.hass, due_callback, next_due)
+        try:
+            self._cancel = async_track_point_in_time(self.hass, due_callback, next_due)
+        except Exception as err:
+            self._next_run = None
+            _LOGGER.exception("Zeitplan-Scheduler konnte den nächsten Termin nicht registrieren")
+            self.hass.async_create_task(self._trip_safety("Fehler beim Registrieren des Scheduler-Timers", err))
 
     async def _on_timer(
         self,
@@ -241,7 +251,11 @@ class ScheduleEngine:
                             break
                         try:
                             await self._execute(schedule, scheduled_for)
+                            had_failures = self._consecutive_failures > 0
                             self._consecutive_failures = 0
+                            self._last_error = ""
+                            if had_failures:
+                                await self._publish_safety_state()
                         except Exception as err:
                             self._consecutive_failures += 1
                             self._last_error = f"{type(err).__name__}: {err}"[:500]
