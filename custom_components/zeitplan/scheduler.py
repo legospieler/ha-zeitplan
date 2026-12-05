@@ -202,7 +202,7 @@ class ScheduleEngine:
             wake_at = now + timedelta(hours=12)
             self._next_run = wake_at
             def wake_callback(fired_at: datetime) -> None:
-                self.hass.async_create_task(self._on_timer(generation, fired_at, []))
+                self.hass.add_job(self._on_timer, generation, fired_at, [])
             try:
                 self._cancel = async_track_point_in_time(self.hass, wake_callback, wake_at)
             except Exception as err:
@@ -215,7 +215,7 @@ class ScheduleEngine:
         due_schedules = [s for due, s in candidates if abs((due - next_due).total_seconds()) < 1]
         self._next_run = next_due
         def due_callback(fired_at: datetime) -> None:
-            self.hass.async_create_task(self._on_timer(generation, fired_at, due_schedules, next_due))
+            self.hass.add_job(self._on_timer, generation, fired_at, due_schedules, next_due)
         try:
             self._cancel = async_track_point_in_time(self.hass, due_callback, next_due)
         except Exception as err:
