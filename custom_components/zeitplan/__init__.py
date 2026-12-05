@@ -267,6 +267,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "conflicts": find_conflicts(90),
             "entity_locks": data["entity_locks"],
             "zones": _zone_list(hass),
+            "predefined_entities": entry.options.get("predefined_entities", []),
             "location_entities": _location_entities(hass),
             "next_run": engine.next_run.isoformat() if engine.next_run else None,
             "engine_safety": engine.safety_status,
