@@ -116,6 +116,14 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
     if time_type == "fixed" and offset != 0:
         s["offset"] = 0
 
+    excluded_dates = s.get("excluded_dates", [])
+    if not isinstance(excluded_dates, list) or len(excluded_dates) > 5000:
+        raise ScheduleError("Ausgenommene Kalendertage sind ungültig")
+    try:
+        excluded_dates = sorted({date.fromisoformat(str(value)).isoformat() for value in excluded_dates})
+    except (TypeError, ValueError) as err:
+        raise ScheduleError("Ein ausgenommener Kalendertag ist ungültig") from err
+
     _validate_condition(s.get("condition"))
     s["targets"] = clean_targets
     s["enabled"] = bool(s.get("enabled", True))
@@ -124,6 +132,7 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
     s["weekdays"] = sorted(set(weekdays))
     s["offset"] = offset if time_type != "fixed" else 0
     s["time_type"] = time_type
+    s["excluded_dates"] = excluded_dates
     s.setdefault("condition", None)
     return s
 
