@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.helpers.storage import Store
 from homeassistant.components import websocket_api, persistent_notification
+from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, MAX_HISTORY
@@ -54,12 +55,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     domain_data = hass.data[DOMAIN]
 
+    card_url = "/zeitplan/zeitplan-card.js"
     if not domain_data.get("frontend_registered"):
         card_path = Path(__file__).parent / "www" / "zeitplan-card.js"
         await hass.http.async_register_static_paths([
-            StaticPathConfig("/zeitplan/zeitplan-card.js", str(card_path), cache_headers=False)
+            StaticPathConfig(card_url, str(card_path), cache_headers=False)
         ])
         domain_data["frontend_registered"] = True
+    if not domain_data.get("frontend_module_registered"):
+        add_extra_js_url(hass, card_url)
+        domain_data["frontend_module_registered"] = True
 
     store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     saved = await store.async_load() or {}
@@ -393,7 +398,15 @@ def _validate_condition_entities(hass: HomeAssistant, node: dict[str, Any] | Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    data = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    domain_data = hass.data.get(DOMAIN, {})
+    data = domain_data.pop(entry.entry_id, None)
     if data and data.get("engine"):
         data["engine"].stop()
+    active_entries = [
+        key for key in domain_data
+        if key not in ("frontend_registered", "frontend_module_registered")
+    ]
+    if not active_entries and domain_data.get("frontend_module_registered"):
+        remove_extra_js_url(hass, "/zeitplan/zeitplan-card.js")
+        domain_data["frontend_module_registered"] = False
     return True
