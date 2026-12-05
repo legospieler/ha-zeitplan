@@ -58,6 +58,8 @@ class FakeHass:
     config = Config()
     def async_create_task(self, coro):
         return asyncio.create_task(coro)
+    def add_job(self, target, *args):
+        return asyncio.create_task(target(*args))
 
 
 class SchedulerTests(unittest.TestCase):
