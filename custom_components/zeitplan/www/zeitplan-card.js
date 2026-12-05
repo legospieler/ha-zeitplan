@@ -48,7 +48,7 @@ class ZeitplanCard extends HTMLElement {
     const selected=this._entityFilter||'*', status=this._statusFilter||'*';
     const filtered=schedules.filter(s=>(selected==='*'||s.targets.some(t=>t.entity_id===selected))&&(status==='*'||(status==='active'?s.enabled:!s.enabled)));
     const active=filtered.filter(s=>s.enabled).length;
-    this.innerHTML='<ha-card header="'+esc(this.config.title||'Zeitsteuerung')+'">'+(safety.paused?'<div class="safety"><b>⚠ Sicherheitsmodus aktiv – Zeitplan-Engine angehalten</b><p>'+esc(safety.reason||'Unbekannter kritischer Fehler')+'</p><small>Seit: '+esc(safety.since||'unbekannt')+' · Fehler: '+esc(safety.last_error||'')+'</small><p><button id="safety-resume">Nach Prüfung wiederherstellen</button></p></div>':'')+'<div class="toolbar"><button id="add">＋ Zeitplan</button><button id="reload">↻ Aktualisieren</button></div><div class="filters"><label>Entität <select id="entity"><option value="*">Alle Entitäten</option>'+entities.map(id=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(this.stateName(id))+'</option>').join('')+'</select></label><label>Status <select id="status"><option value="*">Alle</option><option value="active" '+(status==='active'?'selected':'')+'>Aktiv</option><option value="inactive" '+(status==='inactive'?'selected':'')+'>Deaktiviert</option></select></label><button id="lock">'+(selected!=='*'?(this.data.entity_locks?.[selected]?'Entitätssperre aufheben':'Entität sperren'):'')+'</button></div><section class="section"><h3>'+ (selected==='*'?'Alle Zeitpläne':'Zeitpläne: '+esc(this.stateName(selected)))+' · '+active+' aktiv / '+(filtered.length-active)+' deaktiviert</h3>'+ (filtered.length?filtered.map(s=>this.scheduleHtml(s,selected)).join(''):'<p class="muted">Keine Zeitpläne vorhanden.</p>')+'</section><section class="section"><details><summary>Kommende Termine</summary>'+((this.data?.upcoming||[]).slice(0,40).map(e=>'<p>'+esc(new Date(e.at).toLocaleString())+' · '+esc(e.name)+' · '+e.targets.length+' Ziel(e)</p>').join('')||'Keine Termine')+'</details></section><section class="section"><details><summary>Ausführungsprotokoll</summary>'+hist.map(h=>'<p><b>'+esc(h.name)+'</b> · '+esc(h.status)+'<br><small>'+esc(new Date(h.at).toLocaleString())+' · '+esc(h.message)+'</small></p>').join('')+'</details></section><div id="dialog" class="dialog" hidden></div><style>:host{display:block;color:var(--primary-text-color)}button,select,input{font:inherit}.toolbar,.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px}.toolbar button,.filters button,.actions button,.dialog button{border:0;border-radius:18px;padding:8px 12px;background:var(--secondary-background-color);color:var(--primary-text-color);cursor:pointer}.filters label{display:flex;gap:6px;align-items:center}.filters select{max-width:230px}.section{border-top:1px solid var(--divider-color);padding:12px 14px}.safety{padding:14px;background:var(--warning-color, #8a5a00);color:var(--primary-text-color);border-bottom:1px solid var(--divider-color)}.safety p{margin:6px 0}.section h3{font-size:15px;margin:0 0 8px}.item{padding:10px 0;border-bottom:1px solid var(--divider-color)}.head,.target{display:flex;justify-content:space-between;gap:8px;align-items:center}.name{font-weight:600}.muted,small{color:var(--secondary-text-color);font-size:12px}.targets{display:grid;gap:5px;margin:8px 0}.target{font-size:13px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.actions button{font-size:12px}.danger{color:var(--error-color)!important}.dialog{padding:14px;border-top:1px solid var(--divider-color);max-height:70vh;overflow:auto}.dialog[hidden]{display:none}.dialog label{display:block;font-size:12px;margin:9px 0 4px;color:var(--secondary-text-color)}.dialog input,.dialog select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checks{display:flex;gap:8px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:3px}.checks input{width:auto}.target-edit{border:1px solid var(--divider-color);padding:10px;border-radius:9px;margin:8px 0}.target-edit button{float:right}.muted-note{font-size:11px;color:var(--secondary-text-color)}@media(max-width:500px){.grid{grid-template-columns:1fr}}</style></ha-card>';
+    this.innerHTML='<ha-card header="'+esc(this.config.title||'Zeitsteuerung')+'">'+(safety.paused?'<div class="safety"><b>⚠ Sicherheitsmodus aktiv – Zeitplan-Engine angehalten</b><p>'+esc(safety.reason||'Unbekannter kritischer Fehler')+'</p><small>Seit: '+esc(safety.since||'unbekannt')+' · Fehler: '+esc(safety.last_error||'')+'</small><p><button id="safety-resume">Nach Prüfung wiederherstellen</button></p></div>':'')+'<div class="toolbar"><button id="add">＋ Zeitplan</button><button id="reload">↻ Aktualisieren</button></div><div class="filters"><label>Entität <select id="entity"><option value="*">Alle Entitäten</option>'+entities.map(id=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(this.stateName(id))+'</option>').join('')+'</select></label><label>Status <select id="status"><option value="*">Alle</option><option value="active" '+(status==='active'?'selected':'')+'>Aktiv</option><option value="inactive" '+(status==='inactive'?'selected':'')+'>Deaktiviert</option></select></label><button id="lock">'+(selected!=='*'?(this.data.entity_locks?.[selected]?'Entitätssperre aufheben':'Entität sperren'):'')+'</button></div><section class="section"><h3>'+ (selected==='*'?'Alle Zeitpläne':'Zeitpläne: '+esc(this.stateName(selected)))+' · '+active+' aktiv / '+(filtered.length-active)+' deaktiviert</h3>'+ (filtered.length?filtered.map(s=>this.scheduleHtml(s,selected)).join(''):'<p class="muted">Keine Zeitpläne vorhanden.</p>')+'</section><section class="section"><details><summary>Kommende Termine</summary>'+((this.data?.upcoming||[]).slice(0,40).map(e=>'<p>'+esc(new Date(e.at).toLocaleString())+' · '+esc(e.name)+' · '+e.targets.length+' Ziel(e)</p>').join('')||'Keine Termine')+'</details></section><section class="section"><details><summary>Ausführungsprotokoll</summary>'+hist.map(h=>'<p><b>'+esc(h.name)+'</b> · '+esc(h.status)+'<br><small>'+esc(new Date(h.at).toLocaleString())+' · '+esc(h.message)+'</small></p>').join('')+'</details></section><div id="dialog" class="dialog" hidden></div><style>:host{display:block;color:var(--primary-text-color)}button,select,input{font:inherit}.toolbar,.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px}.toolbar button,.filters button,.actions button,.dialog button{border:0;border-radius:18px;padding:8px 12px;background:var(--secondary-background-color);color:var(--primary-text-color);cursor:pointer}.filters label{display:flex;gap:6px;align-items:center}.filters select{max-width:230px}.section{border-top:1px solid var(--divider-color);padding:12px 14px}.safety{padding:14px;background:var(--warning-color, #8a5a00);color:var(--primary-text-color);border-bottom:1px solid var(--divider-color)}.safety p{margin:6px 0}.section h3{font-size:15px;margin:0 0 8px}.item{padding:10px 0;border-bottom:1px solid var(--divider-color)}.head,.target{display:flex;justify-content:space-between;gap:8px;align-items:center}.name{font-weight:600}.muted,small{color:var(--secondary-text-color);font-size:12px}.targets{display:grid;gap:5px;margin:8px 0}.target{font-size:13px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.actions button{font-size:12px}.danger{color:var(--error-color)!important}.dialog{padding:14px;border-top:1px solid var(--divider-color);max-height:70vh;overflow:auto}.dialog[hidden]{display:none}.dialog label{display:block;font-size:12px;margin:9px 0 4px;color:var(--secondary-text-color)}.dialog input,.dialog select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checks{display:flex;gap:8px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:3px}.checks input{width:auto}.target-edit{border:1px solid var(--divider-color);padding:10px;border-radius:9px;margin:8px 0}.target-edit button{float:right}.target-edit .value-area{clear:both}.muted-note{font-size:11px;color:var(--secondary-text-color)}@media(max-width:500px){.grid{grid-template-columns:1fr}}</style></ha-card>';
     this.querySelector('#reload').onclick=()=>this.refresh();
     const safetyResume=this.querySelector('#safety-resume');if(safetyResume)safetyResume.onclick=async()=>{if(confirm('Zeitplan-Engine wirklich wieder starten? Bitte vorher den protokollierten Fehler prüfen.')){try{await this.ws({type:'zeitplan/safety_resume'});await this.refresh();}catch(e){alert('Wiederherstellung fehlgeschlagen: '+e.message);}}};
     this.querySelector('#entity').onchange=e=>{this._entityFilter=e.target.value;this.render();};
@@ -80,7 +80,25 @@ class ZeitplanCard extends HTMLElement {
     d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets();};this.bindTargets();
     d.querySelector('#cancel').onclick=()=>d.hidden=true;
     d.querySelector('#save').onclick=async()=>{try{
-      const targets=[...d.querySelectorAll('.target-edit')].map(row=>{const entity_id=row.querySelector('.entity').value,service=row.querySelector('.service').value,value=Number(row.querySelector('.value').value);let service_data={};if(service==='cover.set_cover_position')service_data.position=value;else if(service==='climate.set_temperature')service_data.temperature=value;else if(service==='light.turn_on')service_data.brightness_pct=value;else if(service==='fan.set_percentage')service_data.percentage=value;else if(service.endsWith('.set_value'))service_data.value=value;return {entity_id,service,service_data,value_label:row.querySelector('.value').value||service};}).filter(x=>x.entity_id);
+      const targets=[...d.querySelectorAll('.target-edit')].map(row=>{
+        const entity_id=row.querySelector('.entity').value;
+        const service=row.querySelector('.service').value;
+        const action=this.targetActions(entity_id).find(item=>item.service===service);
+        if(!action) return null;
+        const field=action.field;
+        let service_data={};
+        let value_label=action.label;
+        if(field){
+          const control=row.querySelector('.value');
+          let value=control?.value;
+          if(field.type==='number') value=Number(value);
+          if(field.type==='number' || field.type==='select' || field.type==='text'){
+            service_data[field.key]=value;
+            value_label=field.label+': '+value;
+          }
+        }
+        return {entity_id,service,service_data,value_label};
+      }).filter(x=>x&&x.entity_id);
       const item={...s,name:d.querySelector('#name').value,targets,time_type:d.querySelector('#type').value,time:d.querySelector('#time').value,offset:Number(d.querySelector('#offset').value||0),interval_weeks:Number(d.querySelector('#interval').value),weekdays:[...d.querySelectorAll('[data-day]:checked')].map(x=>Number(x.dataset.day)),start_date:d.querySelector('#start').value,end_date:d.querySelector('#end').value||null};
       await this.ws({type:'zeitplan/save',schedule:item});d.hidden=true;await this.refresh();
     }catch(e){alert('Speichern fehlgeschlagen: '+e.message);}};
@@ -91,7 +109,102 @@ class ZeitplanCard extends HTMLElement {
     const services=['cover.set_cover_position','cover.open_cover','cover.close_cover','light.turn_on','light.turn_off','switch.turn_on','switch.turn_off','climate.set_temperature','fan.set_percentage','fan.turn_on','fan.turn_off','number.set_value','input_number.set_value','homeassistant.turn_on','homeassistant.turn_off'];
     return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+this.entityOptions(t.entity_id,this._editorFilter||'*',this._editorAdvanced||false)+'</select><label>Aktion</label><select class="service">'+services.map(v=>'<option value="'+v+'" '+(v===service?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Zielwert</label><input class="value" type="number" step="any" value="'+esc(value)+'"></div>';
   }
-  bindTargets(){this.querySelectorAll('.target-edit').forEach(row=>{row.querySelector('.remove').onclick=()=>row.remove();});}
+  targetActions(entityId) {
+    const domain=(entityId||'').split('.')[0];
+    const attrs=this._hass.states[entityId]?.attributes||{};
+    const number=(service,label,key,min,max,step,defaultValue)=>({service,label,field:{type:'number',label,key,min,max,step,defaultValue}});
+    const plain=(service,label)=>({service,label});
+    const choice=(service,label,key,options,defaultValue)=>({service,label,field:{type:'select',label,key,options,defaultValue}});
+    if(domain==='light') return [
+      number('light.turn_on','Einschalten · Helligkeit','brightness_pct',1,100,1,100),
+      plain('light.turn_off','Ausschalten')
+    ];
+    if(domain==='switch'||domain==='input_boolean') return [
+      plain(domain+'.turn_on','Einschalten'),plain(domain+'.turn_off','Ausschalten')
+    ];
+    if(domain==='cover') return [
+      plain('cover.open_cover','Öffnen'),plain('cover.close_cover','Schließen'),plain('cover.stop_cover','Stoppen'),
+      number('cover.set_cover_position','Position einstellen','position',0,100,1,attrs.current_position??0)
+    ];
+    if(domain==='climate') {
+      const result=[];
+      const min=Number(attrs.min_temp??5),max=Number(attrs.max_temp??35),step=Number(attrs.target_temp_step??0.5);
+      result.push(number('climate.set_temperature','Temperatur einstellen','temperature',min,max,step,attrs.temperature??attrs.current_temperature??20));
+      if(Array.isArray(attrs.hvac_modes)&&attrs.hvac_modes.length) result.push(choice('climate.set_hvac_mode','Betriebsart einstellen','hvac_mode',attrs.hvac_modes,attrs.hvac_mode||attrs.hvac_modes[0]));
+      result.push(plain('climate.turn_off','Ausschalten'));
+      return result;
+    }
+    if(domain==='fan') {
+      const result=[plain('fan.turn_on','Einschalten'),plain('fan.turn_off','Ausschalten'),number('fan.set_percentage','Drehzahl einstellen','percentage',1,100,1,attrs.percentage??100)];
+      if(Array.isArray(attrs.preset_modes)&&attrs.preset_modes.length) result.push(choice('fan.set_preset_mode','Betriebsmodus einstellen','preset_mode',attrs.preset_modes,attrs.preset_mode||attrs.preset_modes[0]));
+      return result;
+    }
+    if(domain==='media_player') return [
+      plain('media_player.turn_on','Einschalten'),plain('media_player.turn_off','Ausschalten'),
+      plain('media_player.media_play_pause','Wiedergabe / Pause'),
+      number('media_player.volume_set','Lautstärke einstellen','volume_level',0,1,0.01,attrs.volume_level??0.5)
+    ];
+    if(domain==='number'||domain==='input_number') return [
+      number(domain+'.set_value','Wert einstellen','value',Number(attrs.min??0),Number(attrs.max??100),Number(attrs.step??1),Number(this._hass.states[entityId]?.state??attrs.min??0))
+    ];
+    if(domain==='select'||domain==='input_select') {
+      const options=attrs.options||[];
+      return options.length?[choice(domain+'.select_option','Option auswählen','option',options,this._hass.states[entityId]?.state||options[0])]:[];
+    }
+    if(domain==='input_text') return [{service:'input_text.set_value',label:'Text setzen',field:{type:'text',label:'Textwert',key:'value',defaultValue:this._hass.states[entityId]?.state||''}}];
+    if(domain==='lock') return [plain('lock.lock','Verriegeln'),plain('lock.unlock','Entriegeln')];
+    if(domain==='button') return [plain('button.press','Taste drücken')];
+    if(domain==='scene') return [plain('scene.turn_on','Szene aktivieren')];
+    if(domain==='script') return [plain('script.turn_on','Skript ausführen')];
+    if(domain==='sensor'||domain==='binary_sensor') return [];
+    return [plain('homeassistant.turn_on','Einschalten'),plain('homeassistant.turn_off','Ausschalten')];
+  }
+  renderTargetRow(row, preferredService=null, oldData=null) {
+    const entity=row.querySelector('.entity').value;
+    const actions=this.targetActions(entity);
+    const serviceSelect=row.querySelector('.service');
+    const previous=preferredService||serviceSelect.value;
+    serviceSelect.innerHTML=actions.map(action=>'<option value="'+esc(action.service)+'">'+esc(action.label)+'</option>').join('');
+    const selected=actions.find(action=>action.service===previous)||actions[0];
+    if(!selected){
+      row.querySelector('.value-area').innerHTML='<div class="muted-note">Diese Entität ist nicht direkt schaltbar (z. B. Sensor).</div>';
+      serviceSelect.disabled=true;
+      return;
+    }
+    serviceSelect.disabled=false;
+    serviceSelect.value=selected.service;
+    const field=selected.field;
+    if(!field){row.querySelector('.value-area').innerHTML='';return;}
+    const stored=oldData&&oldData[field.key]!==undefined?oldData[field.key]:field.defaultValue;
+    let control='';
+    if(field.type==='select'){
+      control='<select class="value">'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(stored)?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select>';
+    } else if(field.type==='text'){
+      control='<input class="value" type="text" value="'+esc(stored??'')+'">';
+    } else {
+      control='<input class="value" type="number" min="'+esc(field.min)+'" max="'+esc(field.max)+'" step="'+esc(field.step)+'" value="'+esc(stored??'')+'">';
+    }
+    row.querySelector('.value-area').innerHTML='<label>'+esc(field.label)+'</label>'+control;
+  }
+  bindTargets(){
+    this.querySelectorAll('.target-edit').forEach(row=>{
+      row.querySelector('.remove').onclick=()=>row.remove();
+      const entity=row.querySelector('.entity');
+      const service=row.querySelector('.service');
+      entity.onchange=()=>this.renderTargetRow(row);
+      service.onchange=()=>this.renderTargetRow(row,service.value);
+      this.renderTargetRow(row,row.dataset.service||service.value, row._serviceData||null);
+      row.dataset.service='';
+      row._serviceData=null;
+    });
+  }
+  targetEditor(t) {
+    const entity=t.entity_id||'';
+    const options=this.entityOptions(entity,this._editorFilter||'*',this._editorAdvanced||false);
+    const service=t.service||'';
+    const serviceData=JSON.stringify(t.service_data||{}).replace(/</g,'\\u003c');
+    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+options+'</select><label>Aktion</label><select class="service"></select><div class="value-area"></div></div>';
+  }
 }
 customElements.define('zeitplan-card',ZeitplanCard);
 class ZeitplanEntityButton extends HTMLElement {
