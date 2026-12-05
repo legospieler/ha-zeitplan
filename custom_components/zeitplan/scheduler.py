@@ -116,7 +116,8 @@ class ScheduleEngine:
         try:
             start = date.fromisoformat(schedule["start_date"])
             end = date.fromisoformat(schedule["end_date"]) if schedule.get("end_date") else None
-            weekdays = {int(value) for value in schedule["weekdays"]}
+            repeat_type = schedule.get("repeat_type", "weekly")
+            weekdays = {int(value) for value in schedule.get("weekdays", [])}
             interval = int(schedule.get("interval_weeks", 1))
         except (KeyError, TypeError, ValueError):
             _LOGGER.exception("Invalid schedule date/repetition data: %s", schedule.get("id"))
@@ -124,12 +125,16 @@ class ScheduleEngine:
 
         if not include_excluded and day.isoformat() in schedule.get("excluded_dates", []):
             return None
-        if day < start or (end and day > end) or day.weekday() not in weekdays:
-            return None
-        anchor_monday = start - timedelta(days=start.weekday())
-        week_number = (day - anchor_monday).days // 7
-        if week_number % interval:
-            return None
+        if repeat_type == "once":
+            if day != start:
+                return None
+        else:
+            if day < start or (end and day > end) or day.weekday() not in weekdays:
+                return None
+            anchor_monday = start - timedelta(days=start.weekday())
+            week_number = (day - anchor_monday).days // 7
+            if week_number % interval:
+                return None
 
         tz = dt_util.get_time_zone(self.hass.config.time_zone) or dt_util.now().tzinfo
         time_type = schedule.get("time_type", "fixed")
