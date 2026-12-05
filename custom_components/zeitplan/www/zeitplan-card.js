@@ -1,7 +1,19 @@
 /* Zeitplan Lovelace card – local Home Assistant websocket UI */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
-const uid = () => crypto.randomUUID();
+let uidCounter = 0;
+const uid = () => {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  // Fallback for browsers such as older iOS Safari versions.
+  const seed = Date.now().toString(16) + (++uidCounter).toString(16);
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const random = Math.floor(Math.random() * 16);
+    const value = c === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  }).replace('xxxxxxxx', seed.slice(-8).padStart(8, '0'));
+};
 class ZeitplanCard extends HTMLElement {
   setConfig(config) { this.config = config || {}; this._loaded = false; }
   set hass(hass) { this._hass = hass; if (!this._loaded) { this._loaded = true; this.refresh(); } }
