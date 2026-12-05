@@ -30,6 +30,9 @@ class ScheduleEngine:
         *,
         scan_days: int = 400,
         runtime_grace_seconds: int = 120,
+        max_consecutive_failures: int = 3,
+        initial_safety_state: dict[str, Any] | None = None,
+        safety_changed: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
     ) -> None:
         self.hass = hass
         self._schedules = schedules
@@ -42,12 +45,71 @@ class ScheduleEngine:
         self._generation = 0
         self._run_lock = asyncio.Lock()
         self._stopped = False
+        self._max_consecutive_failures = max(1, max_consecutive_failures)
+        self._safety_changed = safety_changed
+        restored = initial_safety_state or {}
+        self._paused = bool(restored.get("paused", False))
+        self._pause_reason = str(restored.get("reason", ""))[:500]
+        self._paused_at = restored.get("since")
+        self._consecutive_failures = int(restored.get("consecutive_failures", 0) or 0)
+        self._last_error = str(restored.get("last_error", ""))[:500]
+        self._next_run = None
 
     @property
     def next_run(self) -> datetime | None:
         return self._next_run
 
     _next_run: datetime | None = None
+
+    @property
+    def safety_status(self) -> dict[str, Any]:
+        """Return a serializable snapshot of the engine safety state."""
+        return {
+            "paused": self._paused,
+            "reason": self._pause_reason,
+            "since": self._paused_at,
+            "consecutive_failures": self._consecutive_failures,
+            "last_error": self._last_error,
+            "max_consecutive_failures": self._max_consecutive_failures,
+        }
+
+    async def _publish_safety_state(self) -> None:
+        if self._safety_changed is None:
+            return
+        try:
+            await self._safety_changed(self.safety_status)
+        except Exception:
+            _LOGGER.exception("Could not persist Zeitplan safety state")
+
+    async def _trip_safety(self, reason: str, error: Exception | None = None) -> None:
+        """Stop only this engine; Home Assistant and other integrations keep running."""
+        if self._paused or self._stopped:
+            return
+        self._paused = True
+        self._pause_reason = str(reason)[:500]
+        self._last_error = f"{type(error).__name__}: {error}"[:500] if error else self._last_error
+        self._paused_at = dt_util.now().isoformat()
+        self._generation += 1
+        if self._cancel:
+            self._cancel()
+            self._cancel = None
+        self._next_run = None
+        _LOGGER.critical("Zeitplan-Sicherheitsmodus aktiviert; Engine angehalten: %s", self._pause_reason)
+        await self._publish_safety_state()
+
+    async def async_resume(self) -> bool:
+        """Manually resume after an operator has reviewed the recorded failure."""
+        if self._stopped:
+            return False
+        self._paused = False
+        self._pause_reason = ""
+        self._paused_at = None
+        self._consecutive_failures = 0
+        self._last_error = ""
+        await self._publish_safety_state()
+        self.reschedule()
+        _LOGGER.warning("Zeitplan-Engine wurde manuell aus dem Sicherheitsmodus wiederhergestellt")
+        return not self._paused
 
     def due_for_day(self, schedule: dict[str, Any], day: date) -> datetime | None:
         """Return the local occurrence on a date, or None if not applicable."""
@@ -110,7 +172,7 @@ class ScheduleEngine:
 
     def reschedule(self) -> None:
         """Cancel the old timer and schedule exactly one next wake-up."""
-        if self._stopped:
+        if self._stopped or self._paused:
             return
         self._generation += 1
         generation = self._generation
@@ -119,17 +181,22 @@ class ScheduleEngine:
             self._cancel = None
         self._next_run = None
 
-        now = dt_util.now()
-        candidates: list[tuple[datetime, dict[str, Any]]] = []
-        for schedule in self._schedules():
-            if not schedule.get("enabled", True):
-                continue
-            for offset in range(self._scan_days + 1):
-                day = now.date() + timedelta(days=offset)
-                due = self.due_for_day(schedule, day)
-                if due is not None and due > now:
-                    candidates.append((due, schedule))
-                    break
+        try:
+            now = dt_util.now()
+            candidates: list[tuple[datetime, dict[str, Any]]] = []
+            for schedule in self._schedules():
+                if not schedule.get("enabled", True):
+                    continue
+                for offset in range(self._scan_days + 1):
+                    day = now.date() + timedelta(days=offset)
+                    due = self.due_for_day(schedule, day)
+                    if due is not None and due > now:
+                        candidates.append((due, schedule))
+                        break
+        except Exception as err:
+            _LOGGER.exception("Zeitplan-Scheduler konnte keinen nächsten Termin berechnen")
+            self.hass.async_create_task(self._trip_safety("Fehler bei der Terminberechnung", err))
+            return
 
         if not candidates:
             wake_at = now + timedelta(hours=12)
@@ -153,7 +220,7 @@ class ScheduleEngine:
         schedules: list[dict[str, Any]],
         scheduled_for: datetime | None = None,
     ) -> None:
-        if self._stopped or generation != self._generation:
+        if self._stopped or self._paused or generation != self._generation:
             return
         self._cancel = None
         now = dt_util.now()
@@ -161,20 +228,37 @@ class ScheduleEngine:
             lateness = max(0.0, (now - scheduled_for).total_seconds())
             async with self._run_lock:
                 if lateness > self._runtime_grace:
-                    for schedule in schedules:
-                        self._log(schedule, "skipped", f"Schaltzeit während des Betriebs verpasst ({int(lateness)} s Verspätung)", scheduled_for)
-                    await self._persist()
+                    try:
+                        for schedule in schedules:
+                            self._log(schedule, "skipped", f"Schaltzeit während des Betriebs verpasst ({int(lateness)} s Verspätung)", scheduled_for)
+                        await self._persist()
+                    except Exception as err:
+                        _LOGGER.exception("Fehler beim Protokollieren eines verpassten Zeitplans")
+                        await self._trip_safety("Fehler beim Speichern des Ausführungsprotokolls", err)
                 else:
                     for schedule in schedules:
-                        if generation != self._generation or self._stopped:
+                        if generation != self._generation or self._stopped or self._paused:
                             break
                         try:
                             await self._execute(schedule, scheduled_for)
-                        except Exception:
-                            _LOGGER.exception("Unhandled schedule execution error: %s", schedule.get("id"))
-                            self._log(schedule, "error", "Unerwarteter Fehler bei der Zeitplanausführung", scheduled_for)
-                            await self._persist()
-        self.reschedule()
+                            self._consecutive_failures = 0
+                        except Exception as err:
+                            self._consecutive_failures += 1
+                            self._last_error = f"{type(err).__name__}: {err}"[:500]
+                            _LOGGER.exception("Unerwarteter Zeitplanfehler (%s/%s)", self._consecutive_failures, self._max_consecutive_failures)
+                            try:
+                                self._log(schedule, "error", f"Unerwarteter Engine-Fehler: {self._last_error}", scheduled_for)
+                                await self._persist()
+                            except Exception:
+                                _LOGGER.exception("Fehler beim Speichern des Engine-Fehlers")
+                            if self._consecutive_failures >= self._max_consecutive_failures:
+                                await self._trip_safety(
+                                    f"{self._consecutive_failures} aufeinanderfolgende kritische Ausführungsfehler", err
+                                )
+                                break
+                            await self._publish_safety_state()
+        if not self._paused:
+            self.reschedule()
 
     def stop(self) -> None:
         self._stopped = True
