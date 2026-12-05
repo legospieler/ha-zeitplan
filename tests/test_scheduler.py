@@ -117,6 +117,37 @@ class SchedulerTests(unittest.TestCase):
         asyncio.run(run_callback())
         self.assertEqual(called[0][0], "test")
 
+    def test_engine_enters_safety_stop_after_three_consecutive_critical_errors(self):
+        async def broken_execute(*_args):
+            raise RuntimeError("simulierter kritischer Fehler")
+        self.engine._execute = broken_execute
+        self.engine._log = lambda *_args: None
+        self.engine._persist = lambda: asyncio.sleep(0)
+        now = dt.now()
+        schedules = [self.schedule(id=f"test-{index}") for index in range(3)]
+        asyncio.run(self.engine._on_timer(0, now, schedules, now))
+        self.assertTrue(self.engine.safety_status["paused"])
+        self.assertEqual(self.engine.safety_status["consecutive_failures"], 3)
+        self.assertIsNone(self.engine.next_run)
+
+    def test_safety_stop_can_only_be_cleared_by_manual_resume(self):
+        self.engine._paused = True
+        self.engine._pause_reason = "Testfehler"
+        self.assertIsNone(self.engine.next_run)
+        resumed = asyncio.run(self.engine.async_resume())
+        self.assertTrue(resumed)
+        self.assertFalse(self.engine.safety_status["paused"])
+
+    def test_persisted_safety_stop_is_restored(self):
+        restored = scheduler.ScheduleEngine(
+            FakeHass(), schedules=lambda: [], execute=lambda *_: None,
+            log=lambda *_: None, persist=lambda: None,
+            initial_safety_state={"paused": True, "reason": "Persistierter Fehler"},
+        )
+        restored.reschedule()
+        self.assertTrue(restored.safety_status["paused"])
+        self.assertIsNone(restored.next_run)
+
     def test_sunrise_uses_local_timezone_and_offset(self):
         s = self.schedule(time_type="sunrise", offset=-15)
         due = self.engine.due_for_day(s, date(2026, 12, 7))
