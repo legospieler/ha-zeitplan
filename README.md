@@ -1,4 +1,4 @@
-# Zeitplan für Home Assistant – 0.3.2 (Testversion)
+# Zeitplan für Home Assistant – 0.3.3 (Testversion)
 
 Eigenständige lokale Home-Assistant-Custom-Integration. Sie greift nicht in vorhandene Automationen ein. Diese Version ist für einen kontrollierten Funktionstest gedacht, noch nicht für einen unbeaufsichtigten Produktivbetrieb.
 
@@ -33,7 +33,18 @@ title: Zeitsteuerung
 - Mehrere Zielaktionen in einem Zeitplan.
 - Ein zentraler Scheduler-Timer; nach einem HA-Neustart werden verpasste Ereignisse nicht nachgeholt.
 - Ausführungsprotokoll, Status und Entitätssperren im Backend.
+- Sicherheitsmodus: drei aufeinanderfolgende unerwartete Engine-Fehler stoppen nur die Zeitplan-Engine; Home Assistant und andere Integrationen bleiben unberührt.
+- Der Sicherheitsstopp wird gespeichert und bleibt auch nach einem HA-Neustart aktiv. Die Lovelace-Karte zeigt den Fehler und bietet eine bewusste manuelle Wiederherstellung.
+- Fehler einzelner Service-Aktionen werden separat protokolliert; weitere Aktionen laufen gemäß `continue_on_error` weiter.
 - Grundlegende Lovelace-Karte zum Anlegen, Anzeigen, Bearbeiten, Kopieren und Löschen.
+
+## Sicherheitsmodus und Wiederherstellung
+
+Wenn drei aufeinanderfolgende, unerwartete Fehler im Engine-Ausführungspfad auftreten, wird der Scheduler angehalten. Es werden keine weiteren Zeitpläne ausgeführt. HA wird nicht neu gestartet und andere Integrationen werden nicht beeinflusst. Home Assistant zeigt zusätzlich eine persistente Benachrichtigung.
+
+Die Engine bleibt auch nach einem Neustart angehalten. Erst nach Prüfung des Ausführungsprotokolls kann sie über **„Nach Prüfung wiederherstellen“** in der Zeitplan-Karte manuell fortgesetzt werden. Verpasste Ausführungen werden dabei nicht nachgeholt.
+
+Normale Fehler einzelner HA-Dienstaufrufe lösen nicht automatisch den globalen Sicherheitsstopp aus: Sie werden je Aktion protokolliert und isoliert behandelt.
 
 ## Noch nicht vollständig
 
