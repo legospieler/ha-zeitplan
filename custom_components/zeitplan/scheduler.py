@@ -122,6 +122,8 @@ class ScheduleEngine:
             _LOGGER.exception("Invalid schedule date/repetition data: %s", schedule.get("id"))
             return None
 
+        if day.isoformat() in schedule.get("excluded_dates", []):
+            return None
         if day < start or (end and day > end) or day.weekday() not in weekdays:
             return None
         anchor_monday = start - timedelta(days=start.weekday())
