@@ -164,18 +164,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def safety_changed(status: dict[str, Any]) -> None:
         data["engine_safety"] = dict(status)
         notification_id = f"zeitplan_safety_{entry.entry_id}"
-        if status.get("paused"):
-            persistent_notification.async_create(
-                hass,
-                "Die Zeitplan-Engine wurde aus Sicherheitsgründen angehalten. "
-                f"Grund: {status.get('reason') or 'Unbekannter Fehler'}. "
-                "Bitte das Ausführungsprotokoll prüfen und die Engine anschließend "
-                "über die Zeitplan-Karte manuell wiederherstellen.",
-                title="Zeitplan: Sicherheitsmodus aktiv",
-                notification_id=notification_id,
-            )
-        else:
-            persistent_notification.async_dismiss(hass, notification_id)
+        try:
+            if status.get("paused"):
+                persistent_notification.async_create(
+                    hass,
+                    "Die Zeitplan-Engine wurde aus Sicherheitsgründen angehalten. "
+                    f"Grund: {status.get('reason') or 'Unbekannter Fehler'}. "
+                    "Bitte das Ausführungsprotokoll prüfen und die Engine anschließend "
+                    "über die Zeitplan-Karte manuell wiederherstellen.",
+                    title="Zeitplan: Sicherheitsmodus aktiv",
+                    notification_id=notification_id,
+                )
+            else:
+                persistent_notification.async_dismiss(hass, notification_id)
+        except Exception:
+            _LOGGER.exception("Could not update Zeitplan safety notification")
         await persist()
 
     engine = ScheduleEngine(
