@@ -6,7 +6,7 @@ from homeassistant import config_entries
 from .const import DOMAIN
 
 
-class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class ZeitplanConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Zeitplan."""
 
     VERSION = 1
