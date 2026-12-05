@@ -2,13 +2,15 @@
 
 Eigenständige lokale Home-Assistant-Custom-Integration. Sie greift nicht in vorhandene Automationen ein. Diese Version ist für einen kontrollierten Funktionstest gedacht, noch nicht für einen unbeaufsichtigten Produktivbetrieb.
 
-## Installieren über HACS
+## Installation aus dem privaten GitHub-Repository
+
+Da dieses Repository privat ist, installiere die Dateien manuell:
 
 1. Vorher ein vollständiges Home-Assistant-Backup erstellen.
-2. In HACS die drei Punkte oben rechts → **Benutzerdefinierte Repositories** öffnen.
-3. Repository-URL `https://github.com/legospieler/ha-zeitplan` eintragen.
-4. Kategorie **Integration** auswählen und hinzufügen.
-5. In HACS nach **Zeitplan** suchen und herunterladen.
+2. In GitHub angemeldet das Repository öffnen: https://github.com/legospieler/ha-zeitplan
+3. **Code → Download ZIP** wählen und das ZIP entpacken.
+4. Den Ordner `custom_components/zeitplan` aus dem entpackten Repository nach `/config/custom_components/zeitplan` kopieren. Der Zielordner muss anschließend direkt `manifest.json`, `__init__.py`, `config_flow.py` usw. enthalten.
+5. In deiner Docker-Installation liegt der Config-Pfad üblicherweise unter `/srv/docker/homeassistant/config`; der vollständige Zielpfad ist dann `/srv/docker/homeassistant/config/custom_components/zeitplan`.
 6. Home Assistant neu starten.
 7. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **Zeitplan**.
 8. Dashboard-Ressource hinzufügen:
@@ -20,7 +22,7 @@ type: custom:zeitplan-card
 title: Zeitsteuerung
 ```
 
-Alternativ kann die Integration manuell installiert werden: Den Ordner `custom_components/zeitplan` nach `/config/custom_components/zeitplan` kopieren. In deiner Docker-Installation ist das üblicherweise `/srv/docker/homeassistant/config/custom_components/zeitplan`. Danach Home Assistant neu starten.
+**HACS-Hinweis:** HACS kann ein privates Repository normalerweise nicht wie ein öffentliches Custom Repository installieren. Ich habe die Repository-Sichtbarkeit nicht geändert.
 
 ## In dieser Testversion enthalten
 
@@ -59,4 +61,4 @@ python -m compileall -q custom_components/zeitplan
 node --check custom_components/zeitplan/www/zeitplan-card.js
 ```
 
-Die Unit-Tests mit HA-Stubs ersetzen keinen Test mit Home Assistant Core.
+Ein GitHub-Actions-Workflow für diese Prüfungen ist vorhanden. Die Unit-Tests mit HA-Stubs ersetzen keinen Test mit Home Assistant Core.
