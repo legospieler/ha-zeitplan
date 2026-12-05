@@ -21,7 +21,26 @@ class ZeitplanCard extends HTMLElement {
   async ws(message) { return this._hass.callWS(message); }
   async refresh() { try { this.data = await this.ws({type:'zeitplan/list'}); this.render(); } catch(e) { this.innerHTML = '<ha-card><div style="padding:16px">Zeitplan-Integration nicht erreichbar: '+esc(e.message)+'</div></ha-card>'; } }
   stateName(id) { return this._hass.states[id]?.attributes?.friendly_name || id; }
-  entityOptions(selected='') { return Object.keys(this._hass.states).filter(id => !id.startsWith('zone.') && !['sun','persistent_notification'].includes(id.split('.')[0])).sort().map(id=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join(''); }
+  entityCategory(id) {
+    const domain=id.split('.')[0];
+    if(domain==='light') return 'light';
+    if(['switch','input_boolean'].includes(domain)) return 'switch';
+    if(['cover'].includes(domain)) return 'cover';
+    if(['climate'].includes(domain)) return 'climate';
+    if(['fan'].includes(domain)) return 'fan';
+    if(['sensor','binary_sensor'].includes(domain)) return 'sensor';
+    if(['media_player'].includes(domain)) return 'media_player';
+    return 'other';
+  }
+  entityOptions(selected='', category='*', advanced=false) {
+    const predefined=this.data?.predefined_entities||[];
+    return Object.keys(this._hass.states).filter(id=>{
+      const domain=id.split('.')[0];
+      if(['zone','sun','persistent_notification'].includes(domain)) return false;
+      if(category!=='*' && this.entityCategory(id)!==category) return false;
+      return advanced || predefined.includes(id) || id===selected;
+    }).sort().map(id=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join('');
+  }
   render() {
     const schedules=this.data?.schedules||[], hist=(this.data?.history||[]).slice(-12).reverse();
     const safety=this.data?.engine_safety||{};
@@ -52,8 +71,12 @@ class ZeitplanCard extends HTMLElement {
     const defaultService=({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
     const s=existing?JSON.parse(JSON.stringify(existing)):{id:uid(),name:'Neuer Zeitplan',enabled:true,targets:defaultEntity?[{entity_id:defaultEntity,service:defaultService,service_data:{},value_label:defaultService}]:[],time_type:'fixed',time:'07:00',offset:0,interval_weeks:1,weekdays:[0,1,2,3,4],start_date:new Date().toLocaleDateString('en-CA'),end_date:null,entity_enabled:{},condition:null};
     const d=this.querySelector('#dialog');d.hidden=false;
-    d.innerHTML='<h3>'+(existing?'Zeitplan bearbeiten':'Zeitplan anlegen')+'</h3><label>Name</label><input id="name" value="'+esc(s.name)+'"><div class="grid"><div><label>Zeittyp</label><select id="type"><option value="fixed">Feste Uhrzeit</option><option value="sunrise">Sonnenaufgang</option><option value="sunset">Sonnenuntergang</option></select></div><div><label>Uhrzeit</label><input id="time" type="time" value="'+esc(s.time)+'"></div></div><label>Sonnen-Offset in Minuten (-120 bis +120, Schritt 5)</label><input id="offset" type="number" min="-120" max="120" step="5" value="'+(s.offset||0)+'"><label>Wiederholung</label><select id="interval"><option value="1">Jede Woche</option><option value="2">Alle 2 Wochen</option><option value="3">Alle 3 Wochen</option><option value="4">Alle 4 Wochen</option></select><div class="checks">'+DAYS.map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(s.weekdays.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div><div class="grid"><div><label>Startdatum (Anker)</label><input id="start" type="date" value="'+esc(s.start_date)+'"></div><div><label>Enddatum (optional)</label><input id="end" type="date" value="'+esc(s.end_date||'')+'"></div></div><h4>Zielaktionen</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button">＋ Entität hinzufügen</button><div class="actions"><button id="save">Speichern</button><button id="cancel">Abbrechen</button></div>';
+    d.innerHTML='<h3>'+(existing?'Zeitplan bearbeiten':'Zeitplan anlegen')+'</h3><label>Name</label><input id="name" value="'+esc(s.name)+'"><div class="grid"><div><label>Zeittyp</label><select id="type"><option value="fixed">Feste Uhrzeit</option><option value="sunrise">Sonnenaufgang</option><option value="sunset">Sonnenuntergang</option></select></div><div><label>Uhrzeit</label><input id="time" type="time" value="'+esc(s.time)+'"></div></div><label>Sonnen-Offset in Minuten (-120 bis +120, Schritt 5)</label><input id="offset" type="number" min="-120" max="120" step="5" value="'+(s.offset||0)+'"><label>Wiederholung</label><select id="interval"><option value="1">Jede Woche</option><option value="2">Alle 2 Wochen</option><option value="3">Alle 3 Wochen</option><option value="4">Alle 4 Wochen</option></select><div class="checks">'+DAYS.map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(s.weekdays.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div><div class="grid"><div><label>Startdatum (Anker)</label><input id="start" type="date" value="'+esc(s.start_date)+'"></div><div><label>Enddatum (optional)</label><input id="end" type="date" value="'+esc(s.end_date||'')+'"></div></div><h4>Zielaktionen</h4><div class="grid"><div><label>Entitätstyp</label><select id="targetCategory"><option value="*">Alle Typen</option><option value="light">Leuchten</option><option value="switch">Schalter</option><option value="cover">Rollläden / Abdeckungen</option><option value="climate">Klima</option><option value="fan">Ventilatoren</option><option value="sensor">Sensoren</option><option value="media_player">Medienplayer</option><option value="other">Sonstige</option></select></div><div><label><input id="advancedEntities" type="checkbox" style="width:auto"> Erweitert – alle Entitäten anzeigen</label></div></div><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button">＋ Entität hinzufügen</button><div class="actions"><button id="save">Speichern</button><button id="cancel">Abbrechen</button></div>';
     d.querySelector('#type').value=s.time_type;d.querySelector('#interval').value=String(s.interval_weeks);
+    this._editorFilter='*';this._editorAdvanced=false;
+    const refreshEntityOptions=()=>{this._editorFilter=d.querySelector('#targetCategory').value;this._editorAdvanced=d.querySelector('#advancedEntities').checked;d.querySelectorAll('.target-edit .entity').forEach(select=>{const selected=select.value;select.innerHTML='<option value="">Entität auswählen…</option>'+this.entityOptions(selected,this._editorFilter,this._editorAdvanced);});};
+    d.querySelector('#targetCategory').onchange=refreshEntityOptions;
+    d.querySelector('#advancedEntities').onchange=refreshEntityOptions;
     d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets();};this.bindTargets();
     d.querySelector('#cancel').onclick=()=>d.hidden=true;
     d.querySelector('#save').onclick=async()=>{try{
@@ -66,7 +89,7 @@ class ZeitplanCard extends HTMLElement {
     const domain=(t.entity_id||'').split('.')[0],service=t.service||({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
     const value=t.service_data?.position??t.service_data?.brightness_pct??t.service_data?.temperature??t.service_data?.percentage??t.service_data?.value??100;
     const services=['cover.set_cover_position','cover.open_cover','cover.close_cover','light.turn_on','light.turn_off','switch.turn_on','switch.turn_off','climate.set_temperature','fan.set_percentage','fan.turn_on','fan.turn_off','number.set_value','input_number.set_value','homeassistant.turn_on','homeassistant.turn_off'];
-    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+this.entityOptions(t.entity_id)+'</select><label>Aktion</label><select class="service">'+services.map(v=>'<option value="'+v+'" '+(v===service?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Zielwert</label><input class="value" type="number" step="any" value="'+esc(value)+'"></div>';
+    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+this.entityOptions(t.entity_id,this._editorFilter||'*',this._editorAdvanced||false)+'</select><label>Aktion</label><select class="service">'+services.map(v=>'<option value="'+v+'" '+(v===service?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Zielwert</label><input class="value" type="number" step="any" value="'+esc(value)+'"></div>';
   }
   bindTargets(){this.querySelectorAll('.target-edit').forEach(row=>{row.querySelector('.remove').onclick=()=>row.remove();});}
 }
