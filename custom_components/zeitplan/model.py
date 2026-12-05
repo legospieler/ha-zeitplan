@@ -101,6 +101,9 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
     if end and end < start:
         raise ScheduleError("Enddatum darf nicht vor dem Startdatum liegen")
 
+    repeat_type = s.get("repeat_type", "weekly")
+    if repeat_type not in ("weekly", "once"):
+        raise ScheduleError("Ungültige Wiederholungsart")
     try:
         interval = int(s.get("interval_weeks", 1))
         weekdays = [int(day) for day in s.get("weekdays", [])]
@@ -109,8 +112,11 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
         raise ScheduleError("Wiederholung oder Offset ist ungültig") from err
     if interval not in (1, 2, 3, 4):
         raise ScheduleError("Intervall muss 1 bis 4 Wochen betragen")
-    if not weekdays or any(day not in range(7) for day in weekdays):
+    if repeat_type == "weekly" and (not weekdays or any(day not in range(7) for day in weekdays)):
         raise ScheduleError("Mindestens ein gültiger Wochentag ist erforderlich")
+    if repeat_type == "once":
+        weekdays = []
+        interval = 1
     if offset < -120 or offset > 120 or offset % 5:
         raise ScheduleError("Sonnenzeit-Offset muss zwischen -120 und +120 Minuten in 5-Minuten-Schritten liegen")
     if time_type == "fixed" and offset != 0:
@@ -128,6 +134,7 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
     s["targets"] = clean_targets
     s["enabled"] = bool(s.get("enabled", True))
     s["entity_enabled"] = {str(k): bool(v) for k, v in (s.get("entity_enabled") or {}).items()}
+    s["repeat_type"] = repeat_type
     s["interval_weeks"] = interval
     s["weekdays"] = sorted(set(weekdays))
     s["offset"] = offset if time_type != "fixed" else 0
