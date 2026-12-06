@@ -45,7 +45,6 @@ class ScheduleModelTests(unittest.TestCase):
         s["condition"] = {
             "type": "calendar",
             "calendar_entity_id": "calendar.familie",
-            "calendar_mode": "day",
             "calendar_match": "title",
             "calendar_title": "Müll",
             "invert": True,
@@ -58,12 +57,23 @@ class ScheduleModelTests(unittest.TestCase):
         s["condition"] = {
             "type": "calendar",
             "calendar_entity_id": "calendar.familie",
-            "calendar_mode": "during",
             "calendar_match": "title",
             "calendar_title": " ",
         }
         with self.assertRaises(model.ScheduleError):
             model.validate_schedule(s)
+
+    def test_movable_holiday_anchors(self):
+        easter = model._easter_sunday(2026)
+        self.assertEqual(model._season_anchor("ascension_day", 2026), easter + model.timedelta(days=39))
+        self.assertEqual(model._season_anchor("pentecost_sunday", 2026), easter + model.timedelta(days=49))
+        self.assertEqual(model._season_anchor("pentecost_monday", 2026), easter + model.timedelta(days=50))
+        self.assertEqual(model._season_anchor("corpus_christi", 2026), easter + model.timedelta(days=60))
+
+    def test_season_inversion(self):
+        season = {"enabled": True, "start_anchor": "fixed", "start_date": "01-01", "end_anchor": "fixed", "end_date": "01-10", "invert": True}
+        self.assertFalse(model.season_matches(season, model.date(2026, 1, 5)))
+        self.assertTrue(model.season_matches(season, model.date(2026, 1, 11)))
 
     def test_advent_to_epiphany_season_crosses_new_year(self):
         season = {
