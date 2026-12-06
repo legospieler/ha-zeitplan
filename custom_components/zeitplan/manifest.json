@@ -1,7 +1,7 @@
 {
   "domain": "zeitplan",
   "name": "Zeitplan",
-  "version": "0.4.12",
+  "version": "0.4.13",
   "codeowners": [],
   "config_flow": true,
   "iot_class": "local_push",
