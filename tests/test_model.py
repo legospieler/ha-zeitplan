@@ -40,6 +40,31 @@ class ScheduleModelTests(unittest.TestCase):
         s = self.base(); s["time_type"] = "sunrise"; s["offset"] = 7
         with self.assertRaises(model.ScheduleError): model.validate_schedule(s)
 
+    def test_calendar_condition_is_valid(self):
+        s = self.base()
+        s["condition"] = {
+            "type": "calendar",
+            "calendar_entity_id": "calendar.familie",
+            "calendar_mode": "day",
+            "calendar_match": "title",
+            "calendar_title": "Müll",
+            "invert": True,
+        }
+        schedule = model.validate_schedule(s)
+        self.assertTrue(schedule["condition"]["invert"])
+
+    def test_calendar_title_search_requires_text(self):
+        s = self.base()
+        s["condition"] = {
+            "type": "calendar",
+            "calendar_entity_id": "calendar.familie",
+            "calendar_mode": "during",
+            "calendar_match": "title",
+            "calendar_title": " ",
+        }
+        with self.assertRaises(model.ScheduleError):
+            model.validate_schedule(s)
+
     def test_unknown_location_never_matches(self):
         hass = FakeHass({"person.alex":"unknown"})
         self.assertFalse(model.condition_matches(hass, {"type":"home", "entity_id":"person.alex"})[0])
