@@ -15,6 +15,8 @@ const uid = () => {
   }).replace('xxxxxxxx', seed.slice(-8).padStart(8, '0'));
 };
 class ZeitplanCard extends HTMLElement {
+  static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
+  static getStubConfig() { return {title:'Zeitsteuerung',default_area:''}; }
   setConfig(config) { this.config = config || {}; this._entityFilter = this.config.entity || '*'; this._loaded = false; }
   set hass(hass) { this._hass = hass; if (!this._loaded) { this._loaded = true; this.refresh(); } }
   getCardSize() { return 8; }
@@ -32,12 +34,13 @@ class ZeitplanCard extends HTMLElement {
     if(['media_player'].includes(domain)) return 'media_player';
     return 'other';
   }
-  entityOptions(selected='', category='*', advanced=false) {
+  entityOptions(selected='', category='*', advanced=false, areaId='*') {
     const predefined=this.data?.predefined_entities||[];
     return Object.keys(this._hass.states).filter(id=>{
       const domain=id.split('.')[0];
       if(['zone','sun','persistent_notification'].includes(domain)) return false;
       if(category!=='*' && this.entityCategory(id)!==category) return false;
+      if(areaId!=='*' && (this.data?.entity_areas||{})[id]!==areaId) return false;
       return advanced || predefined.includes(id) || id===selected;
     }).sort().map(id=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join('');
   }
@@ -205,17 +208,20 @@ class ZeitplanCard extends HTMLElement {
     const domain=(t.entity_id||'').split('.')[0],service=t.service||({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
     const value=t.service_data?.position??t.service_data?.brightness_pct??t.service_data?.temperature??t.service_data?.percentage??t.service_data?.value??100;
     const services=['cover.set_cover_position','cover.open_cover','cover.close_cover','light.turn_on','light.turn_off','switch.turn_on','switch.turn_off','climate.set_temperature','fan.set_percentage','fan.turn_on','fan.turn_off','number.set_value','input_number.set_value','homeassistant.turn_on','homeassistant.turn_off'];
-    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+this.entityOptions(t.entity_id,this._editorFilter||'*',this._editorAdvanced||false)+'</select><label>Aktion</label><select class="service">'+services.map(v=>'<option value="'+v+'" '+(v===service?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Zielwert</label><input class="value" type="number" step="any" value="'+esc(value)+'"></div>';
+    return '<div class="target-edit"><button type="button" class="remove">Entfernen</button><label>Zielentität</label><select class="entity"><option value="">Entität auswählen…</option>'+this.entityOptions(t.entity_id,'*',false,'*')+'</select><label>Aktion</label><select class="service">'+services.map(v=>'<option value="'+v+'" '+(v===service?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Zielwert</label><input class="value" type="number" step="any" value="'+esc(value)+'"></div>';
   }
   openEntityPicker(row) {
     const picker=this.querySelector('#entityPicker');
     const current=row.querySelector('.entity').value;
-    picker.innerHTML='<div class="editor-title"><div><h3>Entität auswählen</h3><p class="muted-note">Wähle zuerst den Typ und dann die gewünschte Entität.</p></div><button id="pickerCancel" type="button" aria-label="Schließen">✕</button></div><label>Entitätstyp filtern</label><select id="pickerCategory"><option value="*">Alle Typen</option><option value="light">Leuchten</option><option value="switch">Schalter</option><option value="cover">Rollläden / Abdeckungen</option><option value="climate">Klima</option><option value="fan">Ventilatoren</option><option value="sensor">Sensoren</option><option value="media_player">Medienplayer</option><option value="other">Sonstige</option></select><label class="advanced-check"><input id="pickerAdvanced" type="checkbox"> Alle Entitäten anzeigen</label><label>Entität</label><select id="pickerEntity"><option value="">Entität auswählen…</option></select><div class="actions editor-actions"><button id="pickerApply" type="button">Entität übernehmen</button></div>';
-    const category=picker.querySelector('#pickerCategory'),advanced=picker.querySelector('#pickerAdvanced'),select=picker.querySelector('#pickerEntity');
-    const update=()=>{const value=select.value;select.innerHTML='<option value="">Entität auswählen…</option>'+this.entityOptions(current,category.value,advanced.checked);if(value&&[...select.options].some(option=>option.value===value))select.value=value;else if(current&&[...select.options].some(option=>option.value===current))select.value=current;};
-    category.onchange=update;advanced.onchange=update;update();
+    const areas=this.data?.areas||[];
+    const configuredArea=this.config?.default_area||'*';
+    const defaultArea=areas.some(area=>area.area_id===configuredArea)?configuredArea:'*';
+    picker.innerHTML='<div class="editor-title"><div><h3>Entität auswählen</h3><p class="muted-note">Bereich und Typ eingrenzen; „Alle Entitäten“ erweitert nur den gewählten Bereich.</p></div><button id="pickerCancel" type="button" aria-label="Schließen">✕</button></div><label>Bereich</label><select id="pickerArea"><option value="*">Alle Bereiche</option>'+areas.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')).map(area=>'<option value="'+esc(area.area_id)+'" '+(area.area_id===defaultArea?'selected':'')+'>'+esc(area.name)+'</option>').join('')+'</select><label>Entitätstyp filtern</label><select id="pickerCategory"><option value="*">Alle Typen</option><option value="light">Leuchten</option><option value="switch">Schalter</option><option value="cover">Rollläden / Abdeckungen</option><option value="climate">Klima</option><option value="fan">Ventilatoren</option><option value="sensor">Sensoren</option><option value="media_player">Medienplayer</option><option value="other">Sonstige</option></select><label class="advanced-check"><input id="pickerAdvanced" type="checkbox"> Alle Entitäten anzeigen</label><label>Entität</label><select id="pickerEntity"><option value="">Entität auswählen…</option></select><div class="actions editor-actions"><button id="pickerApply" type="button">Entität übernehmen</button></div>;
+    const area=picker.querySelector('#pickerArea'),category=picker.querySelector('#pickerCategory'),advanced=picker.querySelector('#pickerAdvanced'),select=picker.querySelector('#pickerEntity');
+    const update=()=>{const value=select.value;select.innerHTML='<option value="">Entität auswählen…</option>'+this.entityOptions(current,category.value,advanced.checked,area.value);if(value&&[...select.options].some(option=>option.value===value))select.value=value;else if(current&&[...select.options].some(option=>option.value===current))select.value=current;};
+    area.onchange=update;category.onchange=update;advanced.onchange=update;update();
     picker.querySelector('#pickerCancel').onclick=()=>picker.close();
-    picker.querySelector('#pickerApply').onclick=()=>{if(!select.value){alert('Bitte wähle eine Entität aus.');return;}const entity=row.querySelector('.entity');entity.innerHTML='<option value="">Entität auswählen…</option>'+this.entityOptions(select.value,category.value,advanced.checked);entity.value=select.value;entity.dispatchEvent(new Event('change'));picker.close();};
+    picker.querySelector('#pickerApply').onclick=()=>{if(!select.value){alert('Bitte wähle eine Entität aus.');return;}const entity=row.querySelector('.entity');entity.innerHTML='<option value="">Entität auswählen…</option>'+this.entityOptions(select.value,category.value,advanced.checked,area.value);entity.value=select.value;entity.dispatchEvent(new Event('change'));picker.close();};
     if(!picker.open)picker.showModal();
   }
   targetActions(entityId) {
@@ -337,6 +343,31 @@ class ZeitplanEntityButton extends HTMLElement {
   }
 }
 customElements.define('zeitplan-button',ZeitplanEntityButton);
+
+class ZeitplanCardEditor extends HTMLElement {
+  setConfig(config) { this.config=config||{}; this.render(); }
+  set hass(hass) { this._hass=hass; this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    if(!this._hass) return;
+    this.innerHTML='<ha-form></ha-form>';
+    const form=this.querySelector('ha-form');
+    form.hass=this._hass;
+    form.data={title:this.config?.title||'Zeitsteuerung',default_area:this.config?.default_area||''};
+    form.schema=[
+      {name:'title',label:'Titel',selector:{text:{}}},
+      {name:'default_area',label:'Bereich beim Öffnen vorauswählen',selector:{area:{}}}
+    ];
+    form.computeLabel=schema=>schema.label||schema.name;
+    form.addEventListener('value-changed',ev=>{
+      ev.stopPropagation();
+      const config={...this.config,title:ev.detail.value.title||'Zeitsteuerung',default_area:ev.detail.value.default_area||''};
+      this.config=config;
+      this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
+    });
+  }
+}
+customElements.define('zeitplan-card-editor',ZeitplanCardEditor);
 
 class ZeitplanButtonEditor extends HTMLElement {
   setConfig(config){this.config=config||{};this.render();}
