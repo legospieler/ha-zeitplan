@@ -231,12 +231,11 @@ class ZeitplanCard extends HTMLElement {
     d.querySelector('#seasonEndAnchor').onchange=updateSeasonFields;
     updateSeasonFields();
     const advancedSettings=d.querySelector('.advanced-settings');
+    const editorParent=advancedSettings.parentNode;
     const seasonEditor=d.querySelector('.season-settings');
     const calendarEditor=d.querySelector('.calendar-settings');
     const presenceEditor=d.querySelector('.presence-editor');
-    advancedSettings.parentNode.insertBefore(seasonEditor,advancedSettings);
-    advancedSettings.parentNode.insertBefore(calendarEditor,advancedSettings);
-    advancedSettings.parentNode.insertBefore(presenceEditor,advancedSettings);
+    [presenceEditor,calendarEditor,seasonEditor].forEach(editor=>{editor.remove();editorParent.insertBefore(editor,advancedSettings);});
     if(baseCondition) advancedSettings.open=true;
     const calendarEntity=d.querySelector('#calendarEntity');
     const calendarEnabled=d.querySelector('#calendarEnabled');
