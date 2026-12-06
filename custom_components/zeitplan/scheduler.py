@@ -16,6 +16,8 @@ from astral import sun as astral_sun
 from homeassistant.helpers.sun import get_astral_observer
 from homeassistant.util import dt as dt_util
 
+from .model import season_matches
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -124,6 +126,8 @@ class ScheduleEngine:
             return None
 
         if not include_excluded and day.isoformat() in schedule.get("excluded_dates", []):
+            return None
+        if not season_matches(schedule.get("season"), day):
             return None
         if repeat_type == "once":
             if day != start:
