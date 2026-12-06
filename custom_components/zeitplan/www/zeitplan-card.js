@@ -225,7 +225,12 @@ class ZeitplanCard extends HTMLElement {
     d.querySelector('#seasonStartAnchor').onchange=updateSeasonFields;
     d.querySelector('#seasonEndAnchor').onchange=updateSeasonFields;
     updateSeasonFields();
-    if(season||existingCalendar||baseCondition) d.querySelector('.advanced-settings').open=true;
+    const advancedSettings=d.querySelector('.advanced-settings');
+    if(season) {
+      const seasonEditor=d.querySelector('.season-settings');
+      advancedSettings.parentNode.insertBefore(seasonEditor,advancedSettings);
+    }
+    if(existingCalendar||baseCondition) advancedSettings.open=true;
     const calendarEntity=d.querySelector('#calendarEntity');
     if(existingCalendar) {
       calendarEntity.value=existingCalendar.calendar_entity_id||'';
