@@ -32,8 +32,6 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
         calendar_entity_id = node.get("calendar_entity_id")
         if not isinstance(calendar_entity_id, str) or not calendar_entity_id.startswith("calendar."):
             raise ScheduleError("Bitte eine Kalender-Entität auswählen")
-        if node.get("calendar_mode", "day") not in ("day", "during"):
-            raise ScheduleError("Ungültiger Kalender-Prüfzeitraum")
         if node.get("calendar_match", "any") not in ("any", "title"):
             raise ScheduleError("Ungültige Kalender-Suche")
         if node.get("calendar_match") == "title" and not str(node.get("calendar_title", "")).strip():
@@ -53,7 +51,8 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
 
 SEASON_ANCHORS = {
     "fixed", "first_advent", "good_friday", "easter_sunday",
-    "easter_monday", "christmas_eve", "new_year", "epiphany",
+    "easter_monday", "ascension_day", "pentecost_sunday", "pentecost_monday",
+    "corpus_christi", "christmas_eve", "new_year", "epiphany",
 }
 
 
@@ -86,6 +85,14 @@ def _season_anchor(anchor: str, year: int, month_day: str | None = None) -> date
         return easter
     if anchor == "easter_monday":
         return easter + timedelta(days=1)
+    if anchor == "ascension_day":
+        return easter + timedelta(days=39)
+    if anchor == "pentecost_sunday":
+        return easter + timedelta(days=49)
+    if anchor == "pentecost_monday":
+        return easter + timedelta(days=50)
+    if anchor == "corpus_christi":
+        return easter + timedelta(days=60)
     if anchor == "christmas_eve":
         return date(year, 12, 24)
     if anchor == "new_year":
@@ -102,8 +109,8 @@ def season_matches(season: dict[str, Any] | None, day: date) -> bool:
     try:
         start_anchor = str(season["start_anchor"])
         end_anchor = str(season["end_anchor"])
-        start_offset = int(season.get("start_offset_days", 0))
-        end_offset = int(season.get("end_offset_days", 0))
+        start_offset = 0 if start_anchor == "fixed" else int(season.get("start_offset_days", 0))
+        end_offset = 0 if end_anchor == "fixed" else int(season.get("end_offset_days", 0))
         if start_anchor not in SEASON_ANCHORS or end_anchor not in SEASON_ANCHORS:
             return False
         for start_year in (day.year - 1, day.year):
@@ -116,8 +123,8 @@ def season_matches(season: dict[str, Any] | None, day: date) -> bool:
             start = start_raw + timedelta(days=start_offset)
             end = end_raw + timedelta(days=end_offset)
             if start <= day <= end:
-                return True
-        return False
+                return not bool(season.get("invert", False))
+        return bool(season.get("invert", False))
     except (KeyError, TypeError, ValueError, OverflowError):
         return False
 
@@ -248,6 +255,7 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
             "end_anchor": end_anchor,
             "end_date": season.get("end_date") if end_anchor == "fixed" else None,
             "end_offset_days": end_offset,
+            "invert": bool(season.get("invert", False)),
         }
 
     _validate_condition(s.get("condition"))
@@ -358,13 +366,8 @@ async def async_condition_matches(hass, node: dict[str, Any] | None) -> tuple[bo
         if state is None or state.state in ("unknown", "unavailable"):
             return False, f"Kalender {entity_id} ist nicht verfügbar"
         now = dt_util.now()
-        mode = node.get("calendar_mode", "day")
-        if mode == "during":
-            start = now
-            end = now + timedelta(seconds=1)
-        else:
-            start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-            end = start + timedelta(days=1)
+        start = now
+        end = now + timedelta(seconds=1)
         try:
             response = await hass.services.async_call(
                 "calendar",
@@ -386,8 +389,7 @@ async def async_condition_matches(hass, node: dict[str, Any] | None) -> tuple[bo
         for event in events:
             if not isinstance(event, dict):
                 continue
-            if mode == "during":
-                try:
+            try:
                     start_value = str(event.get("start", ""))
                     end_value = str(event.get("end", ""))
                     event_start = dt_util.parse_datetime(start_value)
@@ -406,10 +408,10 @@ async def async_condition_matches(hass, node: dict[str, Any] | None) -> tuple[bo
                         event_start = event_start.replace(tzinfo=now.tzinfo)
                     if event_end.tzinfo is None:
                         event_end = event_end.replace(tzinfo=now.tzinfo)
-                    if not (event_start <= now < event_end):
-                        continue
-                except (TypeError, ValueError):
+                if not (event_start <= now < event_end):
                     continue
+            except (TypeError, ValueError):
+                continue
             if node.get("calendar_match", "any") == "title":
                 summary = str(event.get("summary", "")).casefold()
                 if search not in summary:
