@@ -65,6 +65,57 @@ class ScheduleModelTests(unittest.TestCase):
         with self.assertRaises(model.ScheduleError):
             model.validate_schedule(s)
 
+    def test_advent_to_epiphany_season_crosses_new_year(self):
+        season = {
+            "enabled": True,
+            "start_anchor": "first_advent",
+            "start_offset_days": 0,
+            "end_anchor": "epiphany",
+            "end_offset_days": 0,
+        }
+        self.assertTrue(model.season_matches(season, model.date(2026, 12, 1)))
+        self.assertTrue(model.season_matches(season, model.date(2027, 1, 6)))
+        self.assertFalse(model.season_matches(season, model.date(2027, 1, 7)))
+
+    def test_good_friday_offset_is_applied(self):
+        season = {
+            "enabled": True,
+            "start_anchor": "good_friday",
+            "start_offset_days": -2,
+            "end_anchor": "easter_monday",
+            "end_offset_days": 0,
+        }
+        self.assertTrue(model.season_matches(season, model.date(2026, 4, 1)))
+        self.assertFalse(model.season_matches(season, model.date(2026, 4, 7)))
+
+    def test_fixed_annual_season(self):
+        season = {
+            "enabled": True,
+            "start_anchor": "fixed",
+            "start_date": "12-01",
+            "start_offset_days": 0,
+            "end_anchor": "fixed",
+            "end_date": "01-06",
+            "end_offset_days": 0,
+        }
+        self.assertTrue(model.season_matches(season, model.date(2026, 12, 24)))
+        self.assertTrue(model.season_matches(season, model.date(2027, 1, 6)))
+        self.assertFalse(model.season_matches(season, model.date(2027, 1, 7)))
+
+    def test_season_configuration_validation(self):
+        s = self.base()
+        s["season"] = {
+            "enabled": True,
+            "start_anchor": "first_advent",
+            "end_anchor": "epiphany",
+            "start_offset_days": -2,
+            "end_offset_days": 0,
+        }
+        self.assertTrue(model.validate_schedule(s)["season"]["enabled"])
+        s["season"]["start_anchor"] = "invalid"
+        with self.assertRaises(model.ScheduleError):
+            model.validate_schedule(s)
+
     def test_unknown_location_never_matches(self):
         hass = FakeHass({"person.alex":"unknown"})
         self.assertFalse(model.condition_matches(hass, {"type":"home", "entity_id":"person.alex"})[0])
