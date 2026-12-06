@@ -52,7 +52,7 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
 SEASON_ANCHORS = {
     "fixed", "first_advent", "good_friday", "easter_sunday",
     "easter_monday", "ascension_day", "pentecost_sunday", "pentecost_monday",
-    "corpus_christi", "christmas_eve", "new_year", "epiphany",
+    "corpus_christi", "penitence_day", "christmas_eve", "new_year", "epiphany",
 }
 
 
@@ -93,6 +93,9 @@ def _season_anchor(anchor: str, year: int, month_day: str | None = None) -> date
         return easter + timedelta(days=50)
     if anchor == "corpus_christi":
         return easter + timedelta(days=60)
+    if anchor == "penitence_day":
+        nov_23 = date(year, 11, 23)
+        return nov_23 - timedelta(days=(nov_23.weekday() - 2) % 7)
     if anchor == "christmas_eve":
         return date(year, 12, 24)
     if anchor == "new_year":
