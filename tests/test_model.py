@@ -70,6 +70,10 @@ class ScheduleModelTests(unittest.TestCase):
         self.assertEqual(model._season_anchor("pentecost_monday", 2026), easter + model.timedelta(days=50))
         self.assertEqual(model._season_anchor("corpus_christi", 2026), easter + model.timedelta(days=60))
 
+    def test_penitence_day_anchor(self):
+        self.assertEqual(model._season_anchor("penitence_day", 2026), model.date(2026, 11, 18))
+        self.assertEqual(model._season_anchor("penitence_day", 2027), model.date(2027, 11, 17))
+
     def test_season_inversion(self):
         season = {"enabled": True, "start_anchor": "fixed", "start_date": "01-01", "end_anchor": "fixed", "end_date": "01-10", "invert": True}
         self.assertFalse(model.season_matches(season, model.date(2026, 1, 5)))
