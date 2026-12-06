@@ -390,24 +390,24 @@ async def async_condition_matches(hass, node: dict[str, Any] | None) -> tuple[bo
             if not isinstance(event, dict):
                 continue
             try:
-                    start_value = str(event.get("start", ""))
-                    end_value = str(event.get("end", ""))
-                    event_start = dt_util.parse_datetime(start_value)
-                    event_end = dt_util.parse_datetime(end_value)
-                    if event_start is None:
-                        event_date = dt_util.parse_date(start_value)
-                        if event_date is not None:
-                            event_start = now.replace(year=event_date.year, month=event_date.month, day=event_date.day, hour=0, minute=0, second=0, microsecond=0)
-                    if event_end is None:
-                        event_date = dt_util.parse_date(end_value)
-                        if event_date is not None:
-                            event_end = now.replace(year=event_date.year, month=event_date.month, day=event_date.day, hour=0, minute=0, second=0, microsecond=0)
-                    if event_start is None or event_end is None:
-                        continue
-                    if event_start.tzinfo is None:
-                        event_start = event_start.replace(tzinfo=now.tzinfo)
-                    if event_end.tzinfo is None:
-                        event_end = event_end.replace(tzinfo=now.tzinfo)
+                start_value = str(event.get("start", ""))
+                end_value = str(event.get("end", ""))
+                event_start = dt_util.parse_datetime(start_value)
+                event_end = dt_util.parse_datetime(end_value)
+                if event_start is None:
+                    event_date = dt_util.parse_date(start_value)
+                    if event_date is not None:
+                        event_start = now.replace(year=event_date.year, month=event_date.month, day=event_date.day, hour=0, minute=0, second=0, microsecond=0)
+                if event_end is None:
+                    event_date = dt_util.parse_date(end_value)
+                    if event_date is not None:
+                        event_end = now.replace(year=event_date.year, month=event_date.month, day=event_date.day, hour=0, minute=0, second=0, microsecond=0)
+                if event_start is None or event_end is None:
+                    continue
+                if event_start.tzinfo is None:
+                    event_start = event_start.replace(tzinfo=now.tzinfo)
+                if event_end.tzinfo is None:
+                    event_end = event_end.replace(tzinfo=now.tzinfo)
                 if not (event_start <= now < event_end):
                     continue
             except (TypeError, ValueError):
