@@ -204,6 +204,7 @@ class ZeitplanCard extends HTMLElement {
     d.querySelectorAll('[name="repeat"]').forEach(input=>input.onchange=updateRepeat);updateRepeat();
     const existingCalendar=this.findCalendarCondition(s.condition);
     const baseCondition=this.removeCalendarCondition(s.condition);
+    if(existingCalendar||baseCondition) d.querySelector('.advanced-settings').open=true;
     const calendarEntity=d.querySelector('#calendarEntity');
     if(existingCalendar) {
       calendarEntity.value=existingCalendar.calendar_entity_id||'';
