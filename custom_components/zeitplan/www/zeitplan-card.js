@@ -106,6 +106,25 @@ class ZeitplanCard extends HTMLElement {
     if(leaves.length===1&&node.operator) return null;
     return {mode:type==='home'?'any_home':'all_away',entityIds:[...new Set(leaves.map(item=>item.entity_id))]};
   }
+  findCalendarCondition(node) {
+    if(!node) return null;
+    if(node.type==='calendar') return node;
+    if(node.operator==='and'||node.operator==='or') {
+      for(const child of node.children||[]) { const found=this.findCalendarCondition(child); if(found)return found; }
+    }
+    return null;
+  }
+  removeCalendarCondition(node) {
+    if(!node) return null;
+    if(node.type==='calendar') return null;
+    if(node.operator==='and'||node.operator==='or') {
+      const children=(node.children||[]).map(child=>this.removeCalendarCondition(child)).filter(Boolean);
+      if(!children.length)return null;
+      if(children.length===1)return children[0];
+      return {...node,children};
+    }
+    return node;
+  }
   conditionLabel(node) {
     if(!node) return 'Keine Anwesenheitsbedingung';
     const info=this.presenceConditionInfo(node);
@@ -117,6 +136,7 @@ class ZeitplanCard extends HTMLElement {
     if(node.type==='home'||node.type==='away') return this.stateName(node.entity_id)+' '+(node.type==='home'?'ist zu Hause':'ist abwesend');
     if(node.type==='zone') return this.stateName(node.entity_id)+' befindet sich in '+this.stateName(node.zone_entity_id);
     if(node.type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+node.state;
+    if(node.type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' ('+(node.calendar_mode==='during'?'während der Ausführung':'am ganzen Tag')+')';
     return 'Erweiterte Bedingung vorhanden';
   }
   scheduleHtml(s,filter='*') {
@@ -173,6 +193,7 @@ class ZeitplanCard extends HTMLElement {
       '<section class="editor-section"><h4>2. Was soll passieren?</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action">＋ Aktion hinzufügen</button></section>'+
       '<section class="editor-section"><h4>3. Wie oft?</h4><div class="repeat-presets"><label><input type="radio" name="repeat" value="once" '+(preset==='once'?'checked':'')+'> Einmalig</label><label><input type="radio" name="repeat" value="daily" '+(preset==='daily'?'checked':'')+'> Jeden Tag</label><label><input type="radio" name="repeat" value="workdays" '+(preset==='workdays'?'checked':'')+'> Werktags</label><label><input type="radio" name="repeat" value="weekend" '+(preset==='weekend'?'checked':'')+'> Wochenende</label><label><input type="radio" name="repeat" value="custom" '+(preset==='custom'?'checked':'')+'> Individuell</label></div><div id="onceDateField"><label>Ausführen am</label><input id="onceDate" type="date" value="'+esc(s.start_date)+'"></div><div id="customDays" class="checks">'+DAYS.map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(days.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div></section>'+
       '<details class="advanced-settings"><summary>Weitere Einstellungen</summary><div class="advanced-content"><details class="presence-settings"><summary>Anwesenheit berücksichtigen (optional)'+(s.condition?' · aktiv':'')+'</summary><p class="muted-note">Die Bedingung wird zum Ausführungszeitpunkt geprüft. Ist sie nicht erfüllt oder der Standort unbekannt, wird die Aktion übersprungen.</p><label>Ausführen, wenn</label><select id="presenceMode"><option value="none">Unabhängig von der Anwesenheit</option><option value="any_home">Mindestens eine Person zu Hause ist</option><option value="all_away">Alle ausgewählten Personen abwesend sind</option>'+(this.presenceConditionInfo(s.condition)?'':'<option value="custom">Vorhandene erweiterte Bedingung beibehalten</option>')+'</select><div id="presencePeople"><label>Welche Personen?</label>'+(this.presenceEntities().length?this.presenceEntities().map(item=>'<label class="presence-person"><input type="checkbox" data-presence-entity="'+esc(item.entity_id)+'"> '+esc(item.name||item.entity_id)+'</label>').join(''):'<p class="muted-note">Keine Personen oder Standortgeräte gefunden. Lege in Home Assistant eine Person-Entität oder einen Geräte-Tracker an.</p>')+'</div><p id="presenceCustomNote" class="muted-note" hidden>Die vorhandene erweiterte Bedingung bleibt unverändert erhalten.</p></details>'+
+      '<div class="presence-settings"><b>Kalenderbedingung (optional)</b><label>Kalender</label><select id="calendarEntity"><option value="">Keine Kalenderbedingung</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name||item.entity_id)+'</option>').join(''))+'</select><label>Terminprüfung</label><select id="calendarMatch"><option value="any">Beliebiger Termin</option><option value="title">Bestimmter Termin (Titel enthält)</option></select><input id="calendarTitle" type="text" placeholder="Suchtext im Termintitel"><label>Prüfzeitraum</label><select id="calendarMode"><option value="day">Gesamter Tag</option><option value="during">Während der Ausführung</option></select><label class="advanced-check"><input id="calendarInvert" type="checkbox"> Bedingung umkehren (Termin darf nicht vorhanden sein)</label><p class="muted-note">Bei nicht erreichbarem Kalender wird die Aktion sicherheitshalber übersprungen.</p></div>'+
       '<div id="recurringValidityFields" class="grid"><div><label>Gültig ab</label><input id="start" type="date" value="'+esc(s.start_date)+'"></div><div><label>Endet am (optional)</label><input id="end" type="date" value="'+esc(s.end_date||'')+'"></div></div><label>Name des Zeitplans (optional)</label><input id="name" value="'+esc(s.name)+'"><label>Wiederholungsabstand</label><select id="interval"><option value="1">Jede Woche</option><option value="2">Alle 2 Wochen</option><option value="3">Alle 3 Wochen</option><option value="4">Alle 4 Wochen</option></select></div></details>'+
       '<div class="actions editor-actions"><button id="save" type="button">Zeitplan speichern</button></div>';
     d.querySelector('#type').value=s.time_type;
@@ -181,9 +202,21 @@ class ZeitplanCard extends HTMLElement {
     d.querySelector('#type').onchange=updateTimeFields;updateTimeFields();
     const updateRepeat=()=>{const value=d.querySelector('[name="repeat"]:checked')?.value||'workdays';d.querySelector('#customDays').hidden=value!=='custom';d.querySelector('#onceDateField').hidden=value!=='once';d.querySelector('#recurringValidityFields').hidden=value==='once';};
     d.querySelectorAll('[name="repeat"]').forEach(input=>input.onchange=updateRepeat);updateRepeat();
-    const existingPresence=this.presenceConditionInfo(s.condition);
+    const existingCalendar=this.findCalendarCondition(s.condition);
+    const baseCondition=this.removeCalendarCondition(s.condition);
+    const calendarEntity=d.querySelector('#calendarEntity');
+    if(existingCalendar) {
+      calendarEntity.value=existingCalendar.calendar_entity_id||'';
+      d.querySelector('#calendarMode').value=existingCalendar.calendar_mode||'day';
+      d.querySelector('#calendarMatch').value=existingCalendar.calendar_match||'any';
+      d.querySelector('#calendarTitle').value=existingCalendar.calendar_title||'';
+      d.querySelector('#calendarInvert').checked=!!existingCalendar.invert;
+    }
+    const updateCalendarFields=()=>{d.querySelector('#calendarTitle').hidden=d.querySelector('#calendarMatch').value!=='title';};
+    d.querySelector('#calendarMatch').onchange=updateCalendarFields;updateCalendarFields();
+    const existingPresence=this.presenceConditionInfo(baseCondition);
     const presenceMode=d.querySelector('#presenceMode');
-    presenceMode.value=existingPresence?.mode||(s.condition?'custom':'none');
+    presenceMode.value=existingPresence?.mode||(baseCondition?'custom':'none');
     const selectedPresenceIds=existingPresence?.entityIds||[];
     d.querySelectorAll('[data-presence-entity]').forEach(input=>{input.checked=selectedPresenceIds.includes(input.dataset.presenceEntity);});
     const updatePresenceFields=()=>{const mode=presenceMode.value;d.querySelector('#presencePeople').hidden=!['any_home','all_away'].includes(mode);d.querySelector('#presenceCustomNote').hidden=mode!=='custom';};
@@ -211,14 +244,22 @@ class ZeitplanCard extends HTMLElement {
       }).filter(x=>x&&x.entity_id);
       if(!targets.length) throw new Error('Bitte wähle mindestens eine Zielentität und Aktion aus.');
       const presenceMode=d.querySelector('#presenceMode').value;
-      let condition=s.condition??null;
+      let condition=this.removeCalendarCondition(s.condition);
       if(presenceMode==='none') condition=null;
       else if(presenceMode==='any_home'||presenceMode==='all_away'){
         const entityIds=[...d.querySelectorAll('[data-presence-entity]:checked')].map(input=>input.dataset.presenceEntity);
         if(!entityIds.length) throw new Error('Bitte mindestens eine Person auswählen.');
         const type=presenceMode==='any_home'?'home':'away',leaves=entityIds.map(entity_id=>({type,entity_id}));
         condition=leaves.length===1?leaves[0]:{operator:presenceMode==='any_home'?'or':'and',children:leaves};
-      } else if(presenceMode==='custom'&&!s.condition) throw new Error('Es ist keine vorhandene erweiterte Bedingung vorhanden.');
+      } else if(presenceMode==='custom'&&!condition) throw new Error('Es ist keine vorhandene erweiterte Bedingung vorhanden.');
+      const calendarEntityId=d.querySelector('#calendarEntity').value;
+      if(calendarEntityId) {
+        const match=d.querySelector('#calendarMatch').value;
+        const title=d.querySelector('#calendarTitle').value.trim();
+        if(match==='title'&&!title) throw new Error('Bitte gib einen Suchtext für den Kalendertermin ein.');
+        const calendarCondition={type:'calendar',calendar_entity_id:calendarEntityId,calendar_mode:d.querySelector('#calendarMode').value,calendar_match:match,calendar_title:title,invert:d.querySelector('#calendarInvert').checked};
+        condition=condition?{operator:'and',children:[condition,calendarCondition]}:calendarCondition;
+      }
       const repeat=d.querySelector('[name="repeat"]:checked')?.value||'workdays';
       const weekdays=repeat==='once'?[]:repeat==='daily'?[0,1,2,3,4,5,6]:repeat==='workdays'?[0,1,2,3,4]:repeat==='weekend'?[5,6]:[...d.querySelectorAll('[data-day]:checked')].map(x=>Number(x.dataset.day));
       if(repeat!=='once'&&!weekdays.length) throw new Error('Bitte wähle mindestens einen Wochentag aus.');
