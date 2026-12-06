@@ -27,14 +27,26 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
         for child in children:
             _validate_condition(child, depth + 1)
         return
-    if node.get("type") not in ("home", "away", "zone", "state"):
+    kind = node.get("type")
+    if kind == "calendar":
+        calendar_entity_id = node.get("calendar_entity_id")
+        if not isinstance(calendar_entity_id, str) or not calendar_entity_id.startswith("calendar."):
+            raise ScheduleError("Bitte eine Kalender-Entität auswählen")
+        if node.get("calendar_mode", "day") not in ("day", "during"):
+            raise ScheduleError("Ungültiger Kalender-Prüfzeitraum")
+        if node.get("calendar_match", "any") not in ("any", "title"):
+            raise ScheduleError("Ungültige Kalender-Suche")
+        if node.get("calendar_match") == "title" and not str(node.get("calendar_title", "")).strip():
+            raise ScheduleError("Bitte einen Suchtext für den Kalendertermin eingeben")
+        return
+    if kind not in ("home", "away", "zone", "state"):
         raise ScheduleError("Unbekannter Bedingungstyp")
     entity_id = node.get("entity_id")
     if not isinstance(entity_id, str) or "." not in entity_id:
         raise ScheduleError("Für eine Bedingung muss eine Entität ausgewählt sein")
-    if node["type"] == "zone" and not isinstance(node.get("zone_entity_id"), str):
+    if kind == "zone" and not isinstance(node.get("zone_entity_id"), str):
         raise ScheduleError("Bitte eine Home-Assistant-Zone auswählen")
-    if node["type"] == "state" and not isinstance(node.get("state"), str):
+    if kind == "state" and not isinstance(node.get("state"), str):
         raise ScheduleError("Bitte einen Vergleichszustand angeben")
 
 
@@ -213,3 +225,81 @@ def condition_matches(hass, node: dict[str, Any] | None) -> tuple[bool, str]:
         ok = actual == str(node.get("state", ""))
         expected = f"Zustand {node.get('state')}"
     return ok, f"{entity_id}: {'erfüllt' if ok else f'{actual} statt {expected}'}"
+
+
+
+async def async_condition_matches(hass, node: dict[str, Any] | None) -> tuple[bool, str]:
+    """Evaluate nested conditions, including calendar queries, fail-safe."""
+    if not node:
+        return True, "Keine Bedingung"
+    op = node.get("operator")
+    if op in ("and", "or"):
+        results = [await async_condition_matches(hass, child) for child in node.get("children", [])]
+        if not results:
+            return False, "Leere Bedingungsgruppe"
+        ok = all(result[0] for result in results) if op == "and" else any(result[0] for result in results)
+        failed = [result[1] for result in results if not result[0]]
+        return ok, ("Alle UND-Bedingungen erfüllt" if op == "and" else "Mindestens eine ODER-Bedingung erfüllt") if ok else "; ".join(failed)[:300]
+
+    if node.get("type") == "calendar":
+        from datetime import timedelta
+        from homeassistant.util import dt as dt_util
+
+        entity_id = node.get("calendar_entity_id", "")
+        state = hass.states.get(entity_id)
+        if state is None or state.state in ("unknown", "unavailable"):
+            return False, f"Kalender {entity_id} ist nicht verfügbar"
+        now = dt_util.now()
+        mode = node.get("calendar_mode", "day")
+        if mode == "during":
+            start = now
+            end = now + timedelta(seconds=1)
+        else:
+            start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            end = start + timedelta(days=1)
+        try:
+            response = await hass.services.async_call(
+                "calendar",
+                "get_events",
+                {
+                    "entity_id": entity_id,
+                    "start_date_time": start,
+                    "end_date_time": end,
+                },
+                blocking=True,
+                return_response=True,
+            )
+        except Exception as err:
+            return False, f"Kalender {entity_id} konnte nicht abgefragt werden: {err}"
+        calendar_data = (response or {}).get(entity_id, {})
+        events = calendar_data.get("events", []) if isinstance(calendar_data, dict) else []
+        search = str(node.get("calendar_title", "")).strip().casefold()
+        matched = False
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            if mode == "during":
+                try:
+                    event_start = dt_util.parse_datetime(str(event.get("start", "")))
+                    event_end = dt_util.parse_datetime(str(event.get("end", "")))
+                    if event_start is not None and event_end is not None:
+                        if event_start.tzinfo is None:
+                            event_start = event_start.replace(tzinfo=now.tzinfo)
+                        if event_end.tzinfo is None:
+                            event_end = event_end.replace(tzinfo=now.tzinfo)
+                        if not (event_start <= now < event_end):
+                            continue
+                except (TypeError, ValueError):
+                    continue
+            if node.get("calendar_match", "any") == "title":
+                summary = str(event.get("summary", "")).casefold()
+                if search not in summary:
+                    continue
+            matched = True
+            break
+        if bool(node.get("invert", False)):
+            matched = not matched
+        description = "passender Termin vorhanden" if matched else "kein passender Termin vorhanden"
+        return matched, f"Kalender {entity_id}: {description}"
+
+    return condition_matches(hass, node)
