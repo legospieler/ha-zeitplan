@@ -236,23 +236,66 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return events
 
     def calendar_events(days_back: int = 45, days_forward: int = 180) -> list[dict[str, Any]]:
+        """Build live occurrences and retain past occurrences from execution history."""
         from homeassistant.util import dt as dt_util
         now = dt_util.now()
         start = now - timedelta(days=days_back)
+        end = now + timedelta(days=days_forward)
+        execution_statuses = {"executed", "error", "skipped"}
+        history = [
+            item for item in data["history"]
+            if item.get("status") in execution_statuses and item.get("schedule_id") and item.get("at")
+        ]
+        history_by_occurrence: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for item in history:
+            history_by_occurrence.setdefault((item["schedule_id"], item["at"]), []).append({
+                "status": item["status"], "message": item.get("message", ""),
+                "at": item["at"],
+            })
+
         events = []
+        active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
             for offset in range(days_back + days_forward + 1):
                 day = start.date() + timedelta(days=offset)
                 due = engine.due_for_day(schedule, day, include_excluded=True)
-                if due is not None and start <= due <= now + timedelta(days=days_forward):
+                if due is not None and start <= due <= end:
+                    due_key = due.isoformat()
                     events.append({
                         "schedule_id": schedule["id"], "name": schedule["name"],
-                        "at": due.isoformat(), "enabled": schedule.get("enabled", True),
+                        "at": due_key, "enabled": schedule.get("enabled", True),
                         "targets": schedule["targets"], "condition": schedule.get("condition"),
                         "time_type": schedule.get("time_type", "fixed"),
                         "offset": schedule.get("offset", 0),
                         "excluded": day.isoformat() in schedule.get("excluded_dates", []),
+                        "execution_log": history_by_occurrence.get((schedule["id"], due_key), []),
+                        "deleted": False,
                     })
+
+        # A deleted series no longer produces occurrences. Reconstruct only its
+        # past, actually logged occurrences; no future dates are fabricated.
+        deleted_occurrences: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for item in history:
+            if item["schedule_id"] in active_ids:
+                continue
+            due = dt_util.parse_datetime(item["at"])
+            if due is None:
+                continue
+            due = dt_util.as_local(due)
+            if start <= due <= now:
+                key = (item["schedule_id"], item["at"])
+                deleted_occurrences.setdefault(key, []).append({
+                    "status": item["status"], "message": item.get("message", ""),
+                    "at": item["at"],
+                })
+        for (schedule_id, at), logs in deleted_occurrences.items():
+            first = next((item for item in history if item.get("schedule_id") == schedule_id and item.get("at") == at), {})
+            events.append({
+                "schedule_id": schedule_id, "name": first.get("name", "Gelöschter Zeitplan"),
+                "at": at, "enabled": False, "targets": [], "condition": None,
+                "time_type": "fixed", "offset": 0, "excluded": False,
+                "execution_log": logs, "deleted": True,
+            })
         return sorted(events, key=lambda event: event["at"])
 
     def find_conflicts(days: int = 90) -> list[dict[str, Any]]:
