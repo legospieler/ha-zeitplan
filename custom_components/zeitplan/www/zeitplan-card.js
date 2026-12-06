@@ -136,7 +136,7 @@ class ZeitplanCard extends HTMLElement {
     if(node.type==='home'||node.type==='away') return this.stateName(node.entity_id)+' '+(node.type==='home'?'ist zu Hause':'ist abwesend');
     if(node.type==='zone') return this.stateName(node.entity_id)+' befindet sich in '+this.stateName(node.zone_entity_id);
     if(node.type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+node.state;
-    if(node.type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' ('+(node.calendar_mode==='during'?'während der Ausführung':'am ganzen Tag')+')';
+    if(node.type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' (zum Ausführungszeitpunkt)';
     return 'Erweiterte Bedingung vorhanden';
   }
   scheduleHtml(s,filter='*') {
@@ -193,8 +193,7 @@ class ZeitplanCard extends HTMLElement {
       '<section class="editor-section"><h4>2. Was soll passieren?</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action">＋ Aktion hinzufügen</button></section>'+
       '<section class="editor-section"><h4>3. Wie oft?</h4><div class="repeat-presets"><label><input type="radio" name="repeat" value="once" '+(preset==='once'?'checked':'')+'> Einmalig</label><label><input type="radio" name="repeat" value="daily" '+(preset==='daily'?'checked':'')+'> Jeden Tag</label><label><input type="radio" name="repeat" value="workdays" '+(preset==='workdays'?'checked':'')+'> Werktags</label><label><input type="radio" name="repeat" value="weekend" '+(preset==='weekend'?'checked':'')+'> Wochenende</label><label><input type="radio" name="repeat" value="custom" '+(preset==='custom'?'checked':'')+'> Individuell</label></div><div id="onceDateField"><label>Ausführen am</label><input id="onceDate" type="date" value="'+esc(s.start_date)+'"></div><div id="customDays" class="checks">'+DAYS.map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(days.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div></section>'+
       '<details class="advanced-settings"><summary>Weitere Einstellungen</summary><div class="advanced-content"><details class="presence-settings"><summary>Anwesenheit berücksichtigen (optional)'+(s.condition?' · aktiv':'')+'</summary><p class="muted-note">Die Bedingung wird zum Ausführungszeitpunkt geprüft. Ist sie nicht erfüllt oder der Standort unbekannt, wird die Aktion übersprungen.</p><label>Ausführen, wenn</label><select id="presenceMode"><option value="none">Unabhängig von der Anwesenheit</option><option value="any_home">Mindestens eine Person zu Hause ist</option><option value="all_away">Alle ausgewählten Personen abwesend sind</option>'+(this.presenceConditionInfo(s.condition)?'':'<option value="custom">Vorhandene erweiterte Bedingung beibehalten</option>')+'</select><div id="presencePeople"><label>Welche Personen?</label>'+(this.presenceEntities().length?this.presenceEntities().map(item=>'<label class="presence-person"><input type="checkbox" data-presence-entity="'+esc(item.entity_id)+'"> '+esc(item.name||item.entity_id)+'</label>').join(''):'<p class="muted-note">Keine Personen oder Standortgeräte gefunden. Lege in Home Assistant eine Person-Entität oder einen Geräte-Tracker an.</p>')+'</div><p id="presenceCustomNote" class="muted-note" hidden>Die vorhandene erweiterte Bedingung bleibt unverändert erhalten.</p></details>'+
-      '<div class="presence-settings"><b>Kalenderbedingung (optional)</b><label>Kalender</label><select id="calendarEntity"><option value="">Keine Kalenderbedingung</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name||item.entity_id)+'</option>').join(''))+'</select><label>Terminprüfung</label><select id="calendarMatch"><option value="any">Beliebiger Termin</option><option value="title">Bestimmter Termin (Titel enthält)</option></select><input id="calendarTitle" type="text" placeholder="Suchtext im Termintitel"><label>Prüfzeitraum</label><select id="calendarMode"><option value="day">Gesamter Tag</option><option value="during">Während der Ausführung</option></select><label class="advanced-check"><input id="calendarInvert" type="checkbox"> Bedingung umkehren (Termin darf nicht vorhanden sein)</label><p class="muted-note">Bei nicht erreichbarem Kalender wird die Aktion sicherheitshalber übersprungen.</p></div>'+
-      '<div class="presence-settings season-settings"><b>Saison (optional)</b><label class="advanced-check"><input id="seasonEnabled" type="checkbox"> Nur innerhalb dieses Zeitraums ausführen</label><div id="seasonFields"><label>Beginn</label><select id="seasonStartAnchor"><option value="first_advent">1. Advent</option><option value="good_friday">Karfreitag</option><option value="easter_sunday">Ostersonntag</option><option value="easter_monday">Ostermontag</option><option value="christmas_eve">Heiligabend (24.12.)</option><option value="new_year">Neujahr (01.01.)</option><option value="epiphany">Heilige Drei Könige (06.01.)</option><option value="fixed">Festes Datum (jährlich)</option></select><input id="seasonStartDate" type="text" placeholder="MM-TT, z. B. 12-01"><label>Offset Beginn (Tage)</label><input id="seasonStartOffset" type="number" min="-366" max="366" step="1" value="0"><label>Ende</label><select id="seasonEndAnchor"><option value="first_advent">1. Advent</option><option value="good_friday">Karfreitag</option><option value="easter_sunday">Ostersonntag</option><option value="easter_monday">Ostermontag</option><option value="christmas_eve">Heiligabend (24.12.)</option><option value="new_year">Neujahr (01.01.)</option><option value="epiphany">Heilige Drei Könige (06.01.)</option><option value="fixed">Festes Datum (jährlich)</option></select><input id="seasonEndDate" type="text" placeholder="MM-TT, z. B. 01-06"><label>Offset Ende (Tage)</label><input id="seasonEndOffset" type="number" min="-366" max="366" step="1" value="0"><p class="muted-note">Jährlich wiederkehrend, ohne Jahreszahl. Über den Jahreswechsel hinweg möglich. Beispiel: 1. Advent bis 6. Januar. Für Karfreitag zwei Tage vorher: Offset −2 beim Beginn.</p></div></div>'+
+      '<div class="presence-settings calendar-settings"><b>Kalenderprüfung (optional)</b><label class="advanced-check"><input id="calendarEnabled" type="checkbox"> Kalenderprüfung aktivieren</label><div id="calendarFields"><label>Kalender</label><select id="calendarEntity"><option value="">Kalender auswählen</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name||item.entity_id)+'</option>').join(''))+'</select><label>Terminprüfung</label><select id="calendarMatch"><option value="any">Beliebiger Termin</option><option value="title">Bestimmter Termin (Titel enthält)</option></select><input id="calendarTitle" type="text" placeholder="Suchtext im Termintitel"><label class="advanced-check"><input id="calendarInvert" type="checkbox"> Umkehren (Termin darf nicht vorhanden sein)</label><p class="muted-note">Es wird immer zum Ausführungszeitpunkt geprüft. Ganztägige Termine gelten von 00:00 bis 24:00 Uhr. Bei nicht erreichbarem Kalender wird die Aktion sicherheitshalber übersprungen.</p></div></div>'+<div class="presence-settings season-settings"><b>Saison (optional)</b><label class="advanced-check"><input id="seasonEnabled" type="checkbox"> Nur innerhalb dieses Zeitraums ausführen</label><div id="seasonFields"><label>Beginn</label><select id="seasonStartAnchor"><option value="first_advent">1. Advent</option><option value="good_friday">Karfreitag</option><option value="easter_sunday">Ostersonntag</option><option value="easter_monday">Ostermontag</option><option value="ascension_day">Christi Himmelfahrt</option><option value="pentecost_sunday">Pfingstsonntag</option><option value="pentecost_monday">Pfingstmontag</option><option value="corpus_christi">Fronleichnam</option><option value="christmas_eve">Heiligabend (24.12.)</option><option value="new_year">Neujahr (01.01.)</option><option value="epiphany">Heilige Drei Könige (06.01.)</option><option value="fixed">Festes Datum (jährlich)</option></select><input id="seasonStartDate" type="text" placeholder="MM-TT, z. B. 12-01"><label id="seasonStartOffsetLabel">Offset Beginn (Tage)</label><input id="seasonStartOffset" type="number" min="-366" max="366" step="1" value="0"><label>Ende</label><select id="seasonEndAnchor"><option value="first_advent">1. Advent</option><option value="good_friday">Karfreitag</option><option value="easter_sunday">Ostersonntag</option><option value="easter_monday">Ostermontag</option><option value="ascension_day">Christi Himmelfahrt</option><option value="pentecost_sunday">Pfingstsonntag</option><option value="pentecost_monday">Pfingstmontag</option><option value="corpus_christi">Fronleichnam</option><option value="christmas_eve">Heiligabend (24.12.)</option><option value="new_year">Neujahr (01.01.)</option><option value="epiphany">Heilige Drei Könige (06.01.)</option><option value="fixed">Festes Datum (jährlich)</option></select><input id="seasonEndDate" type="text" placeholder="MM-TT, z. B. 01-06"><label id="seasonEndOffsetLabel">Offset Ende (Tage)</label><input id="seasonEndOffset" type="number" min="-366" max="366" step="1" value="0"><label class="advanced-check"><input id="seasonInvert" type="checkbox"> Umkehren (außerhalb des Zeitraums ausführen)</label><p class="muted-note">Jährlich wiederkehrend, ohne Jahreszahl. Über den Jahreswechsel hinweg möglich. Bewegliche Feiertage werden automatisch berechnet.</p></div></div>'+
       '<div id="recurringValidityFields" class="grid"><div><label>Gültig ab</label><input id="start" type="date" value="'+esc(s.start_date)+'"></div><div><label>Endet am (optional)</label><input id="end" type="date" value="'+esc(s.end_date||'')+'"></div></div><label>Name des Zeitplans (optional)</label><input id="name" value="'+esc(s.name)+'"><label>Wiederholungsabstand</label><select id="interval"><option value="1">Jede Woche</option><option value="2">Alle 2 Wochen</option><option value="3">Alle 3 Wochen</option><option value="4">Alle 4 Wochen</option></select></div></details>'+
       '<div class="actions editor-actions"><button id="save" type="button">Zeitplan speichern</button></div>';
     d.querySelector('#type').value=s.time_type;
@@ -215,31 +214,38 @@ class ZeitplanCard extends HTMLElement {
       d.querySelector('#seasonEndAnchor').value=season.end_anchor||'epiphany';
       d.querySelector('#seasonEndDate').value=season.end_date||'';
       d.querySelector('#seasonEndOffset').value=season.end_offset_days??0;
+      d.querySelector('#seasonInvert').checked=!!season.invert;
     }
     const updateSeasonFields=()=>{
       d.querySelector('#seasonFields').hidden=!seasonEnabled.checked;
       d.querySelector('#seasonStartDate').hidden=d.querySelector('#seasonStartAnchor').value!=='fixed';
       d.querySelector('#seasonEndDate').hidden=d.querySelector('#seasonEndAnchor').value!=='fixed';
+      d.querySelector('#seasonStartOffsetLabel').hidden=d.querySelector('#seasonStartAnchor').value==='fixed';
+      d.querySelector('#seasonStartOffset').hidden=d.querySelector('#seasonStartAnchor').value==='fixed';
+      d.querySelector('#seasonEndOffsetLabel').hidden=d.querySelector('#seasonEndAnchor').value==='fixed';
+      d.querySelector('#seasonEndOffset').hidden=d.querySelector('#seasonEndAnchor').value==='fixed';
     };
     seasonEnabled.onchange=updateSeasonFields;
     d.querySelector('#seasonStartAnchor').onchange=updateSeasonFields;
     d.querySelector('#seasonEndAnchor').onchange=updateSeasonFields;
     updateSeasonFields();
     const advancedSettings=d.querySelector('.advanced-settings');
-    if(season) {
-      const seasonEditor=d.querySelector('.season-settings');
-      advancedSettings.parentNode.insertBefore(seasonEditor,advancedSettings);
-    }
-    if(existingCalendar||baseCondition) advancedSettings.open=true;
+    const seasonEditor=d.querySelector('.season-settings');
+    const calendarEditor=d.querySelector('.calendar-settings');
+    advancedSettings.parentNode.insertBefore(seasonEditor,advancedSettings);
+    advancedSettings.parentNode.insertBefore(calendarEditor,advancedSettings);
+    if(baseCondition) advancedSettings.open=true;
     const calendarEntity=d.querySelector('#calendarEntity');
+    const calendarEnabled=d.querySelector('#calendarEnabled');
+    calendarEnabled.checked=!!existingCalendar;
     if(existingCalendar) {
       calendarEntity.value=existingCalendar.calendar_entity_id||'';
-      d.querySelector('#calendarMode').value=existingCalendar.calendar_mode||'day';
       d.querySelector('#calendarMatch').value=existingCalendar.calendar_match||'any';
       d.querySelector('#calendarTitle').value=existingCalendar.calendar_title||'';
       d.querySelector('#calendarInvert').checked=!!existingCalendar.invert;
     }
-    const updateCalendarFields=()=>{d.querySelector('#calendarTitle').hidden=d.querySelector('#calendarMatch').value!=='title';};
+    const updateCalendarFields=()=>{d.querySelector('#calendarFields').hidden=!calendarEnabled.checked;d.querySelector('#calendarTitle').hidden=d.querySelector('#calendarMatch').value!=='title';};
+    calendarEnabled.onchange=updateCalendarFields;
     d.querySelector('#calendarMatch').onchange=updateCalendarFields;updateCalendarFields();
     const existingPresence=this.presenceConditionInfo(baseCondition);
     const presenceMode=d.querySelector('#presenceMode');
@@ -279,12 +285,13 @@ class ZeitplanCard extends HTMLElement {
         const type=presenceMode==='any_home'?'home':'away',leaves=entityIds.map(entity_id=>({type,entity_id}));
         condition=leaves.length===1?leaves[0]:{operator:presenceMode==='any_home'?'or':'and',children:leaves};
       } else if(presenceMode==='custom'&&!condition) throw new Error('Es ist keine vorhandene erweiterte Bedingung vorhanden.');
-      const calendarEntityId=d.querySelector('#calendarEntity').value;
+      const calendarEntityId=d.querySelector('#calendarEnabled').checked?d.querySelector('#calendarEntity').value:'';
+      if(d.querySelector('#calendarEnabled').checked&&!calendarEntityId) throw new Error('Bitte einen Kalender auswählen.');
       if(calendarEntityId) {
         const match=d.querySelector('#calendarMatch').value;
         const title=d.querySelector('#calendarTitle').value.trim();
         if(match==='title'&&!title) throw new Error('Bitte gib einen Suchtext für den Kalendertermin ein.');
-        const calendarCondition={type:'calendar',calendar_entity_id:calendarEntityId,calendar_mode:d.querySelector('#calendarMode').value,calendar_match:match,calendar_title:title,invert:d.querySelector('#calendarInvert').checked};
+        const calendarCondition={type:'calendar',calendar_entity_id:calendarEntityId,calendar_match:match,calendar_title:title,invert:d.querySelector('#calendarInvert').checked};
         condition=condition?{operator:'and',children:[condition,calendarCondition]}:calendarCondition;
       }
       const repeat=d.querySelector('[name="repeat"]:checked')?.value||'workdays';
@@ -300,7 +307,7 @@ class ZeitplanCard extends HTMLElement {
         const endDateValue=d.querySelector('#seasonEndDate').value.trim();
         if(startAnchor==='fixed'&&!/^\\d{2}-\\d{2}$/.test(startDateValue)) throw new Error('Bitte das Saison-Startdatum als MM-TT eingeben.');
         if(endAnchor==='fixed'&&!/^\\d{2}-\\d{2}$/.test(endDateValue)) throw new Error('Bitte das Saison-Enddatum als MM-TT eingeben.');
-        season={enabled:true,start_anchor:startAnchor,start_date:startAnchor==='fixed'?startDateValue:null,start_offset_days:Number(d.querySelector('#seasonStartOffset').value||0),end_anchor:endAnchor,end_date:endAnchor==='fixed'?endDateValue:null,end_offset_days:Number(d.querySelector('#seasonEndOffset').value||0)};
+        season={enabled:true,start_anchor:startAnchor,start_date:startAnchor==='fixed'?startDateValue:null,start_offset_days:startAnchor==='fixed'?0:Number(d.querySelector('#seasonStartOffset').value||0),end_anchor:endAnchor,end_date:endAnchor==='fixed'?endDateValue:null,end_offset_days:endAnchor==='fixed'?0:Number(d.querySelector('#seasonEndOffset').value||0),invert:d.querySelector('#seasonInvert').checked};
       }
       const item={...s,name:d.querySelector('#name').value.trim()||this.stateName(targets[0].entity_id),targets,time_type:d.querySelector('#type').value,time:d.querySelector('#time').value,offset:Number(d.querySelector('#offset').value||0),repeat_type:repeat==='once'?'once':'weekly',interval_weeks:repeat==='once'?1:Number(d.querySelector('#interval').value),weekdays,start_date:startDate,end_date:repeat==='once'?null:(d.querySelector('#end').value||null),condition,season};
       await this.ws({type:'zeitplan/save',schedule:item});d.close();await this.refresh();
