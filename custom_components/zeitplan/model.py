@@ -50,6 +50,78 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
         raise ScheduleError("Bitte einen Vergleichszustand angeben")
 
 
+
+SEASON_ANCHORS = {
+    "fixed", "first_advent", "good_friday", "easter_sunday",
+    "easter_monday", "christmas_eve", "new_year", "epiphany",
+}
+
+
+def _easter_sunday(year: int) -> date:
+    """Gregorian Easter Sunday (Meeus/Jones/Butcher algorithm)."""
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = (h + l - 7 * m + 114) % 31 + 1
+    return date(year, month, day)
+
+
+def _season_anchor(anchor: str, year: int, month_day: str | None = None) -> date:
+    if anchor == "fixed":
+        month, day = (int(part) for part in str(month_day or "").split("-", 1))
+        return date(year, month, day)
+    easter = _easter_sunday(year)
+    if anchor == "first_advent":
+        return date(year, 12, 3) - timedelta(days=(date(year, 12, 3).weekday() + 1) % 7)
+    if anchor == "good_friday":
+        return easter - timedelta(days=2)
+    if anchor == "easter_sunday":
+        return easter
+    if anchor == "easter_monday":
+        return easter + timedelta(days=1)
+    if anchor == "christmas_eve":
+        return date(year, 12, 24)
+    if anchor == "new_year":
+        return date(year, 1, 1)
+    if anchor == "epiphany":
+        return date(year, 1, 6)
+    raise ValueError(f"Unknown season anchor: {anchor}")
+
+
+def season_matches(season: dict[str, Any] | None, day: date) -> bool:
+    """Check a recurring annual date window, including windows crossing New Year."""
+    if not season or not season.get("enabled", True):
+        return True
+    try:
+        start_anchor = str(season["start_anchor"])
+        end_anchor = str(season["end_anchor"])
+        start_offset = int(season.get("start_offset_days", 0))
+        end_offset = int(season.get("end_offset_days", 0))
+        if start_anchor not in SEASON_ANCHORS or end_anchor not in SEASON_ANCHORS:
+            return False
+        for start_year in (day.year - 1, day.year):
+            start_raw = _season_anchor(start_anchor, start_year, season.get("start_date"))
+            end_year = start_year
+            end_raw = _season_anchor(end_anchor, end_year, season.get("end_date"))
+            if end_raw < start_raw:
+                end_year += 1
+                end_raw = _season_anchor(end_anchor, end_year, season.get("end_date"))
+            start = start_raw + timedelta(days=start_offset)
+            end = end_raw + timedelta(days=end_offset)
+            if start <= day <= end:
+                return True
+        return False
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def _json_safe(value: Any, depth: int = 0) -> bool:
     if depth > 8:
         return False
@@ -141,6 +213,42 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
         excluded_dates = sorted({date.fromisoformat(str(value)).isoformat() for value in excluded_dates})
     except (TypeError, ValueError) as err:
         raise ScheduleError("Ein ausgenommener Kalendertag ist ungültig") from err
+
+    season = s.get("season")
+    if season is not None:
+        if not isinstance(season, dict):
+            raise ScheduleError("Saison-Einstellung ist ungültig")
+        start_anchor = season.get("start_anchor")
+        end_anchor = season.get("end_anchor")
+        if start_anchor not in SEASON_ANCHORS or end_anchor not in SEASON_ANCHORS:
+            raise ScheduleError("Bitte gültige Saison-Anfangs- und Endtage auswählen")
+        for key in ("start_date", "end_date"):
+            if season.get(key) is not None:
+                try:
+                    month, day = (int(part) for part in str(season[key]).split("-", 1))
+                    date(2024, month, day)
+                except (TypeError, ValueError):
+                    raise ScheduleError("Saison-Daten müssen im Format MM-TT angegeben werden")
+        if start_anchor == "fixed" and not season.get("start_date"):
+            raise ScheduleError("Bitte ein Startdatum für die Saison angeben")
+        if end_anchor == "fixed" and not season.get("end_date"):
+            raise ScheduleError("Bitte ein Enddatum für die Saison angeben")
+        try:
+            start_offset = int(season.get("start_offset_days", 0))
+            end_offset = int(season.get("end_offset_days", 0))
+        except (TypeError, ValueError):
+            raise ScheduleError("Saison-Offsets müssen ganze Tage sein")
+        if not -366 <= start_offset <= 366 or not -366 <= end_offset <= 366:
+            raise ScheduleError("Saison-Offsets müssen zwischen -366 und +366 Tagen liegen")
+        s["season"] = {
+            "enabled": True,
+            "start_anchor": start_anchor,
+            "start_date": season.get("start_date") if start_anchor == "fixed" else None,
+            "start_offset_days": start_offset,
+            "end_anchor": end_anchor,
+            "end_date": season.get("end_date") if end_anchor == "fixed" else None,
+            "end_offset_days": end_offset,
+        }
 
     _validate_condition(s.get("condition"))
     s["targets"] = clean_targets
