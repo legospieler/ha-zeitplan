@@ -17,7 +17,7 @@ from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_
 from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, MAX_HISTORY
-from .model import ScheduleError, condition_matches, validate_schedule
+from .model import ScheduleError, async_condition_matches, condition_matches, validate_schedule
 from .scheduler import ScheduleEngine
 
 _LOGGER = logging.getLogger(__name__)
@@ -142,7 +142,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await persist()
             return
 
-        condition_ok, reason = condition_matches(hass, schedule.get("condition"))
+        condition_ok, reason = await async_condition_matches(hass, schedule.get("condition"))
         if not condition_ok:
             log(schedule, "skipped", f"Bedingung nicht erfüllt: {reason}", due)
             await persist()
@@ -342,6 +342,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "areas": areas,
             "entity_areas": entity_areas,
             "location_entities": _location_entities(hass),
+            "calendar_entities": [
+                {"entity_id": state.entity_id, "name": state.attributes.get("friendly_name", state.entity_id)}
+                for state in hass.states.async_all("calendar")
+            ],
             "next_run": engine.next_run.isoformat() if engine.next_run else None,
             "engine_safety": engine.safety_status,
         })
@@ -513,11 +517,16 @@ def _validate_condition_entities(hass: HomeAssistant, node: dict[str, Any] | Non
         for child in node.get("children", []):
             _validate_condition_entities(hass, child)
         return
+    kind = node.get("type")
+    if kind == "calendar":
+        calendar_entity_id = node.get("calendar_entity_id", "")
+        if not calendar_entity_id.startswith("calendar.") or hass.states.get(calendar_entity_id) is None:
+            raise ScheduleError(f"Kalender-Entität {calendar_entity_id} ist nicht vorhanden")
+        return
     entity_id = node["entity_id"]
     state = hass.states.get(entity_id)
     if state is None:
         raise ScheduleError(f"Bedingungsentität {entity_id} ist nicht vorhanden")
-    kind = node.get("type")
     domain = entity_id.split(".", 1)[0]
     has_coordinates = state.attributes.get("latitude") is not None and state.attributes.get("longitude") is not None
     if kind in ("home", "away", "zone") and domain not in ("person", "device_tracker") and not has_coordinates:
