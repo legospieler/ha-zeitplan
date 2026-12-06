@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.components import websocket_api, persistent_notification
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
@@ -26,6 +27,29 @@ PLATFORMS: list[str] = []
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     hass.data.setdefault(DOMAIN, {})
     return True
+
+
+def _area_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Return areas and effective area assignments for entities."""
+    areas = area_registry.async_get(hass)
+    entities = entity_registry.async_get(hass)
+    devices = device_registry.async_get(hass)
+    device_areas = {
+        device.id: device.area_id
+        for device in devices.devices.values()
+        if device.area_id
+    }
+    entity_areas: dict[str, str] = {}
+    for entity in entities.entities.values():
+        area_id = entity.area_id or device_areas.get(entity.device_id)
+        if area_id:
+            entity_areas[entity.entity_id] = area_id
+    area_list = [
+        {"area_id": area.id, "name": area.name}
+        for area in areas.areas.values()
+    ]
+    area_list.sort(key=lambda item: item["name"].casefold())
+    return area_list, entity_areas
 
 
 def _zone_list(hass: HomeAssistant) -> list[dict[str, str]]:
@@ -262,6 +286,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     @websocket_api.websocket_command({vol.Required("type"): "zeitplan/list"})
     @websocket_api.async_response
     async def ws_list(hass, connection, msg):
+        areas, entity_areas = _area_data(hass)
         connection.send_result(msg["id"], {
             "schedules": data["schedules"],
             "history": data["history"][-100:],
@@ -271,6 +296,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "entity_locks": data["entity_locks"],
             "zones": _zone_list(hass),
             "predefined_entities": entry.options.get("predefined_entities", []),
+            "areas": areas,
+            "entity_areas": entity_areas,
             "location_entities": _location_entities(hass),
             "next_run": engine.next_run.isoformat() if engine.next_run else None,
             "engine_safety": engine.safety_status,
