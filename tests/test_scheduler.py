@@ -47,8 +47,17 @@ sys.modules.update({
     "astral": astral,
     "astral.sun": astral_sun,
 })
-spec = importlib.util.spec_from_file_location("zeitplan_scheduler", ROOT / "scheduler.py")
+# Load the integration modules as a package so scheduler's relative import works.
+package = types.ModuleType("zeitplan_test_package")
+package.__path__ = [str(ROOT)]
+sys.modules["zeitplan_test_package"] = package
+model_spec = importlib.util.spec_from_file_location("zeitplan_test_package.model", ROOT / "model.py")
+model = importlib.util.module_from_spec(model_spec)
+sys.modules[model_spec.name] = model
+model_spec.loader.exec_module(model)
+spec = importlib.util.spec_from_file_location("zeitplan_test_package.scheduler", ROOT / "scheduler.py")
 scheduler = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = scheduler
 spec.loader.exec_module(scheduler)
 
 
