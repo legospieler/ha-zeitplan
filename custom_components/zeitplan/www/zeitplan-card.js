@@ -61,9 +61,15 @@ function openZeitplanEntityPicker(host, dialog, {
   const status = get('status'), group = get('group'), label = get('label');
   const picker = dialog.querySelector('#picker-native-entity');
   let selected = current || '';
+  const domainCategory = {
+    light: 'light', switch: 'switch', input_boolean: 'switch', cover: 'cover',
+    climate: 'climate', fan: 'fan', sensor: 'sensor', binary_sensor: 'sensor',
+    media_player: 'media_player',
+  };
   for (const [key, value] of Object.entries(initialFilters)) {
     const control = get(key === 'type' ? 'category' : key);
-    if (control && [...control.options].some(item => item.value === value)) control.value = value;
+    const normalized = key === 'type' ? (domainCategory[value] || '*') : value;
+    if (control && [...control.options].some(item => item.value === normalized)) control.value = normalized;
   }
   const applyFilters = () => {
     const areaId = area.value || '', floorId = floor.value || '';
