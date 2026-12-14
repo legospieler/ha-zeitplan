@@ -511,7 +511,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.data?.entity_labels?.[id]", self.source)
         self.assertIn("['person','device_tracker'].includes(item.domain)", self.source)
         self.assertIn("this.data?.zones||[]", self.source)
-        self.assertIn("modeSelect.value='advanced';", self.source)
+        self.assertIn("modeSelect.value='simple';", self.source)
+        self.assertIn("const declaredOptions=attrs.options||attrs.state_options||attrs.states", self.source)
         self.assertIn('type="checkbox" name="trigger-entity-choice"', self.source)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
