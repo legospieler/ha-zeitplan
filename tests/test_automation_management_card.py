@@ -30,6 +30,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("cfg.hysteresis=", editor)
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
+        self.assertIn("const showSensorNames=type.value==='numeric_state'", editor)
+        self.assertIn("selectedNames.join(', ')", editor)
 
     def test_event_editor_defaults_to_full_multi_entity_selection_without_advanced_button(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
