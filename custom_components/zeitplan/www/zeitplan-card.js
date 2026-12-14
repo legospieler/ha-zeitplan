@@ -1799,9 +1799,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         binary_sensor:['on','off']
       };
       if(domain==='climate')return [...new Set(['off',...(attrs.hvac_modes||[])])];
-      if(domain==='input_select'&&Array.isArray(attrs.options))return attrs.options;
+      if(['input_select','select'].includes(domain)&&Array.isArray(attrs.options))return attrs.options;
       if(domain==='binary_sensor')return ['on','off'];
-      if(domain==='sensor'&&state&&Number.isFinite(Number(state.state))&&String(state.state).trim()!=='')return [String(state.state)];
       return choices[domain]||[];
     };
     const renderStateFields=()=>{
@@ -1812,7 +1811,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const values=candidateValues.length?candidateValues[0].filter(value=>candidateValues.every(options=>options.includes(value))):[];
       const renderControl=(id,value)=>{
         const label=id==='event-from'?this.t('automation.from_state'):this.t('automation.to_state');
-        const options=values.length?'<select id="'+id+'"><option value="">'+esc(this.t('automation.no_state_filter'))+'</option>'+values.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(value)?'selected':'')+'>'+esc(this.t('automation.state_value.'+String(option))==='automation.state_value.'+String(option)?option:this.t('automation.state_value.'+String(option)))+'</option>').join('')+'</select>':'<input id="'+id+'" value="'+esc(value||'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'">';
+        const choices=[...values];if(value&&!choices.includes(value))choices.unshift(value);
+        const options=choices.length?'<select id="'+id+'"><option value="">'+esc(this.t('automation.no_state_filter'))+'</option>'+choices.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(value)?'selected':'')+'>'+esc(this.t('automation.state_value.'+String(option))==='automation.state_value.'+String(option)?option:this.t('automation.state_value.'+String(option)))+'</option>').join('')+'</select>':'<input id="'+id+'" value="'+esc(value||'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'">';
         const wrapper=dialog.querySelector('#'+id).parentElement;wrapper.innerHTML='<label>'+esc(label)+'</label>'+options;
       };
       renderControl('event-from',previousFrom);renderControl('event-to',previousTo);
