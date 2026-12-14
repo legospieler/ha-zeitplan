@@ -8,7 +8,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.helpers.storage import Store
@@ -218,6 +218,7 @@ def _schedule_targets_entity(
 
 def _register_label_cache_listeners(hass: HomeAssistant, entry: ConfigEntry, cache: dict[str, Any]) -> None:
     """Invalidate effective label data for every registry that can change inheritance."""
+    @callback
     def invalidate_label_cache(_event) -> None:
         _invalidate_label_cache(cache)
 
@@ -477,6 +478,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     from homeassistant.helpers.event import async_track_time_interval
 
+    @callback
     def prune_history_periodically(_now) -> None:
         previous_count = len(data["history"])
         data["history"] = prune_history_entries(data["history"], data["history_retention_days"])
@@ -1424,8 +1426,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Register every runtime cleanup callback before starting timers or platforms.
     # ConfigEntry unload callbacks are executed only after async_unload_entry succeeds.
+    @callback
+    def handle_core_config_update(_event) -> None:
+        engine.reschedule()
+
     unsubscribe_core_config = hass.bus.async_listen(
-        EVENT_CORE_CONFIG_UPDATE, lambda _event: engine.reschedule()
+        EVENT_CORE_CONFIG_UPDATE, handle_core_config_update
     )
     _register_runtime_cleanup(
         entry, engine, data["unsub_history_prune"], unsubscribe_core_config
