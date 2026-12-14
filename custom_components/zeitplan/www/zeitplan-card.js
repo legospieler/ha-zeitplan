@@ -1826,7 +1826,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const values=[...selectedEntityValues];
       dialog.querySelector('#event-selected-entities').textContent=values.length?values.map(id=>entityOptions.find(item=>item.id===id)?.name||id).join(', '):this.t('automation.choose_entity');
       const selectedNames=values.map(id=>entityOptions.find(item=>item.id===id)?.name||id);
-      const showSensorNames=type.value==='numeric_state'&&values.length>0&&values.every(id=>id.startsWith('sensor.'));
+      const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1&&values[0].startsWith('sensor.');
       dialog.querySelector('#event-pick-entities').textContent=showSensorNames?selectedNames.join(', '):this.t('automation.trigger_entities')+' ('+values.length+')';
       renderStateFields();
     };
