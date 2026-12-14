@@ -141,6 +141,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         # Both automation types keep their original data paths and shared controls.
         self.assertIn("this.openEditor()", self.source)
         self.assertIn("this.openEventEditor()", self.source)
+        self.assertIn("style.textContent=(CARD_STYLES+CARD_DESIGN_SYSTEM+", self.source)
         self.assertIn("this.openTriggerEntityPicker(dialog,entityOptions", event)
         self.assertIn("this.targetEditor(", event)
 
