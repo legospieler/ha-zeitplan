@@ -1711,7 +1711,11 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     this.querySelector('#dialog').addEventListener('close',()=>{if(this._pendingRender){this._pendingRender=false;this.refresh();}});
   }
   openTriggerEntityPicker(parent,entityOptions,selectedValues,triggerType,selectionMode,onUpdate,initialFilters,onFiltersChange){
-    const dialog=parent.querySelector('#entityPicker');
+    // Trigger selection and target selection deliberately share the same #entityPicker
+    // dialog instance inside the event editor; never create a trigger-specific popup.
+    const dialog=parent.querySelector('#entityPicker')||this.querySelector('#entityPicker');
+    if(!dialog)throw new Error('ZeitPlan entity picker dialog is missing');
+    dialog.classList.add('entity-picker-dialog');
     const escHtml=value=>String(value??'').replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
     const options=(items,key,label)=>'<option value="">'+escHtml(label)+'</option>'+items.map(item=>'<option value="'+escHtml(item[key])+'">'+escHtml(item.name)+'</option>').join('');
     const areas=this.data?.areas||[],floors=this.data?.floors||[],groups=this.data?.groups||[],labels=this.data?.labels||[];
