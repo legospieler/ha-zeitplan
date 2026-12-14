@@ -480,7 +480,20 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(token, trigger_picker)
         self.assertIn("item.name+' '+item.id", trigger_picker)
         self.assertIn("selectedValues.has(item.id)", trigger_picker)
-        self.assertIn("selectionMode==='advanced'?'checkbox':'radio'", trigger_picker)
+        self.assertIn("const presence=triggerType==='presence',advanced=selectionMode==='advanced'", trigger_picker)
+        self.assertIn('<ha-entity-picker id="trigger-picker-native"', trigger_picker)
+        self.assertIn('type="checkbox"', trigger_picker)
+        self.assertNotIn("type=\'radio\'", trigger_picker)
+        self.assertIn("picker.includeEntities=[...allowed]", trigger_picker)
+        event_actions = automation.split("const bindActionRows=()=>{", 1)[1].split(
+            "bindActionOrder();", 1
+        )[0]
+        self.assertIn("this.bindTargets(dialog)", event_actions)
+        self.assertIn("this.renumberTargets(dialog)", event_actions)
+        target_picker = self.source.split("openTargetPicker(row){", 1)[1].split(
+            "targetEditor(t) {", 1
+        )[0]
+        self.assertIn("row.closest('dialog')?.querySelector('#entityPicker')", target_picker)
 
     def test_event_automation_editor_exposes_shared_filters_and_simple_advanced_presence(self):
         for token in (
