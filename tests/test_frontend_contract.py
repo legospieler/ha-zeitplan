@@ -377,7 +377,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-label"', picker)
         self.assertIn("const entityLabels = data.entity_labels || {}", picker)
         self.assertIn("labelMatches(id)", picker)
-        self.assertIn("label.addEventListener('change', applyFilters)", picker)
+        self.assertIn("label]) control.addEventListener('change', applyFilters)", picker)
 
 
     def test_used_entities_card_can_filter_by_assigned_labels(self):
