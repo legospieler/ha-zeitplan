@@ -60,11 +60,11 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn('Backward compatibility for automations saved by 0.7.0b1', integration)
         self.assertIn('normalized_actions.append({"id": action.id, "type": action.type, "config": normalized_config})', integration)
 
-    def test_beta_version_is_0_7_0b5(self):
+    def test_beta_version_is_0_7_0b8(self):
         manifest = json.loads((ROOT / "custom_components" / "zeitplan" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.7.0b7")
+        self.assertEqual(manifest["version"], "0.7.0b8")
         integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
-        self.assertIn('zeitplan-card-0.7.0b7.js', integration)
+        self.assertIn('zeitplan-card-0.7.0b8.js', integration)
 
     def test_supported_locales_have_matching_automation_translations(self):
         de = json.loads((TRANSLATIONS / "de.json").read_text(encoding="utf-8"))
