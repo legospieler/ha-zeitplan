@@ -40,8 +40,9 @@ def _platforms_for_entry(entry: ConfigEntry) -> list:
     return platforms
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-CARD_RESOURCE_URL = "/zeitplan/zeitplan-card-0.6.2.js"
+CARD_RESOURCE_URL = "/zeitplan/zeitplan-card-0.6.3.js"
 LEGACY_CARD_RESOURCE_URLS = (
+    "/zeitplan/zeitplan-card-0.6.2.js",
     "/zeitplan/zeitplan-card-0.6.2-beta.3.js",
     "/zeitplan/zeitplan-card-0.6.2-beta.2.js",
     "/zeitplan/zeitplan-card-0.6.1-beta.3.js",
