@@ -1140,7 +1140,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       row.dataset.service='';
       row._serviceData=null;
     });
-    this.renumberTargets();
+    this.renumberTargets(container);
   }
   renumberTargets(container=this){
     container.querySelectorAll('.target-edit .target-number').forEach((item,index)=>item.textContent=this.t('editor.action_number',{number:index+1}));
