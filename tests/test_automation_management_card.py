@@ -38,7 +38,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("modeSelect.value='advanced';", editor)
         self.assertIn("const presence=triggerType==='presence',advanced=selectionMode==='advanced'", self.source)
         self.assertIn('type="checkbox" name="trigger-entity-choice"', self.source)
-        self.assertNotIn('<summary><h4>'+esc(this.t(\'automation.selection_advanced\'))', editor)
+        self.assertIn('id="event-advanced-selection" hidden', editor)
+        self.assertNotIn("automation.selection_advanced'))+'</h4></summary>", editor)
         self.assertIn("if(modeSelect.value!=='advanced'&&entities.length>1)", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
