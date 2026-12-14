@@ -31,6 +31,17 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
 
+    def test_event_editor_defaults_to_full_multi_entity_selection_without_advanced_button(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("modeSelect.value='advanced';", editor)
+        self.assertIn("const presence=triggerType==='presence',advanced=selectionMode==='advanced'", self.source)
+        self.assertIn('type="checkbox" name="trigger-entity-choice"', self.source)
+        self.assertIn('id="event-advanced-selection" hidden', editor)
+        self.assertNotIn("automation.selection_advanced'))+'</h4></summary>", editor)
+        self.assertIn("if(modeSelect.value!=='advanced'&&entities.length>1)", editor)
+
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
         self.assertIn("zeitplan/automation/save", self.source)
