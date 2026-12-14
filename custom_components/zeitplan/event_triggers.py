@@ -274,13 +274,25 @@ class EventTriggerManager:
                         runtime.armed = True
             if matched:
                 dispatched_automations.add(automation.id)
-                await self._dispatch(
-                    automation.id,
-                    trigger_id,
-                    self._now(),
-                    {"source": "event", "entity_id": entity_id, "trigger_type": trigger_type,
-                     "from_state": _state_value(old_state), "to_state": _state_value(new_state)},
-                )
+                event_payload = {
+                    "source": "event",
+                    "entity_id": entity_id,
+                    "trigger_type": trigger_type,
+                    "from_state": _state_value(old_state),
+                    "to_state": _state_value(new_state),
+                }
+                if trigger_type == "presence" and config.get("event") in {"enter_zone", "leave_zone"}:
+                    zone_ids = config.get("zone_entity_ids") or [config.get("zone_entity_id")]
+                    relevant_state = _state_value(new_state if config.get("event") == "enter_zone" else old_state)
+                    for zone_entity_id in zone_ids:
+                        zone_name = _zone_value(zone_entity_id, self._zone_lookup)
+                        if zone_entity_id == "zone.home":
+                            zone_name = "home"
+                        if zone_name == relevant_state:
+                            event_payload["zone_entity_id"] = zone_entity_id
+                            event_payload["zone_name"] = zone_name
+                            break
+                await self._dispatch(automation.id, trigger_id, self._now(), event_payload)
 
     def stop(self) -> None:
         if self._unsubscribe is not None:

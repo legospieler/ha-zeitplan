@@ -660,6 +660,40 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if automation.source.get("kind") == "native_event":
             creator_schedule = {"created_by": automation.source.get("created_by")}
             audit_context = {"id": automation.id, "name": automation.name, "targets": []}
+            trigger = next((item for item in automation.triggers if item.id == trigger_id), None)
+            trigger_config = trigger.config if trigger is not None else {}
+            entity_id = payload.get("entity_id")
+            entity_state = hass.states.get(entity_id) if isinstance(entity_id, str) else None
+            entity_name = (
+                entity_state.attributes.get("friendly_name", entity_id)
+                if entity_state is not None else entity_id or "Unbekannte Entität"
+            )
+            trigger_description = "Ereignisauslöser wurde erkannt"
+            trigger_type = trigger.type if trigger is not None else payload.get("trigger_type")
+            if trigger_type == "state":
+                trigger_description = (
+                    f"Zustandsänderung bei {entity_name}: "
+                    f"{payload.get('from_state', '?')} → {payload.get('to_state', '?')}"
+                )
+            elif trigger_type == "numeric_state":
+                direction = "überschritt" if "above" in trigger_config else "unterschritt"
+                threshold = trigger_config.get("above", trigger_config.get("below", "?"))
+                trigger_description = f"{entity_name} {direction} den Grenzwert {threshold}"
+            elif trigger_type == "presence":
+                presence_event = trigger_config.get("event")
+                if presence_event == "arrival":
+                    trigger_description = f"{entity_name} kam nach Hause"
+                elif presence_event == "departure":
+                    trigger_description = f"{entity_name} verließ das Zuhause"
+                elif presence_event == "enter_zone":
+                    trigger_description = f"{entity_name} betrat die Zone {payload.get('zone_name') or payload.get('zone_entity_id') or 'unbekannt'}"
+                elif presence_event == "leave_zone":
+                    trigger_description = f"{entity_name} verließ die Zone {payload.get('zone_name') or payload.get('zone_entity_id') or 'unbekannt'}"
+            log(
+                audit_context, "executed", f"Auslöser: {trigger_description}",
+                triggered_at, entity_id=entity_id if isinstance(entity_id, str) else None,
+            )
+            await persist()
             ran = 0
             for index, action in enumerate(automation.actions, start=1):
                 abort_event = payload.get("_abort_event")

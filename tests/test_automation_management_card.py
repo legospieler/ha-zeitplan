@@ -60,6 +60,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertNotIn('id="event-domain"', section)
         self.assertNotIn('id="event-service"', section)
 
+    def test_native_event_trigger_is_written_to_execution_history(self):
+        integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
+        for detail in (
+            'log(\n                audit_context, "executed", f"Auslöser: {trigger_description}"',
+            'Zustandsänderung bei {entity_name}',
+            '{entity_name} {direction} den Grenzwert {threshold}',
+            '{entity_name} kam nach Hause',
+            '{entity_name} verließ das Zuhause',
+            '{entity_name} betrat die Zone',
+            '{entity_name} verließ die Zone',
+        ):
+            with self.subTest(detail=detail):
+                self.assertIn(detail, integration)
+
     def test_native_event_backend_expands_label_targets_and_keeps_legacy_actions(self):
         integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn('target = config.get("target")', integration)
