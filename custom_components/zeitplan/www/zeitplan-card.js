@@ -402,6 +402,7 @@ class ZeitplanCard extends HTMLElement {
     this.restoreDisclosureState();
     const mainDialog=this.querySelector('#dialog');
     if(mainDialog) mainDialog.addEventListener('close',()=>{
+      mainDialog.classList.remove('zp-home-editor');
       if(this._pendingRender && !this.querySelector('dialog[open]')) {
         this._pendingRender=false;
         this.render();
@@ -1589,7 +1590,7 @@ class ZeitplanSeasonCard extends ZeitplanCard {
     };
     this.querySelector('#season-reload').onclick=()=>this.refresh();
     this.querySelector('#manage-season-days').onclick=()=>this.openSeasonDays();
-    this.querySelector('#dialog').addEventListener('close',()=>{if(this._pendingRender){this._pendingRender=false;this.render();}});
+    this.querySelector('#dialog').addEventListener('close',()=>{this.querySelector('#dialog').classList.remove('zp-home-editor');if(this._pendingRender){this._pendingRender=false;this.render();}});
   }
 }
 if(!customElements.get('zeitplan-season-card'))customElements.define('zeitplan-season-card',ZeitplanSeasonCard);
