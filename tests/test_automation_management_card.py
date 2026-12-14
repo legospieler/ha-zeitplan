@@ -142,6 +142,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("this.openEditor()", self.source)
         self.assertIn("this.openEventEditor()", self.source)
         self.assertIn("style.textContent=(CARD_STYLES+CARD_DESIGN_SYSTEM+", self.source)
+        self.assertIn("mainDialog.classList.remove('zp-home-editor')", self.source)
+        self.assertIn("this.querySelector('#dialog').classList.remove('zp-home-editor')", self.source)
         self.assertIn("this.openTriggerEntityPicker(dialog,entityOptions", event)
         self.assertIn("this.targetEditor(", event)
 
