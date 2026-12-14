@@ -155,8 +155,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.t('access.use_all_trackers')", self.source)
 
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
-        self.assertIn("!groupId?(!(this.data?.groups||[]).length||(entityGroups[id]||[]).length>0)", self.source)
-        self.assertIn("groupId==='__none__'", self.source)
+        self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
+        self.assertIn("groupId === '__none__'", self.source)
+
 
     def test_execution_log_error_and_conflict_statuses_are_red(self):
         self.assertIn('class="history-status', self.source)
@@ -370,13 +371,14 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_entity_picker_filters_individual_entities_by_home_assistant_labels(self):
-        picker = self.source.split("  openTargetPicker(row){", 1)[1].split(
-            "  targetEditor(t)", 1
+        picker = self.source.split("function openZeitplanEntityPicker(", 1)[1].split(
+            "const CARD_INSTANCES", 1
         )[0]
         self.assertIn('id="picker-label"', picker)
-        self.assertIn("const entityLabels=this.data?.entity_labels||{}", picker)
+        self.assertIn("const entityLabels = data.entity_labels || {}", picker)
         self.assertIn("labelMatches(id)", picker)
-        self.assertIn("label.addEventListener('change',applyFilters)", picker)
+        self.assertIn("label.addEventListener('change', applyFilters)", picker)
+
 
     def test_used_entities_card_can_filter_by_assigned_labels(self):
         card = self.source.split("class ZeitplanEntitiesCard", 1)[1].split(
@@ -442,12 +444,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn('<label>Entität <select id="used-entity"', entities_card)
         self.assertNotIn('<label>Status <select id="used-status"', entities_card)
         self.assertNotIn('<label>Typ <select id="used-type"', entities_card)
-        self.assertIn("this.t('picker.category.light')", self.source)
-        self.assertIn("this.t('filter.no_group')", self.source)
+        self.assertIn("host.t('picker.category.light')", self.source)
+        self.assertIn("host.t('filter.no_group')", self.source)
         self.assertIn("domainLabel(domain)", self.source)
         self.assertIn("this.domainLabel(value)", self.source)
         self.assertIn("this.domainLabel(v)", entities_card)
         self.assertIn("this._hass?.localize?.(key)", self.source)
+
 
     def test_card_editor_translates_filter_domain_names_with_home_assistant_localization(self):
         editor = self.source.split("class ZeitplanCardEditor", 1)[1]
@@ -456,70 +459,49 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("label:localized&&localized!==key?localized", editor)
 
 
-    def test_entity_picker_filters_are_collapsed_and_trigger_selection_is_searchable(self):
-        picker = self.source.split("openTargetPicker(row)", 1)[1].split(
-            "targetEditor(t)", 1
+    def test_entity_picker_filters_are_collapsed_and_trigger_selection_uses_shared_native_picker(self):
+        picker = self.source.split("function openZeitplanEntityPicker(", 1)[1].split(
+            "const CARD_INSTANCES", 1
         )[0]
-        self.assertIn('<details class="advanced-conditions entity-picker-filters">', picker)
-        self.assertIn("this.t('filter.title')", picker)
+        self.assertIn('class="advanced-conditions entity-picker-filters"', picker)
+        self.assertIn("host.t('filter.title')", picker)
         for token in ("picker-floor", "picker-area", "picker-category", "picker-status", "picker-group", "picker-label"):
             self.assertIn(token, picker)
+        self.assertIn('id="picker-native-entity"', picker)
+        self.assertIn("show-entity-id", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
-        trigger_picker = self.source.split("openTriggerEntityPicker(parent", 1)[1].split(
-            "openEventEditor(item=null)", 1
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openEventEditor(item=null)", 1
         )[0]
         self.assertIn('id="event-pick-entities"', automation)
         self.assertIn('id="event-advanced-selection"', automation)
         self.assertIn("openTriggerEntityPicker(dialog", automation)
         self.assertIn("parent.querySelector('#entityPicker')||this.querySelector('#entityPicker')", trigger_picker)
-        self.assertIn("dialog.classList.add('entity-picker-dialog')", trigger_picker)
+        self.assertIn("openZeitplanEntityPicker(this,dialog", trigger_picker)
+        self.assertIn("dialog.classList.add('entity-picker-dialog')", picker)
         self.assertIn("const dialog=row.closest('dialog')?.querySelector('#entityPicker')||this.querySelector('#entityPicker')", self.source)
-        self.assertIn('<details class="advanced-conditions entity-picker-filters">', trigger_picker)
-        self.assertIn('id="trigger-picker-search"', trigger_picker)
-        self.assertIn("this.t('picker.search')", trigger_picker)
-        for token in ("trigger-picker-status", "trigger-picker-domain", "trigger-picker-area",
-                      "trigger-picker-floor", "trigger-picker-group", "trigger-picker-label"):
-            self.assertIn(token, trigger_picker)
-        self.assertIn("item.name+' '+item.id", trigger_picker)
-        self.assertIn("selectedValues.has(item.id)", trigger_picker)
-        self.assertIn("const presence=triggerType==='presence',advanced=selectionMode==='advanced'", trigger_picker)
-        self.assertIn('<ha-entity-picker id="trigger-picker-native"', trigger_picker)
-        self.assertIn('type="checkbox"', trigger_picker)
-        self.assertNotIn("type=\'radio\'", trigger_picker)
-        self.assertIn("picker.includeEntities=[...allowed]", trigger_picker)
-        event_actions = automation.split("const bindActionRows=()=>{", 1)[1].split(
-            "bindActionOrder();", 1
-        )[0]
-        self.assertIn("this.bindTargets(dialog)", event_actions)
-        self.assertIn("this.renumberTargets(dialog)", event_actions)
-        target_picker = self.source.split("openTargetPicker(row){", 1)[1].split(
-            "targetEditor(t) {", 1
-        )[0]
-        self.assertIn("row.closest('dialog')?.querySelector('#entityPicker')", target_picker)
+
 
     def test_event_automation_editor_exposes_shared_filters_and_simple_advanced_presence(self):
         for token in (
-            "trigger-picker-status", "trigger-picker-domain", "trigger-picker-area",
-            "trigger-picker-floor", "trigger-picker-group", "trigger-picker-label",
+            "picker-status", "picker-category", "picker-area",
+            "picker-floor", "picker-group", "picker-label",
             "event-selection-mode", "selection_simple", "selection_advanced",
-            "entity_ids:entities", "cfg.zone_entity_ids=zones",
-            "filters:{...triggerFilterValues}",
+            "cfg.zone_entity_ids=zones", "filters:{...triggerFilterValues}",
+            "openZeitplanEntityPicker(this,dialog",
         ):
             self.assertIn(token, self.source)
-        self.assertIn("this.data?.entity_groups?.[id]", self.source)
-        self.assertIn("this.data?.entity_labels?.[id]", self.source)
-        self.assertIn("['person','device_tracker'].includes(item.domain)", self.source)
+        self.assertIn("data.entity_groups || {}", self.source)
+        self.assertIn("data.entity_labels || {}", self.source)
+        self.assertIn("['person', 'device_tracker'].includes(id.split('.')[0])", self.source)
         self.assertIn("this.data?.zones||[]", self.source)
         self.assertIn("modeSelect.value='simple';", self.source)
         self.assertIn("const declaredOptions=[attrs.options,attrs.state_options,attrs.states]", self.source)
-        self.assertIn('type="checkbox" name="trigger-entity-choice"', self.source)
+        self.assertNotIn('type="checkbox" name="trigger-entity-choice"', self.source)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in (
-                "automation.selection_simple", "automation.selection_advanced",
-                "automation.trigger_entities",
-            ):
+            for key in ("automation.selection_simple", "automation.selection_advanced", "automation.trigger_entities"):
                 self.assertTrue(translations.get(key), (locale, key))
 
 
