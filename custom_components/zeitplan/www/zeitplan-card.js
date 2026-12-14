@@ -774,8 +774,8 @@ class ZeitplanCard extends HTMLElement {
     presenceMode.value=existingPresence?.mode||(existingAdvancedPresence?'advanced':'none');
     const updatePresenceFields=()=>{const mode=presenceMode.value;d.querySelector('#presencePeople').hidden=!['any_home','all_home','none_home'].includes(mode);d.querySelector('#presenceAdvanced').hidden=mode!=='advanced';};
     presenceMode.onchange=updatePresenceFields;updatePresenceFields();
-d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets();this.updateSuggestedScheduleName();};
-    this.bindTargets();
+d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets(d);this.updateSuggestedScheduleName(d);};
+    this.bindTargets(d);
     const nameInput=d.querySelector('#name');
     nameInput.dataset.manuallyEdited='false';
     nameInput.oninput=()=>{nameInput.dataset.manuallyEdited='true';};
@@ -1104,19 +1104,19 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     valueArea.innerHTML=this.actionFieldHtml(field,stored);
     this.bindActionField(valueArea,field);
   }
-  updateSuggestedScheduleName(){
-    const nameInput=this.querySelector('#name');
+  updateSuggestedScheduleName(container=this){
+    const nameInput=container.querySelector('#name');
     // Preserve a name already assigned to this schedule; only suggest a target name when empty.
     if(!nameInput||nameInput.dataset.manuallyEdited==='true'||nameInput.value.trim())return;
-    const firstTarget=this.querySelector('#targets > .target-edit');
+    const firstTarget=container.querySelector('#targets > .target-edit');
     const entityId=firstTarget?.dataset.entity||'';
     const labelId=firstTarget?.dataset.labelId||'';
     const label=(this.data?.labels||[]).find(item=>item.label_id===labelId);
     nameInput.value=labelId?(label?.name||labelId):entityId?this.stateName(entityId):'';
   }
-  bindTargets(){
-    this.querySelectorAll('#targets > .target-edit').forEach(row=>{
-      row.querySelector('.remove').onclick=()=>{row.remove();this.renumberTargets();this.updateSuggestedScheduleName();};
+  bindTargets(container=this){
+    container.querySelectorAll('#targets > .target-edit').forEach(row=>{
+      row.querySelector('.remove').onclick=()=>{row.remove();this.renumberTargets(container);this.updateSuggestedScheduleName(container);};
       const service=row.querySelector('.service');
       const button=row.querySelector('.entity-pick');
       const kind=row.querySelector('.target-kind');
@@ -1142,8 +1142,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     });
     this.renumberTargets();
   }
-  renumberTargets(){
-    this.querySelectorAll('.target-edit .target-number').forEach((item,index)=>item.textContent=this.t('editor.action_number',{number:index+1}));
+  renumberTargets(container=this){
+    container.querySelectorAll('.target-edit .target-number').forEach((item,index)=>item.textContent=this.t('editor.action_number',{number:index+1}));
   }
   openTargetPicker(row){
     const dialog=this.querySelector('#entityPicker');
