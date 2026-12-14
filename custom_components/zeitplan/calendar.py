@@ -56,6 +56,26 @@ def _occurrence_history(
     return matches
 
 
+def _occurrence_history_index(
+    history: list[dict[str, Any]],
+) -> dict[tuple[str, datetime], list[dict[str, Any]]]:
+    """Index execution records once instead of rescanning history per occurrence."""
+    indexed: dict[tuple[str, datetime], list[dict[str, Any]]] = {}
+    for item in history:
+        schedule_id = item.get("schedule_id")
+        if not isinstance(schedule_id, str) or not schedule_id:
+            continue
+        if item.get("status") not in _EXECUTION_STATUSES:
+            continue
+        if item.get("event_type", "execution") == "audit":
+            continue
+        recorded_at = _local_datetime(item.get("at"))
+        if recorded_at is None:
+            continue
+        indexed.setdefault((schedule_id, _utc(recorded_at)), []).append(item)
+    return indexed
+
+
 def _execution_label(records: list[dict[str, Any]], *, past: bool) -> str:
     """Summarize execution records without treating missing evidence as failure."""
     if not past:
@@ -183,6 +203,10 @@ class ZeitplanCalendar(CalendarEntity):
         self._entry_id = entry.entry_id
         self._visible_events: list[CalendarEvent] = []
         self._visibility_initialized = False
+        # Reuse the 400-day occurrence snapshot when only condition states change.
+        # Schedule/history changes invalidate it through EVENT_CALENDAR_UPDATED.
+        self._state_events_cache: list[CalendarEvent] | None = None
+        self._state_events_cache_date = None
         self._condition_state_unsub = None
         self._condition_listener_entities: set[str] = set()
 
@@ -410,8 +434,15 @@ class ZeitplanCalendar(CalendarEntity):
         now = dt_util.now()
         start = now - timedelta(days=1)
         end = now + timedelta(days=400)
-        events = self._calendar_events(start, end)
-        self._visible_events = await self._filter_visible_events(events, start, end)
+        if (
+            self._state_events_cache is None
+            or self._state_events_cache_date != now.date()
+        ):
+            self._state_events_cache = self._calendar_events(start, end)
+            self._state_events_cache_date = now.date()
+        self._visible_events = await self._filter_visible_events(
+            self._state_events_cache, start, end
+        )
         self._visibility_initialized = True
         self.async_write_ha_state()
 
@@ -474,6 +505,7 @@ class ZeitplanCalendar(CalendarEntity):
 
         schedules = data.get("schedules", [])
         history = data.get("history", [])
+        history_index = _occurrence_history_index(history)
         now = dt_util.now()
         range_start_utc, range_end_utc = _utc(start), _utc(end)
         events: dict[tuple[str, datetime], CalendarEvent] = {}
@@ -502,7 +534,7 @@ class ZeitplanCalendar(CalendarEntity):
                 if due_utc >= range_end_utc or event_end_utc <= range_start_utc:
                     continue
 
-                records = _occurrence_history(history, schedule_id, due)
+                records = history_index.get((schedule_id, due_utc), [])
                 past = due_utc < _utc(now)
                 description = self._event_description(schedule, records, past=past)
                 if not schedule.get("enabled", True):
@@ -597,6 +629,8 @@ class ZeitplanCalendar(CalendarEntity):
 
         @callback
         def handle_update(_event: Any) -> None:
+            self._state_events_cache = None
+            self._state_events_cache_date = None
             self._subscribe_condition_state_changes()
             self.hass.async_create_task(self._async_refresh_event_state())
 
