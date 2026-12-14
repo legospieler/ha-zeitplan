@@ -102,9 +102,9 @@ class AutomationManagementCardTests(unittest.TestCase):
 
     def test_beta_version_is_0_7_0b10(self):
         manifest = json.loads((ROOT / "custom_components" / "zeitplan" / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.7.0b11")
+        self.assertEqual(manifest["version"], "0.7.0b12")
         integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
-        self.assertIn('zeitplan-card-0.7.0b11.js', integration)
+        self.assertIn('zeitplan-card-0.7.0b12.js', integration)
 
     def test_supported_locales_have_matching_automation_translations(self):
         de = json.loads((TRANSLATIONS / "de.json").read_text(encoding="utf-8"))
