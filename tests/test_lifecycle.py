@@ -94,6 +94,7 @@ class LifecycleTests(unittest.TestCase):
 
         self.namespace = {
             "DOMAIN": "zeitplan",
+            "callback": lambda function: function,
             "CARD_RESOURCE_URL": "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
             "LEGACY_CARD_RESOURCE_URLS": (
                 "/zeitplan/zeitplan-card-0.5.6.js",
