@@ -346,8 +346,8 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_schedule_name_is_only_suggested_when_name_is_empty(self):
-        update = self.source.split("updateSuggestedScheduleName(){", 1)[1].split(
-            "bindTargets(){", 1
+        update = self.source.split("updateSuggestedScheduleName(container=this){", 1)[1].split(
+            "bindTargets(container=this){", 1
         )[0]
         self.assertIn("nameInput.value.trim()", update)
         self.assertIn("nameInput.dataset.manuallyEdited==='true'", update)
