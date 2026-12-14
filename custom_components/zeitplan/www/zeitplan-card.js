@@ -1825,7 +1825,9 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const updateTriggerSelection=()=>{
       const values=[...selectedEntityValues];
       dialog.querySelector('#event-selected-entities').textContent=values.length?values.map(id=>entityOptions.find(item=>item.id===id)?.name||id).join(', '):this.t('automation.choose_entity');
-      dialog.querySelector('#event-pick-entities').textContent=this.t('automation.trigger_entities')+' ('+values.length+')';
+      const selectedNames=values.map(id=>entityOptions.find(item=>item.id===id)?.name||id);
+      const showSensorNames=type.value==='numeric_state'&&values.length>0&&values.every(id=>id.startsWith('sensor.'));
+      dialog.querySelector('#event-pick-entities').textContent=showSensorNames?selectedNames.join(', '):this.t('automation.trigger_entities')+' ('+values.length+')';
       renderStateFields();
     };
     const show=()=>{const v=type.value;dialog.querySelector('#event-state-fields').hidden=v!=='state';dialog.querySelector('#event-numeric-fields').hidden=v!=='numeric_state';dialog.querySelector('#event-presence-fields').hidden=v!=='presence';dialog.querySelector('#event-zone').hidden=!['enter_zone','leave_zone'].includes(dialog.querySelector('#event-presence').value);const zoneSelect=dialog.querySelector('#event-zone');zoneSelect.multiple=modeSelect.value==='advanced';zoneSelect.size=modeSelect.value==='advanced'?4:1;updateTriggerSelection();};
