@@ -47,8 +47,8 @@ class AutomationManagementCardTests(unittest.TestCase):
 
     def test_target_and_automation_trigger_use_the_same_unrestricted_single_entity_picker(self):
         self.assertIn("function openZeitplanEntityPicker(host, dialog", self.source)
-        target = self.source.split("openTargetPicker(row)", 1)[1].split("targetEditor(t)", 1)[0]
-        trigger = self.source.split("openTriggerEntityPicker(", 1)[1].split("openEventEditor(item=null)", 1)[0]
+        target = self.source.split("  openTargetPicker(row){", 1)[1].split("  targetEditor(t)", 1)[0]
+        trigger = self.source.split("  openTriggerEntityPicker(", 1)[1].split("  openEventEditor(item=null)", 1)[0]
         self.assertIn("openZeitplanEntityPicker(this,dialog", target)
         self.assertIn("openZeitplanEntityPicker(this,dialog", trigger)
         self.assertIn("selectedValues.clear();", trigger)
