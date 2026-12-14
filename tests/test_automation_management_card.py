@@ -141,7 +141,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         # Both automation types keep their original data paths and shared controls.
         self.assertIn("this.openEditor()", self.source)
         self.assertIn("this.openEventEditor()", self.source)
-        self.assertIn("openZeitplanEntityPicker(this,dialog", event)
+        self.assertIn("this.openTriggerEntityPicker(dialog,entityOptions", event)
         self.assertIn("this.targetEditor(", event)
 
     def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
