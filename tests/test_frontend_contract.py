@@ -532,6 +532,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
+        event_editor = automation_card.split("openEventEditor(item=null)", 1)[1]
+        self.assertNotIn('id="entityPicker"', event_editor)
+        self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
 if __name__ == "__main__":
