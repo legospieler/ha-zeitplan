@@ -227,6 +227,25 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertIn("Bedingungen werden", events[0].description)
 
+    def test_condition_refresh_reuses_occurrence_snapshot(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+
+        async def keep_events(events, _start, _end):
+            return events
+
+        entity._filter_visible_events = keep_events
+        asyncio.run(entity._async_refresh_event_state())
+        calls_after_first_refresh = len(entity._data["engine"].calls)
+        self.assertGreater(calls_after_first_refresh, 0)
+
+        asyncio.run(entity._async_refresh_event_state())
+        self.assertEqual(
+            len(entity._data["engine"].calls), calls_after_first_refresh
+        )
+
 
     def test_condition_description_shows_configured_home_requirement_only(self):
         entity = self.entity()
@@ -503,6 +522,25 @@ class CalendarConditionVisibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(events), 1)
         self.assertNotIn("(deaktiviert)", events[0].summary)
         self.assertIn("nicht vollständig geprüft", events[0].description)
+
+
+
+    def test_occurrence_history_index_groups_by_schedule_and_timestamp(self):
+        records = [
+            {"schedule_id": "pool", "at": self.base.past.isoformat(),
+             "status": "executed", "event_type": "execution", "message": "ok"},
+            {"schedule_id": "pool", "at": self.base.past.isoformat(),
+             "status": "executed", "event_type": "audit", "message": "audit"},
+            {"schedule_id": "other", "at": self.base.past.isoformat(),
+             "status": "error", "event_type": "execution", "message": "other"},
+        ]
+        indexed = calendar_module._occurrence_history_index(records)
+        key = ("pool", self.base.past.astimezone(timezone.utc))
+        self.assertEqual(indexed[key], [records[0]])
+        self.assertEqual(
+            indexed[("other", self.base.past.astimezone(timezone.utc))],
+            [records[2]],
+        )
 
 
 if __name__ == "__main__":

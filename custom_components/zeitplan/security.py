@@ -64,20 +64,24 @@ async def async_execute_as_creator(
     policy: str,
 ) -> tuple[bool, str | None]:
     """Execute one action only with its active creator's current HA permission."""
-    creator_id = schedule.get("created_by")
-    if not creator_id:
+    # The last editor is the effective actor for scheduled actions. This prevents
+    # an editor from changing an administrator-created schedule and then having
+    # the modified actions execute with the administrator's permissions. Older
+    # stored schedules without updated_by retain their original creator identity.
+    execution_user_id = schedule.get("updated_by") or schedule.get("created_by")
+    if not execution_user_id:
         return False, (
-            "Zeitplan hat keinen gespeicherten Ersteller; "
+            "Zeitplan hat keinen gespeicherten Ersteller oder Bearbeiter; "
             "bitte als berechtigter Benutzer erneut speichern"
         )
 
-    execution_user = await hass.auth.async_get_user(creator_id)
+    execution_user = await hass.auth.async_get_user(execution_user_id)
     if execution_user is None or not execution_user.is_active:
         return False, "Erstellerkonto ist nicht mehr aktiv; Ausführung verweigert"
 
     if not user_can_control_entity(execution_user, entity_id, policy):
         return False, (
-            f"{entity_id}: Ersteller besitzt aktuell kein "
+            f"{entity_id}: Der letzte Bearbeiter besitzt aktuell kein "
             "Home-Assistant-Steuerrecht"
         )
 
@@ -88,7 +92,7 @@ async def async_execute_as_creator(
         domain,
         service,
         service_data,
-        context=context_factory(user_id=creator_id),
+        context=context_factory(user_id=execution_user_id),
         blocking=True,
     )
     return True, None

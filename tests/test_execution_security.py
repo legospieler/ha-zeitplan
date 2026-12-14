@@ -248,5 +248,41 @@ class ScheduledServiceSecurityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(hass.services.calls, [])
 
 
+
+    async def test_last_editor_permissions_and_context_are_used(self):
+        self.schedule["updated_by"] = "editor"
+        hass = FakeHass({
+            "creator": FakeUser(allowed={("light.kitchen", "control")}),
+            "editor": FakeUser(allowed={("light.kitchen", "control")}),
+        })
+        executed, reason = await self.execute(hass)
+        self.assertTrue(executed)
+        self.assertIsNone(reason)
+        self.assertEqual(hass.auth.lookups, ["editor"])
+        self.assertEqual(hass.services.calls[0][3]["context"], FakeContext(user_id="editor"))
+
+    async def test_last_editor_without_permission_cannot_use_creator_rights(self):
+        self.schedule["updated_by"] = "editor"
+        hass = FakeHass({
+            "creator": FakeUser(allowed={("light.kitchen", "control")}),
+            "editor": FakeUser(allowed=set()),
+        })
+        executed, reason = await self.execute(hass)
+        self.assertFalse(executed)
+        self.assertIn("letzte Bearbeiter", reason)
+        self.assertEqual(hass.auth.lookups, ["editor"])
+        self.assertEqual(hass.services.calls, [])
+
+    async def test_legacy_schedule_falls_back_to_creator(self):
+        hass = FakeHass({
+            "creator": FakeUser(allowed={("light.kitchen", "control")}),
+        })
+        executed, reason = await self.execute(hass)
+        self.assertTrue(executed)
+        self.assertIsNone(reason)
+        self.assertEqual(hass.auth.lookups, ["creator"])
+        self.assertEqual(hass.services.calls[0][3]["context"], FakeContext(user_id="creator"))
+
+
 if __name__ == "__main__":
     unittest.main()
