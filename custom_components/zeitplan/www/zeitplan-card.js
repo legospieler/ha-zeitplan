@@ -100,6 +100,7 @@ function openZeitplanEntityPicker(host, dialog, {
       if (statusValue === 'available' && unavailable.includes(String(state.state || ''))) return false;
       if (statusValue === 'unavailable' && !unavailable.includes(String(state.state || ''))) return false;
       if (['zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+      if (!presenceOnly && ['person', 'device_tracker'].includes(domain)) return false;
       if (!allowed.includes(id) || !selectable.includes(id)) return false;
       if (areaId === '__none__' && data.entity_areas?.[id]) return false;
       if (areaId && areaId !== '__none__' && data.entity_areas?.[id] !== areaId) return false;
