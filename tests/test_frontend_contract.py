@@ -472,6 +472,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="event-pick-entities"', automation)
         self.assertIn('id="event-advanced-selection"', automation)
         self.assertIn("openTriggerEntityPicker(dialog", automation)
+        self.assertIn("parent.querySelector('#entityPicker')||this.querySelector('#entityPicker')", trigger_picker)
+        self.assertIn("dialog.classList.add('entity-picker-dialog')", trigger_picker)
+        self.assertIn("const dialog=row.closest('dialog')?.querySelector('#entityPicker')||this.querySelector('#entityPicker')", self.source)
         self.assertIn('<details class="advanced-conditions entity-picker-filters">', trigger_picker)
         self.assertIn('id="trigger-picker-search"', trigger_picker)
         self.assertIn("this.t('picker.search')", trigger_picker)
@@ -516,6 +519,22 @@ class FrontendContractTests(unittest.TestCase):
                 "automation.trigger_entities",
             ):
                 self.assertTrue(translations.get(key), (locale, key))
+
+
+    def test_automation_time_schedule_uses_shared_schedule_editor_and_entity_picker(self):
+        automation_card = self.source.split("class ZeitplanAutomationsCard", 1)[1]
+        render = automation_card.split("renderAutomations()", 1)[1].split(
+            "openTriggerEntityPicker(", 1
+        )[0]
+        self.assertIn('id="automation-add-time"', render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openEditor()", render)
+        self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
+        self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
+        self.assertIn("openEditor(existing)", self.source)
+        self.assertIn("this.querySelector('#entityPicker')", self.source)
+        event_editor = automation_card.split("openEventEditor(item=null)", 1)[1]
+        self.assertNotIn('id="entityPicker"', event_editor)
+        self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
 if __name__ == "__main__":
