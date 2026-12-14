@@ -227,6 +227,25 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertIn("Bedingungen werden", events[0].description)
 
+    def test_condition_refresh_reuses_occurrence_snapshot(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+
+        async def keep_events(events, _start, _end):
+            return events
+
+        entity._filter_visible_events = keep_events
+        asyncio.run(entity._async_refresh_event_state())
+        calls_after_first_refresh = len(entity._data["engine"].calls)
+        self.assertGreater(calls_after_first_refresh, 0)
+
+        asyncio.run(entity._async_refresh_event_state())
+        self.assertEqual(
+            len(entity._data["engine"].calls), calls_after_first_refresh
+        )
+
 
     def test_condition_description_shows_configured_home_requirement_only(self):
         entity = self.entity()
