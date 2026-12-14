@@ -32,6 +32,18 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("cfg.zone_entity_id=", editor)
         self.assertIn("const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1", editor)
         self.assertIn("selectedNames.join(', ')", editor)
+
+    def test_sensor_state_options_use_live_enum_values_and_ignore_empty_or_invalid_entries(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("const declaredOptions=[attrs.options,attrs.state_options,attrs.states]", editor)
+        self.assertIn(".find(options=>Array.isArray(options)&&options.length>0)", editor)
+        self.assertIn("value!==null&&value!==undefined&&String(value).trim()!==''", editor)
+        self.assertIn(".map(value=>String(value))", editor)
+        self.assertIn("if(domain==='binary_sensor')return ['on','off'];", editor)
+        # Ordinary numeric sensors do not get an invented finite state list.
+        self.assertIn("return choices[domain]||[];", editor)
         self.assertIn("picker.value=[...selectedValues][0]||''", self.source)
 
     def test_event_editor_defaults_to_full_multi_entity_selection_without_advanced_button(self):
