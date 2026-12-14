@@ -189,6 +189,11 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         self.manager.start()
         await self.fire("person.alex", state("Büro"), state("home"))
         self.assertEqual(len(self.dispatches), 1)
+        payload = self.dispatches[0][3]
+        self.assertEqual(payload["zone_entity_id"], "zone.office")
+        self.assertEqual(payload["zone_name"], "Büro")
+        self.assertEqual(payload["from_state"], "Büro")
+        self.assertEqual(payload["to_state"], "home")
 
     async def test_refresh_unsubscribes_old_entities_and_stop_cleans_up(self):
         self.automations = [automation("state", {"entity_id": "binary_sensor.old", "to": "on"})]
