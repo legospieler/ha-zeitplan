@@ -505,5 +505,24 @@ class CalendarConditionVisibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("nicht vollständig geprüft", events[0].description)
 
 
+
+    def test_occurrence_history_index_groups_by_schedule_and_timestamp(self):
+        records = [
+            {"schedule_id": "pool", "at": self.past.isoformat(),
+             "status": "executed", "event_type": "execution", "message": "ok"},
+            {"schedule_id": "pool", "at": self.past.isoformat(),
+             "status": "executed", "event_type": "audit", "message": "audit"},
+            {"schedule_id": "other", "at": self.past.isoformat(),
+             "status": "error", "event_type": "execution", "message": "other"},
+        ]
+        indexed = calendar_module._occurrence_history_index(records)
+        key = ("pool", self.past.astimezone(timezone.utc))
+        self.assertEqual(indexed[key], [records[0]])
+        self.assertEqual(
+            indexed[("other", self.past.astimezone(timezone.utc))],
+            [records[2]],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
