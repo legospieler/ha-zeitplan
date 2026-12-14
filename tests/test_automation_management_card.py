@@ -123,6 +123,27 @@ class AutomationManagementCardTests(unittest.TestCase):
             self.assertTrue(en[key].strip())
 
 
+    def test_schedule_and_event_editors_use_apple_home_inspired_responsive_surface(self):
+        schedule = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
+        event = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        self.assertIn("d.classList.add('zp-home-editor')", schedule)
+        self.assertIn("dialog.classList.add('zp-home-editor')", event)
+        for token in (
+            ".zp-home-editor.dialog{",
+            "border-radius:28px",
+            "backdrop-filter:blur(5px)",
+            ".zp-home-editor .editor-section",
+            "prefers-reduced-motion:reduce",
+            "safe-area-inset-bottom",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.source)
+        # Both automation types keep their original data paths and shared controls.
+        self.assertIn("this.openEditor()", self.source)
+        self.assertIn("this.openEventEditor()", self.source)
+        self.assertIn("openZeitplanEntityPicker(this,dialog", event)
+        self.assertIn("this.targetEditor(", event)
+
     def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
         editor = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
         self.assertIn("d.querySelector('#addTarget').onclick=", editor)
