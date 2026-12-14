@@ -206,6 +206,7 @@ class ZeitplanCalendar(CalendarEntity):
         # Reuse the 400-day occurrence snapshot when only condition states change.
         # Schedule/history changes invalidate it through EVENT_CALENDAR_UPDATED.
         self._state_events_cache: list[CalendarEvent] | None = None
+        self._state_events_cache_date = None
         self._condition_state_unsub = None
         self._condition_listener_entities: set[str] = set()
 
@@ -433,8 +434,12 @@ class ZeitplanCalendar(CalendarEntity):
         now = dt_util.now()
         start = now - timedelta(days=1)
         end = now + timedelta(days=400)
-        if self._state_events_cache is None:
+        if (
+            self._state_events_cache is None
+            or self._state_events_cache_date != now.date()
+        ):
             self._state_events_cache = self._calendar_events(start, end)
+            self._state_events_cache_date = now.date()
         self._visible_events = await self._filter_visible_events(
             self._state_events_cache, start, end
         )
@@ -625,6 +630,7 @@ class ZeitplanCalendar(CalendarEntity):
         @callback
         def handle_update(_event: Any) -> None:
             self._state_events_cache = None
+            self._state_events_cache_date = None
             self._subscribe_condition_state_changes()
             self.hass.async_create_task(self._async_refresh_event_state())
 
