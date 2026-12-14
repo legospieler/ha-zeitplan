@@ -508,18 +508,18 @@ class CalendarConditionVisibilityTests(unittest.IsolatedAsyncioTestCase):
 
     def test_occurrence_history_index_groups_by_schedule_and_timestamp(self):
         records = [
-            {"schedule_id": "pool", "at": self.past.isoformat(),
+            {"schedule_id": "pool", "at": self.base.past.isoformat(),
              "status": "executed", "event_type": "execution", "message": "ok"},
-            {"schedule_id": "pool", "at": self.past.isoformat(),
+            {"schedule_id": "pool", "at": self.base.past.isoformat(),
              "status": "executed", "event_type": "audit", "message": "audit"},
-            {"schedule_id": "other", "at": self.past.isoformat(),
+            {"schedule_id": "other", "at": self.base.past.isoformat(),
              "status": "error", "event_type": "execution", "message": "other"},
         ]
         indexed = calendar_module._occurrence_history_index(records)
         key = ("pool", self.base.past.astimezone(timezone.utc))
         self.assertEqual(indexed[key], [records[0]])
         self.assertEqual(
-            indexed[("other", self.past.astimezone(timezone.utc))],
+            indexed[("other", self.base.past.astimezone(timezone.utc))],
             [records[2]],
         )
 
