@@ -44,18 +44,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("if(domain==='binary_sensor')return ['on','off'];", editor)
         # Ordinary numeric sensors do not get an invented finite state list.
         self.assertIn("return choices[domain]||[];", editor)
-        self.assertIn("picker.value=[...selectedValues][0]||''", self.source)
 
-    def test_event_editor_defaults_to_full_multi_entity_selection_without_advanced_button(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
-            "async refreshAll()", 1
-        )[0]
-        self.assertIn("modeSelect.value='simple';", editor)
-        self.assertIn("const presence=triggerType==='presence',advanced=selectionMode==='advanced'", self.source)
-        self.assertIn('type="checkbox" name="trigger-entity-choice"', self.source)
-        self.assertIn('id="event-advanced-selection" hidden', editor)
-        self.assertNotIn("automation.selection_advanced'))+'</h4></summary>", editor)
-        self.assertIn("if(modeSelect.value!=='advanced'&&entities.length>1)", editor)
+    def test_target_and_automation_trigger_use_the_same_unrestricted_single_entity_picker(self):
+        self.assertIn("function openZeitplanEntityPicker(host, dialog", self.source)
+        target = self.source.split("  openTargetPicker(row){", 1)[1].split("  targetEditor(t)", 1)[0]
+        trigger = self.source.split("  openTriggerEntityPicker(", 1)[1].split("  openEventEditor(item=null)", 1)[0]
+        self.assertIn("openZeitplanEntityPicker(this,dialog", target)
+        self.assertIn("openZeitplanEntityPicker(this,dialog", trigger)
+        self.assertIn("selectedValues.clear();", trigger)
+        self.assertIn("selectedValues.add(entity);", trigger)
+        self.assertNotIn("sensor", trigger)
+        self.assertNotIn("trigger-picker-native", self.source)
+        self.assertNotIn("trigger-entity-choice", self.source)
+        self.assertIn('id="event-advanced-selection" hidden', self.source)
+        self.assertIn("modeSelect.value='simple';", self.source)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
