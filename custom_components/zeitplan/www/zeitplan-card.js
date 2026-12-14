@@ -1794,8 +1794,16 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
       // Some integrations expose enumerated sensor states as entity attributes.
       // Prefer those live options over a domain-wide hard-coded list.
-      const declaredOptions=attrs.options||attrs.state_options||attrs.states;
-      if(Array.isArray(declaredOptions)&&declaredOptions.length)return [...new Set(declaredOptions.map(value=>String(value)))];
+      // Enum sensors expose their allowed values as the live "options" state
+      // attribute. Check each supported attribute independently: an empty
+      // options array must not hide a populated state_options/states fallback.
+      const declaredOptions=[attrs.options,attrs.state_options,attrs.states]
+        .find(options=>Array.isArray(options)&&options.length>0);
+      if(declaredOptions){
+        return [...new Set(declaredOptions
+          .filter(value=>value!==null&&value!==undefined&&String(value).trim()!=='')
+          .map(value=>String(value)))];
+      }
       const choices={
         light:['on','off'],switch:['on','off'],input_boolean:['on','off'],fan:['on','off'],automation:['on','off'],script:['on','off'],humidifier:['on','off'],siren:['on','off'],water_heater:['on','off'],
         media_player:['playing','paused','idle','off','on','buffering'],cover:['open','closed','opening','closing'],lock:['locked','unlocked','locking','unlocking','jammed'],
