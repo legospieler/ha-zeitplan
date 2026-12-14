@@ -97,6 +97,7 @@ class LabelCacheBehaviorTests(unittest.TestCase):
             ]
 
         self.namespace = {
+            "callback": lambda function: function,
             "label_registry": SimpleNamespace(
                 async_get=getter(self.label_registry),
                 EVENT_LABEL_REGISTRY_UPDATED="label_registry_updated",
