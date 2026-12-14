@@ -1791,7 +1791,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     dialog.querySelector('#event-presence').value=c.event||'arrival';
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     const stateChoices=id=>{
-      const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{},deviceClass=attrs.device_class||'';
+      const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
       const choices={
         light:['on','off'],switch:['on','off'],input_boolean:['on','off'],fan:['on','off'],automation:['on','off'],script:['on','off'],humidifier:['on','off'],siren:['on','off'],water_heater:['on','off'],
         media_player:['playing','paused','idle','off','buffering'],cover:['open','closed','opening','closing'],lock:['locked','unlocked','locking','unlocking','jammed'],
@@ -1805,14 +1805,17 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       return choices[domain]||[];
     };
     const renderStateFields=()=>{
-      const selected=[...selectedEntityValues],from=dialog.querySelector('#event-from'),to=dialog.querySelector('#event-to');
-      const values=selected.length?stateChoices(selected[0]):[];
+      const previousFrom=dialog.querySelector('#event-from')?.value??c.from??'';
+      const previousTo=dialog.querySelector('#event-to')?.value??c.to??'';
+      const selected=[...selectedEntityValues];
+      const candidateValues=selected.map(stateChoices);
+      const values=candidateValues.length?candidateValues[0].filter(value=>candidateValues.every(options=>options.includes(value))):[];
       const renderControl=(id,value)=>{
         const label=id==='event-from'?this.t('automation.from_state'):this.t('automation.to_state');
         const options=values.length?'<select id="'+id+'"><option value="">'+esc(this.t('automation.no_state_filter'))+'</option>'+values.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(value)?'selected':'')+'>'+esc(this.t('automation.state_value.'+String(option))==='automation.state_value.'+String(option)?option:this.t('automation.state_value.'+String(option)))+'</option>').join('')+'</select>':'<input id="'+id+'" value="'+esc(value||'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'">';
         const wrapper=dialog.querySelector('#'+id).parentElement;wrapper.innerHTML='<label>'+esc(label)+'</label>'+options;
       };
-      renderControl('event-from',c.from||'');renderControl('event-to',c.to||'');
+      renderControl('event-from',previousFrom);renderControl('event-to',previousTo);
     };
     const updateTriggerSelection=()=>{
       const values=[...selectedEntityValues];
