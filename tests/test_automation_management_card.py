@@ -42,6 +42,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         section = self.source.split("class ZeitPlanAutomationsCard", 1)[1] if "class ZeitPlanAutomationsCard" in self.source else self.source.split("class ZeitplanAutomationsCard", 1)[1]
         for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):
             self.assertIn(token, section)
+        self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', section)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openEditor()", section)
         for token in ('id="picker-floor"', 'id="picker-area"', 'id="picker-category"', 'id="picker-status"', 'id="picker-group"', 'id="picker-label"'):
             self.assertIn(token, self.source)
         self.assertIn("label_actions", section)
