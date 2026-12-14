@@ -518,6 +518,19 @@ class FrontendContractTests(unittest.TestCase):
                 self.assertTrue(translations.get(key), (locale, key))
 
 
+    def test_automation_time_schedule_uses_shared_schedule_editor_and_entity_picker(self):
+        automation_card = self.source.split("class ZeitplanAutomationsCard", 1)[1]
+        render = automation_card.split("renderAutomations()", 1)[1].split(
+            "openTriggerEntityPicker(", 1
+        )[0]
+        self.assertIn('id="automation-add-time"', render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openEditor()", render)
+        self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
+        self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
+        self.assertIn("openEditor(existing)", self.source)
+        self.assertIn("this.querySelector('#entityPicker')", self.source)
+
+
 if __name__ == "__main__":
     unittest.main()
 
