@@ -81,5 +81,20 @@ class AutomationManagementCardTests(unittest.TestCase):
             self.assertTrue(en[key].strip())
 
 
+    def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
+        editor = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
+        self.assertIn("d.querySelector('#addTarget').onclick=", editor)
+        self.assertIn("this.bindTargets(d)", editor)
+        self.assertIn("this.updateSuggestedScheduleName(d)", editor)
+        self.assertIn("this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}})", editor)
+        self.assertIn("bindTargets(container=this)", self.source)
+        self.assertIn("renumberTargets(container=this)", self.source)
+
+    def test_schedule_action_editor_markup_matches_target_binding_contract(self):
+        editor_markup = self.source.split("targetEditor(t) {", 2)[2].split("\n  }", 1)[0]
+        for token in ('class="target-edit"', 'class="entity-pick"', 'class="target-kind"', 'class="service"', 'class="remove"'):
+            self.assertIn(token, editor_markup)
+
+
 if __name__ == "__main__":
     unittest.main()
