@@ -174,7 +174,7 @@ class CalendarTests(unittest.TestCase):
 
     def test_skipped_occurrence_is_marked_not_executed(self):
         entity = self.entity(history=[{
-            "schedule_id": "pool", "at": self.base.past.isoformat(),
+            "schedule_id": "pool", "at": self.past.isoformat(),
             "status": "skipped", "event_type": "execution",
             "message": "Bedingung nicht erfüllt",
         }])
