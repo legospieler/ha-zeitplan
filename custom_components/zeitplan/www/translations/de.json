@@ -706,8 +706,6 @@
   "automation.selection_simple": "Einfach",
   "automation.selection_advanced": "Erweitert",
   "automation.trigger_entities": "Auslöser-Entitäten",
-  "automation": {
-    "attribute": "Attribut",
-    "entity_state": "Entitätszustand"
-  }
+  "automation.attribute": "Attribut",
+  "automation.entity_state": "Entitätszustand"
 }
