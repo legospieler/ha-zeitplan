@@ -656,7 +656,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return schedule_to_automation(current) if current is not None else None
 
     async def evaluate_automation_conditions(automation, triggered_at):
-        return await async_condition_matches(hass, automation.conditions, triggered_at)
+        return await async_condition_matches(
+            hass,
+            automation.conditions,
+            triggered_at,
+            season_days=data["season_days"],
+            season_settings=data["season_settings"],
+        )
 
     async def execute_automation_actions(automation, trigger_id, triggered_at, payload):
         if automation.source.get("kind") == "native_event":
