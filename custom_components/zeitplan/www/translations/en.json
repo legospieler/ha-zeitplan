@@ -654,7 +654,7 @@
   "automation.trigger_entity": "Trigger entity",
   "automation.from_state": "Previous state (optional)",
   "automation.to_state": "New state (optional)",
-  "automation.no_state_filter": "No restriction",
+  "automation.no_state_filter": "Any",
   "automation.enter_state": "Enter state value",
   "automation.state_value.on": "On",
   "automation.state_value.off": "Off",

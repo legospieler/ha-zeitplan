@@ -79,6 +79,32 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await this.refreshAll()", self.source)
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
+    def test_event_editor_places_conditions_below_actions(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        rendered_dialog = editor.split("dialog.innerHTML=", 1)[1]
+        self.assertLess(
+            rendered_dialog.index('id="targets"'),
+            rendered_dialog.index("conditionEditorHtml"),
+        )
+
+    def test_state_transition_any_option_is_labeled_and_selected_by_default(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("option.value===''?!selectedValue", editor)
+        # Free-form numeric and text state values also expose a selected Any option.
+        self.assertGreaterEqual(editor.count("data-clear-state aria-pressed"), 3)
+        self.assertIn("clear.onclick=()=>{input.value='';control.dataset.selected='false'", editor)
+        self.assertIn("clear.setAttribute('aria-pressed',String(!selected))", editor)
+        for language, expected in (("de", "Beliebig"), ("en", "Any")):
+            with self.subTest(language=language):
+                translations = json.loads(
+                    (TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(translations["automation.no_state_filter"], expected)
+
     def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1

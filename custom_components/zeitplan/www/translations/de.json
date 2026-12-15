@@ -654,7 +654,7 @@
   "automation.trigger_entity": "Auslösende Entität",
   "automation.from_state": "Ausgangszustand (optional)",
   "automation.to_state": "Neuer Zustand (optional)",
-  "automation.no_state_filter": "Keine Einschränkung",
+  "automation.no_state_filter": "Beliebig",
   "automation.enter_state": "Zustandswert eingeben",
   "automation.state_value.on": "Ein",
   "automation.state_value.off": "Aus",
