@@ -32,6 +32,27 @@ class TriggerValidationTests(unittest.TestCase):
             "on",
         )
 
+    def test_attribute_state_trigger_matches_attribute_only_changes(self):
+        config = triggers.validate_event_trigger("state", {
+            "entity_id": "light.living_room", "attribute": "brightness", "from": "120", "to": "180"
+        })
+        old = state("on", brightness=120)
+        new = state("on", brightness=180)
+        self.assertTrue(triggers.matches_state_trigger(config, old, new))
+        self.assertFalse(triggers.matches_state_trigger(config, old, old))
+        self.assertFalse(triggers.matches_state_trigger(config, old, state("off", brightness=120)))
+        self.assertFalse(triggers.matches_state_trigger(config, state("on"), new))
+        with self.assertRaises(triggers.EventTriggerError):
+            triggers.validate_event_trigger("state", {
+                "entity_id": "light.living_room", "attribute": "", "to": "180"
+            })
+
+    def test_attribute_trigger_compares_complex_values_stably(self):
+        config = {"attribute": "effect", "to": '["pulse","rainbow"]'}
+        old = state("on", effect=["solid"])
+        new = state("on", effect=["pulse", "rainbow"])
+        self.assertTrue(triggers.matches_state_trigger(config, old, new))
+
     def test_numeric_trigger_requires_one_finite_threshold_and_valid_hysteresis(self):
         for config in (
             {"entity_id": "sensor.temp"},
