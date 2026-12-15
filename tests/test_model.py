@@ -613,6 +613,37 @@ class TestSeasonDayCatalogue(unittest.TestCase):
         condition["children"][1]["invert"] = False
         self.assertFalse(model.condition_matches(Hass(), condition)[0])
 
+class AutomationSeasonConditionValidationTests(unittest.TestCase):
+    def test_season_condition_accepts_builtin_and_custom_anchors(self):
+        condition = {"type": "season", "season": {
+            "enabled": True,
+            "start_anchor": "first_advent",
+            "start_offset_days": -2,
+            "end_anchor": "custom_summer_start",
+            "end_offset_days": 3,
+        }}
+        self.assertIsNone(model._validate_condition(condition))
+
+    def test_season_condition_validates_fixed_dates_and_offsets(self):
+        valid = {"type": "season", "season": {
+            "enabled": True, "start_anchor": "fixed", "start_date": "02-29",
+            "end_anchor": "fixed", "end_date": "12-31",
+        }}
+        self.assertIsNone(model._validate_condition(valid))
+        invalid_date = {"type": "season", "season": {
+            "enabled": True, "start_anchor": "fixed", "start_date": "02-30",
+            "end_anchor": "fixed", "end_date": "12-31",
+        }}
+        with self.assertRaises(model.ScheduleError):
+            model._validate_condition(invalid_date)
+        invalid_offset = {"type": "season", "season": {
+            "enabled": True, "start_anchor": "first_advent", "start_offset_days": 367,
+            "end_anchor": "epiphany",
+        }}
+        with self.assertRaises(model.ScheduleError):
+            model._validate_condition(invalid_offset)
+
+
 def model_season_defaults():
     return season_days_module.DEFAULT_SEASON_DAYS
 
