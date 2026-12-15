@@ -92,6 +92,7 @@ class AutomationManagementCardTests(unittest.TestCase):
             "event-binary-enabled",
             "event-calendar-enabled",
             "event-season-enabled",
+            "existingSeason?.invert",
             "buildEventConditions",
             "type:'vacation'",
             "type:'binary'",
