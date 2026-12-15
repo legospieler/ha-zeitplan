@@ -94,6 +94,10 @@ class AutomationManagementCardTests(unittest.TestCase):
             "async refreshAll()", 1
         )[0]
         self.assertIn("option.value===''?!selectedValue", editor)
+        # Free-form numeric and text state values also expose a selected Any option.
+        self.assertGreaterEqual(editor.count("data-clear-state aria-pressed"), 3)
+        self.assertIn("clear.onclick=()=>{input.value='';control.dataset.selected='false'", editor)
+        self.assertIn("clear.setAttribute('aria-pressed',String(!selected))", editor)
         for language, expected in (("de", "Beliebig"), ("en", "Any")):
             with self.subTest(language=language):
                 translations = json.loads(
