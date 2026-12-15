@@ -86,6 +86,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         for token in (
             "event-presence-enabled",
             "event-presence-mode",
+            "event-presence-condition-fields",
             "event-presence-rows",
             "event-vacation",
             "event-binary-enabled",
