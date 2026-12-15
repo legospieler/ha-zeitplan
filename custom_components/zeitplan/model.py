@@ -64,6 +64,31 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
         if node.get("calendar_match") == "title" and not str(node.get("calendar_title", "")).strip():
             raise ScheduleError("Bitte einen Suchtext für den Kalendertermin eingeben")
         return
+    if kind == "season":
+        season = node.get("season")
+        if not isinstance(season, dict):
+            raise ScheduleError("Bitte einen saisonalen Zeitraum konfigurieren")
+        for side in ("start", "end"):
+            anchor = season.get(f"{side}_anchor")
+            if anchor not in SEASON_ANCHORS:
+                raise ScheduleError("Ungültiger saisonaler Bezugstag")
+            if anchor == "fixed":
+                raw_date = season.get(f"{side}_date")
+                try:
+                    month, day = (int(part) for part in str(raw_date).split("-", 1))
+                    if not 1 <= month <= 12 or not 1 <= day <= 31:
+                        raise ValueError
+                    date(2000, month, day)
+                except (TypeError, ValueError):
+                    raise ScheduleError("Ungültiges festes Saison-Datum")
+            else:
+                try:
+                    offset = int(season.get(f"{side}_offset_days", 0))
+                except (TypeError, ValueError):
+                    raise ScheduleError("Ungültiger saisonaler Tagesversatz")
+                if not -366 <= offset <= 366:
+                    raise ScheduleError("Saisonaler Tagesversatz muss zwischen -366 und 366 liegen")
+        return
     if kind not in ("home", "away", "zone", "state", "vacation", "binary"):
         raise ScheduleError("Unbekannter Bedingungstyp")
     if kind == "vacation":
@@ -613,18 +638,27 @@ async def async_condition_report(hass, node: dict[str, Any] | None, evaluation_a
     return ok, [{"ok": ok, "label": label}]
 
 
-async def async_condition_matches(hass, node: dict[str, Any] | None, evaluation_at: datetime | None = None, calendar_cache: dict[str, list[dict[str, Any]]] | None = None, calendar_range: tuple[datetime, datetime] | None = None) -> tuple[bool, str]:
+async def async_condition_matches(hass, node: dict[str, Any] | None, evaluation_at: datetime | None = None, calendar_cache: dict[str, list[dict[str, Any]]] | None = None, calendar_range: tuple[datetime, datetime] | None = None, season_days: list[dict[str, Any]] | None = None, season_settings: dict[str, Any] | None = None) -> tuple[bool, str]:
     """Evaluate nested conditions, including calendar queries, fail-safe."""
     if not node:
         return True, "Keine Bedingung"
     op = node.get("operator")
     if op in ("and", "or"):
-        results = [await async_condition_matches(hass, child, evaluation_at, calendar_cache, calendar_range) for child in node.get("children", [])]
+        results = [await async_condition_matches(hass, child, evaluation_at, calendar_cache, calendar_range, season_days, season_settings) for child in node.get("children", [])]
         if not results:
             return False, "Leere Bedingungsgruppe"
         ok = all(result[0] for result in results) if op == "and" else any(result[0] for result in results)
         failed = [result[1] for result in results if not result[0]]
         return ok, ("Alle UND-Bedingungen erfüllt" if op == "and" else "Mindestens eine ODER-Bedingung erfüllt") if ok else "; ".join(failed)[:300]
+
+    if node.get("type") == "season":
+        from homeassistant.util import dt as dt_util
+
+        target = dt_util.as_local(evaluation_at) if evaluation_at is not None else dt_util.now()
+        matched = season_matches(node.get("season"), target.date(), season_days, season_settings)
+        if node.get("invert", False):
+            matched = not matched
+        return matched, "Saisonaler Zeitraum erfüllt" if matched else "Außerhalb des saisonalen Zeitraums"
 
     if node.get("type") == "calendar":
         from homeassistant.util import dt as dt_util
