@@ -129,8 +129,15 @@ def _trigger_value(state: Any, attribute: str | None = None) -> str | None:
     attributes = getattr(state, "attributes", {})
     if attribute not in attributes:
         return None
+    value = attributes[attribute]
+    if isinstance(value, str):
+        return value
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
     import json
-    return json.dumps(attributes[attribute], sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
 def matches_state_trigger(config: dict[str, Any], old_state: Any, new_state: Any) -> bool:
