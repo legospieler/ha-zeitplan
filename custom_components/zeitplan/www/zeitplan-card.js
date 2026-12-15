@@ -2008,7 +2008,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     setSeasonDate('start',seasonConfig.start_date,1,1);setSeasonDate('end',seasonConfig.end_date,12,31);
     dialog.querySelector('#event-season-start-offset').value=seasonConfig.start_offset_days??0;
     dialog.querySelector('#event-season-end-offset').value=seasonConfig.end_offset_days??0;
-    dialog.querySelector('#event-season-invert').checked=!!seasonConfig.invert;
+    dialog.querySelector('#event-season-invert').checked=!!existingSeason?.invert||!!seasonConfig.invert;
     const updateEventSeason=()=>{
       const enabled=eventSeasonEnabled.checked;eventSeasonFields.hidden=!enabled;
       for(const side of ['start','end']){
