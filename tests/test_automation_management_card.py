@@ -83,9 +83,10 @@ class AutomationManagementCardTests(unittest.TestCase):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
+        rendered_dialog = editor.split("dialog.innerHTML=", 1)[1]
         self.assertLess(
-            editor.index("id=\"targets\""),
-            editor.index("id=\"event-conditions\""),
+            rendered_dialog.index('id="targets"'),
+            rendered_dialog.index("conditionEditorHtml"),
         )
 
     def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
