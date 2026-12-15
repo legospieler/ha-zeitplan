@@ -1846,7 +1846,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
       const declaredOptions=[attrs.options,attrs.state_options,attrs.states].find(options=>Array.isArray(options)&&options.length>0);
-      if(declaredOptions)return [...new Set(declaredOptions.filter(value=>value!==null&&value!==undefined).map(value=>String(value)))];
+      if(declaredOptions)return [...new Set(declaredOptions.filter(value=>value!==null&&value!==undefined&&String(value).trim()!=='').map(value=>String(value)))];
       const choices={light:['on','off'],switch:['on','off'],input_boolean:['on','off'],fan:['on','off'],automation:['on','off'],script:['on','off'],humidifier:['on','off'],siren:['on','off'],water_heater:['on','off'],media_player:['playing','paused','idle','off','on','buffering'],cover:['open','closed','opening','closing'],lock:['locked','unlocked','locking','unlocking','jammed'],person:['home','not_home'],device_tracker:['home','not_home'],vacuum:['cleaning','docked','idle','paused','returning','error'],binary_sensor:['on','off']};
       if(domain==='climate')return [...new Set(['off',...(attrs.hvac_modes||[])])];
       if(['input_select','select'].includes(domain)&&Array.isArray(attrs.options))return attrs.options;
@@ -1876,7 +1876,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const numeric=rawCurrent!==null&&rawCurrent!==undefined&&Number.isFinite(currentNumber)&&!['unknown','unavailable'].includes(String(rawCurrent));
       const min=attribute==='brightness'?0:(attribute==='percentage'?0:Number(attribute?attrs[attribute+'_min']:attrs.min));
       const max=attribute==='brightness'?255:(attribute==='percentage'?100:Number(attribute?attrs[attribute+'_max']:attrs.max));
-      const hasBounds=numeric&&Number.isFinite(min)&&Number.isFinite(max)&&max>min;
+      const hasBounds=numeric&&(attribute?Number.isFinite(min)&&Number.isFinite(max):attrs.min!==undefined&&attrs.min!==null&&attrs.max!==undefined&&attrs.max!==null)&&Number.isFinite(min)&&Number.isFinite(max)&&max>min;
       const declaredStep=Number(attribute?attrs[attribute+'_step']:attrs.step);
       const decimals=value=>{const fraction=String(value??'').toLowerCase().split('e')[0].split('.')[1]||'';return fraction.length;};
       const step=Number.isFinite(declaredStep)&&declaredStep>0?declaredStep:Math.pow(10,-Math.min(6,Math.max(decimals(rawCurrent),decimals(attrs.min),decimals(attrs.max))));
