@@ -79,6 +79,30 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await this.refreshAll()", self.source)
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
+    def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        for token in (
+            "event-presence-enabled",
+            "event-presence-mode",
+            "event-presence-condition-fields",
+            "event-presence-rows",
+            "event-vacation",
+            "event-binary-enabled",
+            "event-calendar-enabled",
+            "event-season-enabled",
+            "existingSeason?.invert",
+            "buildEventConditions",
+            "type:'vacation'",
+            "type:'binary'",
+            "type:'calendar'",
+            "type:'season'",
+            "zone_entity_ids:zoneIds",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, editor)
+
     def test_event_actions_reuse_schedule_target_editor_and_all_picker_filters(self):
         section = self.source.split("class ZeitPlanAutomationsCard", 1)[1] if "class ZeitPlanAutomationsCard" in self.source else self.source.split("class ZeitplanAutomationsCard", 1)[1]
         for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):

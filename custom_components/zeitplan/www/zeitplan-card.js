@@ -1834,8 +1834,22 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       return {id,name:state?.attributes?.friendly_name||id,domain,status,area:this.data?.entity_areas?.[id]||'',floor:this.data?.entity_floors?.[id]||'',groups,labels};
     });
     const eventOptions=[['arrival','automation.arrival'],['departure','automation.departure'],['enter_zone','automation.enter_zone'],['leave_zone','automation.leave_zone']].map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
+    const existingConditions=current?.conditions||null;
+    const existingPresence=this.presenceConditionInfo(existingConditions);
+    const existingAdvancedPresence=this.presenceAdvancedInfo(existingConditions);
+    const existingVacation=this.findConditionType(existingConditions,'vacation');
+    const existingBinary=this.findConditionType(existingConditions,'binary');
+    const existingCalendar=this.findCalendarCondition(existingConditions);
+    const existingSeason=this.findConditionType(existingConditions,'season');
+    const baseConditions=this.removeConditionTypes(existingConditions,['home','away','zone','vacation','binary','calendar','season']);
+    const conditionEditorHtml='<details class="advanced-conditions" id="event-conditions" '+(existingConditions?'open':'')+'><summary><h4>'+esc(this.t('editor.advanced_conditions'))+'</h4></summary>'+
+      '<section class="editor-section"><h4>'+esc(this.t('editor.step_presence'))+'</h4><label class="advanced-check"><input id="event-presence-enabled" type="checkbox" '+(existingPresence||existingAdvancedPresence?'checked':'')+'> '+esc(this.t('editor.consider_presence'))+'</label><div id="event-presence-condition-fields"><label>'+esc(this.t('editor.execute_when'))+'</label><select id="event-presence-mode"><option value="none">'+esc(this.t('editor.presence_any'))+'</option><option value="any_home">'+esc(this.t('editor.presence_any_home'))+'</option><option value="all_home">'+esc(this.t('editor.presence_all_home'))+'</option><option value="none_home">'+esc(this.t('editor.presence_none_home'))+'</option><option value="advanced">'+esc(this.t('editor.presence_advanced'))+'</option></select><div id="event-presence-people"><label>'+esc(this.t('editor.which_people'))+'</label><input id="event-presence-search" type="search" placeholder="'+esc(this.t('editor.search_person'))+'"><div id="event-presence-list"></div><p class="muted-note">'+esc(this.t('editor.ha_people_only'))+'</p></div><div id="event-presence-advanced" hidden><div id="event-presence-rows"></div><button id="event-add-presence-row" type="button" class="secondary-action">＋ '+esc(this.t('editor.add_condition'))+'</button><p class="muted-note">'+esc(this.t('editor.presence_advanced_help'))+'</p></div></div></section>'+
+      '<section class="editor-section"><h4>'+esc(this.t('editor.step_vacation'))+'</h4><label>'+esc(this.t('editor.vacation_condition'))+'</label><select id="event-vacation"><option value="none">'+esc(this.t('editor.no_vacation_condition'))+'</option><option value="during">'+esc(this.t('editor.only_during_vacation'))+'</option><option value="outside">'+esc(this.t('editor.only_outside_vacation'))+'</option></select><p class="muted-note">'+esc(this.t('editor.vacation_help'))+'</p></section>'+
+      '<section class="editor-section"><h4>'+esc(this.t('editor.step_binary'))+'</h4><label class="advanced-check"><input id="event-binary-enabled" type="checkbox" '+(existingBinary?'checked':'')+'> '+esc(this.t('editor.consider_binary'))+'</label><div id="event-binary-fields"><select id="event-binary-entity"><option value="">'+esc(this.t('editor.select_condition_entity'))+'</option>'+this.binaryConditionEntities().map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name)+' · '+esc(item.entity_id)+'</option>').join('')+'</select><label>'+esc(this.t('editor.execute_when'))+'</label><select id="event-binary-when"><option value="on">'+esc(this.t('editor.entity_is_on'))+'</option><option value="off">'+esc(this.t('editor.entity_is_not_on'))+'</option></select><p class="muted-note">'+esc(this.t('editor.binary_help'))+'</p></div></section>'+
+      '<section class="editor-section"><h4>'+esc(this.t('editor.step_calendar'))+'</h4><label class="advanced-check"><input id="event-calendar-enabled" type="checkbox" '+(existingCalendar?'checked':'')+'> '+esc(this.t('editor.consider_calendar'))+'</label><div id="event-calendar-fields"><select id="event-calendar-entity"><option value="">'+esc(this.t('editor.select_calendar'))+'</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name)+' · '+esc(item.entity_id)+'</option>').join(''))+'</select><label>'+esc(this.t('editor.event_check'))+'</label><select id="event-calendar-match"><option value="any">'+esc(this.t('editor.any_event'))+'</option><option value="title">'+esc(this.t('editor.event_title_contains'))+'</option></select><input id="event-calendar-title" type="text" placeholder="'+esc(this.t('editor.search_event_title'))+'"><label class="advanced-check"><input id="event-calendar-invert" type="checkbox"> '+esc(this.t('editor.invert_event'))+'</label><p class="muted-note">'+esc(this.t('editor.calendar_help'))+'</p></div></section>'+
+      '<section class="editor-section"><h4>'+esc(this.t('editor.step_season'))+'</h4><label class="advanced-check"><input id="event-season-enabled" type="checkbox" '+(existingSeason?'checked':'')+'> '+esc(this.t('editor.consider_season'))+'</label><div id="event-season-fields"><label>'+esc(this.t('editor.start'))+'</label><select id="event-season-start">'+this.seasonAnchorOptions(existingSeason?.season?.start_anchor||'fixed')+'</select><div class="season-date-fields" id="event-season-start-date"><div><label>'+esc(this.t('editor.day'))+'</label><input id="event-season-start-day" type="number" min="1" max="31"></div><div><label>'+esc(this.t('editor.month'))+'</label><select id="event-season-start-month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="event-season-start-offset-label">'+esc(this.t('editor.offset_start'))+'</label><input id="event-season-start-offset" type="number" min="-366" max="366" value="0"><label>'+esc(this.t('editor.end'))+'</label><select id="event-season-end">'+this.seasonAnchorOptions(existingSeason?.season?.end_anchor||'fixed')+'</select><div class="season-date-fields" id="event-season-end-date"><div><label>'+esc(this.t('editor.day'))+'</label><input id="event-season-end-day" type="number" min="1" max="31"></div><div><label>'+esc(this.t('editor.month'))+'</label><select id="event-season-end-month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="event-season-end-offset-label">'+esc(this.t('editor.offset_end'))+'</label><input id="event-season-end-offset" type="number" min="-366" max="366" value="0"><label class="advanced-check"><input id="event-season-invert" type="checkbox"> '+esc(this.t('editor.invert_season'))+'</label><p class="muted-note">'+esc(this.t('editor.season_help'))+'</p></div></section></details>';
     const actionRows=rawActions.map(action=>this.targetEditor(actionTarget(action)).replace('class="target-edit"','class="target-edit" data-action-id="'+esc(action.id||uid())+'" data-continue-on-error="'+(action.config?.continue_on_error?'true':'false')+'"')).join('');
-    dialog.innerHTML='<div class="editor-title"><div><h3>'+esc(current?this.t('automation.edit_title'):this.t('automation.new_title'))+'</h3><p class="muted-note">'+esc(this.t('automation.event_help'))+'</p></div><button id="event-close">✕</button></div><label>'+esc(this.t('automation.name'))+'</label><input id="event-name" maxlength="100" value="'+esc(current?.name||'')+'"><label>'+esc(this.t('automation.trigger_type'))+'</label><select id="event-trigger-type"><option value="state">'+esc(this.t('automation.trigger_state'))+'</option><option value="presence">'+esc(this.t('automation.trigger_presence'))+'</option></select><label>'+esc(this.t('automation.trigger_entities'))+'</label><button type="button" id="event-pick-entities" class="entity-pick">'+esc(this.t('editor.select_entity'))+'</button><div id="event-selected-entities" class="muted-note"></div><details class="advanced-conditions" id="event-advanced-selection" hidden><select id="event-selection-mode" hidden><option value="simple">'+esc(this.t('automation.selection_simple'))+'</option><option value="advanced">'+esc(this.t('automation.selection_advanced'))+'</option></select></details><div id="event-state-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.attribute'))+'</label><select id="event-attribute"><option value="">'+esc(this.t('automation.entity_state'))+'</option></select></div></div><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input id="event-from" value="'+esc(c.from||'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input id="event-to" value="'+esc(c.to||'')+'"></div></div></div><div id="event-numeric-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select id="event-direction"><option value="above">'+esc(this.t('automation.above'))+'</option><option value="below">'+esc(this.t('automation.below'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input id="event-threshold" type="number" step="any" value="'+esc(c.above??c.below??'')+'"></div></div><label>'+esc(this.t('automation.hysteresis'))+'</label><input id="event-hysteresis" type="number" min="0" step="any" value="'+esc(c.hysteresis??0)+'"></div><div id="event-presence-fields"><label>'+esc(this.t('automation.presence_event'))+'</label><select id="event-presence">'+eventOptions+'</select><label>'+esc(this.t('automation.zone_entity'))+'</label><select id="event-zone" multiple size="4">'+(this.data?.zones||[]).map(zone=>'<option value="'+esc(zone.entity_id)+'">'+esc(zone.name)+' ('+esc(zone.entity_id)+')</option>').join('')+'</select></div><section class="editor-section"><h4>'+esc(this.t('editor.step_actions'))+'</h4><div id="targets">'+actionRows+'</div><button id="event-add-action" type="button" class="primary">＋ '+esc(this.t('editor.add_action'))+'</button><label><input id="event-enabled" type="checkbox" '+(current?.enabled!==false?'checked':'')+'> '+esc(this.t('automation.enabled'))+'</label></section><div class="zp-event-footer"><button id="event-cancel">'+esc(this.t('common.cancel'))+'</button><button class="primary" id="event-save">'+esc(this.t('automation.save'))+'</button></div>';
+    dialog.innerHTML='<div class="editor-title"><div><h3>'+esc(current?this.t('automation.edit_title'):this.t('automation.new_title'))+'</h3><p class="muted-note">'+esc(this.t('automation.event_help'))+'</p></div><button id="event-close">✕</button></div><label>'+esc(this.t('automation.name'))+'</label><input id="event-name" maxlength="100" value="'+esc(current?.name||'')+'"><label>'+esc(this.t('automation.trigger_type'))+'</label><select id="event-trigger-type"><option value="state">'+esc(this.t('automation.trigger_state'))+'</option><option value="presence">'+esc(this.t('automation.trigger_presence'))+'</option></select><label>'+esc(this.t('automation.trigger_entities'))+'</label><button type="button" id="event-pick-entities" class="entity-pick">'+esc(this.t('editor.select_entity'))+'</button><div id="event-selected-entities" class="muted-note"></div><details class="advanced-conditions" id="event-advanced-selection" hidden><select id="event-selection-mode" hidden><option value="simple">'+esc(this.t('automation.selection_simple'))+'</option><option value="advanced">'+esc(this.t('automation.selection_advanced'))+'</option></select></details><div id="event-state-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.attribute'))+'</label><select id="event-attribute"><option value="">'+esc(this.t('automation.entity_state'))+'</option></select></div></div><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input id="event-from" value="'+esc(c.from||'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input id="event-to" value="'+esc(c.to||'')+'"></div></div></div><div id="event-numeric-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select id="event-direction"><option value="above">'+esc(this.t('automation.above'))+'</option><option value="below">'+esc(this.t('automation.below'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input id="event-threshold" type="number" step="any" value="'+esc(c.above??c.below??'')+'"></div></div><label>'+esc(this.t('automation.hysteresis'))+'</label><input id="event-hysteresis" type="number" min="0" step="any" value="'+esc(c.hysteresis??0)+'"></div><div id="event-presence-fields"><label>'+esc(this.t('automation.presence_event'))+'</label><select id="event-presence">'+eventOptions+'</select><label>'+esc(this.t('automation.zone_entity'))+'</label><select id="event-zone" multiple size="4">'+(this.data?.zones||[]).map(zone=>'<option value="'+esc(zone.entity_id)+'">'+esc(zone.name)+' ('+esc(zone.entity_id)+')</option>').join('')+'</select></div>'+conditionEditorHtml+'<section class="editor-section"><h4>'+esc(this.t('editor.step_actions'))+'</h4><div id="targets">'+actionRows+'</div><button id="event-add-action" type="button" class="primary">＋ '+esc(this.t('editor.add_action'))+'</button><label><input id="event-enabled" type="checkbox" '+(current?.enabled!==false?'checked':'')+'> '+esc(this.t('automation.enabled'))+'</label></section><div class="zp-event-footer"><button id="event-cancel">'+esc(this.t('common.cancel'))+'</button><button class="primary" id="event-save">'+esc(this.t('automation.save'))+'</button></div>';
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
@@ -1929,6 +1943,128 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker(dialog,entityOptions,selectedEntityValues,type.value,modeSelect.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values));
     show();
     [...dialog.querySelector('#event-zone').options].forEach(option=>option.selected=selectedZoneIds.includes(option.value));
+    const eventPresenceEnabled=dialog.querySelector('#event-presence-enabled');
+    const eventPresenceMode=dialog.querySelector('#event-presence-mode');
+    const eventPresencePeople=dialog.querySelector('#event-presence-people');
+    const eventPresenceAdvanced=dialog.querySelector('#event-presence-advanced');
+    const eventPresenceSearch=dialog.querySelector('#event-presence-search');
+    const eventPresenceList=dialog.querySelector('#event-presence-list');
+    const selectedEventPeople=new Set(existingPresence?.entityIds||[]);
+    const eventAdvancedRows=(existingAdvancedPresence||[{entity_id:'',zone_entity_ids:(this.data?.zones||[]).filter(z=>z.entity_id==='zone.home').map(z=>z.entity_id),invert:false}]).map(item=>({...item}));
+    eventPresenceMode.value=existingPresence?.mode||(existingAdvancedPresence?'advanced':'none');
+    const renderEventPeople=()=>{
+      const term=(eventPresenceSearch.value||'').trim().toLocaleLowerCase(this.getLocale());
+      const people=this.presenceEntities().filter(item=>(item.name+' '+item.entity_id).toLocaleLowerCase(this.getLocale()).includes(term));
+      eventPresenceList.innerHTML=people.length?people.map(item=>'<label class="presence-person"><input type="checkbox" class="event-presence-person" value="'+esc(item.entity_id)+'" '+(selectedEventPeople.has(item.entity_id)?'checked':'')+'><span>'+esc(item.name||item.entity_id)+'</span><small>'+esc(item.entity_id)+'</small></label>').join(''):'<p class="muted-note">'+esc(this.t('editor.ha_people_only'))+'</p>';
+      eventPresenceList.querySelectorAll('.event-presence-person').forEach(input=>input.onchange=()=>{if(input.checked)selectedEventPeople.add(input.value);else selectedEventPeople.delete(input.value);});
+    };
+    eventPresenceSearch.oninput=renderEventPeople;renderEventPeople();
+    const renderEventAdvancedRows=()=>{
+      const entities=this.presenceAdvancedEntities(),zones=this.data?.zones||[];
+      const entityOptions='<option value="">'+esc(this.t('editor.select_entity'))+'</option>'+entities.map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name||item.entity_id)+' ('+esc(item.entity_id)+')</option>').join('');
+      const zoneOptions=zones.map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name||item.entity_id)+'</option>').join('');
+      dialog.querySelector('#event-presence-rows').innerHTML=eventAdvancedRows.map((item,index)=>'<div class="target-edit event-presence-row" data-index="'+index+'"><label>'+esc(this.t('editor.person_or_device'))+'</label><select class="event-presence-entity">'+entityOptions+'</select><label>'+esc(this.t('editor.zones_multi_select'))+'</label><select class="event-presence-zone" multiple size="'+Math.min(5,Math.max(3,zones.length))+'">'+zoneOptions+'</select><small class="muted-note">'+esc(this.t('editor.zone_multi_select_help'))+'</small><label>'+esc(this.t('editor.location_condition'))+'</label><select class="event-presence-match"><option value="inside">'+esc(this.t('editor.must_be_in_zone'))+'</option><option value="outside">'+esc(this.t('editor.must_be_outside_zones'))+'</option></select><button type="button" class="remove danger">'+esc(this.t('common.remove'))+'</button></div>').join('');
+      dialog.querySelectorAll('.event-presence-row').forEach(row=>{
+        const item=eventAdvancedRows[Number(row.dataset.index)],entity=row.querySelector('.event-presence-entity'),zone=row.querySelector('.event-presence-zone'),match=row.querySelector('.event-presence-match');
+        entity.value=item.entity_id||'';const selectedZones=item.zone_entity_ids||[];
+        [...zone.options].forEach(option=>option.selected=selectedZones.includes(option.value));
+        match.value=item.invert?'outside':'inside';
+        entity.onchange=()=>item.entity_id=entity.value;
+        zone.onchange=()=>item.zone_entity_ids=[...zone.selectedOptions].map(option=>option.value);
+        match.onchange=()=>item.invert=match.value==='outside';
+        row.querySelector('.remove').onclick=()=>{eventAdvancedRows.splice(Number(row.dataset.index),1);renderEventAdvancedRows();};
+      });
+    };
+    renderEventAdvancedRows();
+    dialog.querySelector('#event-add-presence-row').onclick=()=>{eventAdvancedRows.push({entity_id:'',zone_entity_ids:[],invert:false});renderEventAdvancedRows();};
+    const updateEventPresence=()=>{
+      const enabled=eventPresenceEnabled.checked,mode=eventPresenceMode.value;
+      dialog.querySelector('#event-presence-condition-fields').hidden=!enabled;
+      eventPresencePeople.hidden=!enabled||!['any_home','all_home','none_home'].includes(mode);
+      eventPresenceAdvanced.hidden=!enabled||mode!=='advanced';
+    };
+    eventPresenceEnabled.onchange=updateEventPresence;eventPresenceMode.onchange=updateEventPresence;updateEventPresence();
+    dialog.querySelector('#event-vacation').value=existingVacation?.vacation_mode||'none';
+    const eventBinaryEnabled=dialog.querySelector('#event-binary-enabled'),eventBinaryFields=dialog.querySelector('#event-binary-fields');
+    dialog.querySelector('#event-binary-entity').value=existingBinary?.entity_id||'';
+    dialog.querySelector('#event-binary-when').value=(existingBinary?.state==='off'||existingBinary?.invert)?'off':'on';
+    const updateEventBinary=()=>eventBinaryFields.hidden=!eventBinaryEnabled.checked;
+    eventBinaryEnabled.onchange=updateEventBinary;updateEventBinary();
+    const eventCalendarEnabled=dialog.querySelector('#event-calendar-enabled'),eventCalendarFields=dialog.querySelector('#event-calendar-fields');
+    dialog.querySelector('#event-calendar-entity').value=existingCalendar?.calendar_entity_id||'';
+    dialog.querySelector('#event-calendar-match').value=existingCalendar?.calendar_match||'any';
+    dialog.querySelector('#event-calendar-title').value=existingCalendar?.calendar_title||'';
+    dialog.querySelector('#event-calendar-invert').checked=!!existingCalendar?.invert;
+    const updateEventCalendar=()=>{eventCalendarFields.hidden=!eventCalendarEnabled.checked;dialog.querySelector('#event-calendar-title').hidden=dialog.querySelector('#event-calendar-match').value!=='title';};
+    eventCalendarEnabled.onchange=updateEventCalendar;dialog.querySelector('#event-calendar-match').onchange=updateEventCalendar;updateEventCalendar();
+    const eventSeasonEnabled=dialog.querySelector('#event-season-enabled'),eventSeasonFields=dialog.querySelector('#event-season-fields'),seasonConfig=existingSeason?.season||{};
+    dialog.querySelector('#event-season-start').value=seasonConfig.start_anchor||'fixed';
+    dialog.querySelector('#event-season-end').value=seasonConfig.end_anchor||'fixed';
+    const setSeasonDate=(side,value,defaultMonth,defaultDay)=>{
+      const [month,day]=(value||String(defaultMonth).padStart(2,'0')+'-'+String(defaultDay).padStart(2,'0')).split('-');
+      dialog.querySelector('#event-season-'+side+'-month').value=String(Number(month)||defaultMonth);
+      dialog.querySelector('#event-season-'+side+'-day').value=String(Number(day)||defaultDay);
+    };
+    setSeasonDate('start',seasonConfig.start_date,1,1);setSeasonDate('end',seasonConfig.end_date,12,31);
+    dialog.querySelector('#event-season-start-offset').value=seasonConfig.start_offset_days??0;
+    dialog.querySelector('#event-season-end-offset').value=seasonConfig.end_offset_days??0;
+    dialog.querySelector('#event-season-invert').checked=!!existingSeason?.invert||!!seasonConfig.invert;
+    const updateEventSeason=()=>{
+      const enabled=eventSeasonEnabled.checked;eventSeasonFields.hidden=!enabled;
+      for(const side of ['start','end']){
+        const fixed=dialog.querySelector('#event-season-'+side).value==='fixed';
+        dialog.querySelector('#event-season-'+side+'-date').hidden=!fixed;
+        dialog.querySelector('#event-season-'+side+'-offset-label').hidden=fixed;
+        dialog.querySelector('#event-season-'+side+'-offset').hidden=fixed;
+      }
+    };
+    eventSeasonEnabled.onchange=updateEventSeason;dialog.querySelector('#event-season-start').onchange=updateEventSeason;dialog.querySelector('#event-season-end').onchange=updateEventSeason;updateEventSeason();
+    const buildEventConditions=()=>{
+      const nodes=[];
+      if(baseConditions)nodes.push(baseConditions);
+      if(eventPresenceEnabled.checked){
+        const mode=eventPresenceMode.value;
+        if(['any_home','all_home','none_home'].includes(mode)){
+          const ids=[...selectedEventPeople];if(!ids.length)throw new Error(this.t('validation.person_required'));
+          const kind=mode==='none_home'?'away':'home',leaves=ids.map(entity_id=>({type:kind,entity_id}));
+          nodes.push(leaves.length===1?leaves[0]:{operator:mode==='any_home'?'or':'and',children:leaves});
+        }else if(mode==='advanced'){
+          if(!eventAdvancedRows.length)throw new Error(this.t('validation.advanced_presence_required'));
+          const seenInside=new Set(),leaves=eventAdvancedRows.map(item=>{
+            if(!item.entity_id)throw new Error(this.t('validation.person_device_required'));
+            const zoneIds=item.zone_entity_ids||[];if(!zoneIds.length)throw new Error(this.t('validation.zone_required'));
+            if(!item.invert&&seenInside.has(item.entity_id))throw new Error(this.t('validation.duplicate_inside_zone'));
+            if(!item.invert)seenInside.add(item.entity_id);
+            return {type:'zone',entity_id:item.entity_id,zone_entity_ids:zoneIds,invert:!!item.invert};
+          });
+          nodes.push(leaves.length===1?leaves[0]:{operator:'and',children:leaves});
+        }
+      }
+      const vacation=dialog.querySelector('#event-vacation').value;
+      if(vacation!=='none')nodes.push({type:'vacation',vacation_mode:vacation});
+      if(eventBinaryEnabled.checked){
+        const entity_id=dialog.querySelector('#event-binary-entity').value;if(!entity_id)throw new Error(this.t('validation.binary_entity_required'));
+        nodes.push({type:'binary',entity_id,state:'on',invert:dialog.querySelector('#event-binary-when').value==='off'});
+      }
+      if(eventCalendarEnabled.checked){
+        const calendar_entity_id=dialog.querySelector('#event-calendar-entity').value;if(!calendar_entity_id)throw new Error(this.t('validation.calendar_required'));
+        const calendar_match=dialog.querySelector('#event-calendar-match').value,calendar_title=dialog.querySelector('#event-calendar-title').value.trim();
+        if(calendar_match==='title'&&!calendar_title)throw new Error(this.t('validation.calendar_search_required'));
+        nodes.push({type:'calendar',calendar_entity_id,calendar_match,calendar_title,invert:dialog.querySelector('#event-calendar-invert').checked});
+      }
+      if(eventSeasonEnabled.checked){
+        const readDate=side=>{
+          const month=Number(dialog.querySelector('#event-season-'+side+'-month').value),day=Number(dialog.querySelector('#event-season-'+side+'-day').value);
+          const maxDay=new Date(Date.UTC(2000,month,0)).getUTCDate();
+          if(!Number.isInteger(month)||!Number.isInteger(day)||month<1||month>12||day<1||day>maxDay)throw new Error(this.t('validation.season_date_invalid',{label:side}));
+          return String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+        };
+        const start_anchor=dialog.querySelector('#event-season-start').value,end_anchor=dialog.querySelector('#event-season-end').value;
+        const season={enabled:true,start_anchor,start_date:start_anchor==='fixed'?readDate('start'):null,start_offset_days:start_anchor==='fixed'?0:Number(dialog.querySelector('#event-season-start-offset').value||0),end_anchor,end_date:end_anchor==='fixed'?readDate('end'):null,end_offset_days:end_anchor==='fixed'?0:Number(dialog.querySelector('#event-season-end-offset').value||0),invert:false};
+        nodes.push({type:'season',season,invert:dialog.querySelector('#event-season-invert').checked});
+      }
+      return nodes.length===0?null:nodes.length===1?nodes[0]:{operator:'and',children:nodes};
+    };
     const bindActionOrder=()=>dialog.querySelectorAll('#targets > .target-edit').forEach((row,index)=>{
       row.querySelector('.target-number').textContent=this.t('editor.action_number',{number:index+1});
       row.querySelector('[data-action-up]').disabled=index===0;
@@ -1985,7 +2121,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           return {id:row.dataset.actionId||uid(),type:'service',config:{target:{entity_id,service,service_data,value_label},continue_on_error:row.dataset.continueOnError==='true'}};
         });
         if(!actions.length)throw new Error(this.t('validation.target_required'));
-        const payload={schema_version:1,id:current?.id||uid(),name,type:'event',enabled:dialog.querySelector('#event-enabled').checked,triggers:[{id:trigger.id||uid(),type:kind,config:cfg}],conditions:current?.conditions??null,actions,source:current?.source||{}};
+        const conditions=buildEventConditions();
+        const payload={schema_version:1,id:current?.id||uid(),name,type:'event',enabled:dialog.querySelector('#event-enabled').checked,triggers:[{id:trigger.id||uid(),type:kind,config:cfg}],conditions,actions,source:current?.source||{}};
         await this.ws({type:'zeitplan/automation/save',automation:payload});dialog.close();await this.refreshAll();
       }catch(error){alert(this.t('automation.save_error',{error:error.message}));}
     };

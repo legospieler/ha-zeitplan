@@ -22,7 +22,7 @@ from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .history import normalize_history_retention_days, prune_history_entries
 from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin)
 from .security import async_execute_as_creator, get_authorized_upcoming_events
-from .model import ScheduleError, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
+from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
@@ -379,6 +379,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except (ScheduleError, ValueError, TypeError, KeyError):
             _LOGGER.exception("Invalid stored schedule ignored: %s", raw.get("id", "?"))
 
+    season_days = normalize_season_days(saved.get("season_days"))
+    catalogue_version = int(saved.get("season_catalogue_version", 0) or 0)
+    if catalogue_version < 2:
+        existing_ids = {item["id"] for item in season_days}
+        season_days.extend(dict(item) for item in DEFAULT_ISLAMIC_SEASON_DAYS if item["id"] not in existing_ids)
+    if catalogue_version < 3:
+        existing_ids = {item["id"] for item in season_days}
+        season_days.extend(dict(item) for item in DEFAULT_GERMAN_SEASON_DAYS if item["id"] not in existing_ids)
+    catalogue_migrated = catalogue_version < 3
+
     automations = []
     used_automation_ids = {item["id"] for item in schedules}
     for raw in saved.get("automations", []):
@@ -393,18 +403,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 raise AutomationError("Stored event automation has invalid creator metadata")
             for trigger in automation.triggers:
                 validate_event_trigger(trigger.type, trigger.config)
+            _validate_condition(automation.conditions, season_day_ids={item["id"] for item in season_days})
             automations.append(automation)
-        except (AutomationError, EventTriggerError, ValueError, TypeError, KeyError):
+        except (AutomationError, EventTriggerError, ScheduleError, ValueError, TypeError, KeyError):
             _LOGGER.exception("Invalid stored event automation ignored: %s", raw.get("id", "?") if isinstance(raw, dict) else "?")
-    season_days = normalize_season_days(saved.get("season_days"))
-    catalogue_version = int(saved.get("season_catalogue_version", 0) or 0)
-    if catalogue_version < 2:
-        existing_ids = {item["id"] for item in season_days}
-        season_days.extend(dict(item) for item in DEFAULT_ISLAMIC_SEASON_DAYS if item["id"] not in existing_ids)
-    if catalogue_version < 3:
-        existing_ids = {item["id"] for item in season_days}
-        season_days.extend(dict(item) for item in DEFAULT_GERMAN_SEASON_DAYS if item["id"] not in existing_ids)
-    catalogue_migrated = catalogue_version < 3
     data: dict[str, Any] = {
         "store": store,
         "schedules": schedules,
@@ -656,7 +658,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return schedule_to_automation(current) if current is not None else None
 
     async def evaluate_automation_conditions(automation, triggered_at):
-        return await async_condition_matches(hass, automation.conditions, triggered_at)
+        return await async_condition_matches(
+            hass,
+            automation.conditions,
+            triggered_at,
+            season_days=data["season_days"],
+            season_settings=data["season_settings"],
+        )
 
     async def execute_automation_actions(automation, trigger_id, triggered_at, payload):
         if automation.source.get("kind") == "native_event":
@@ -1624,6 +1632,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 for zone_entity_id in normalized_trigger.get("zone_entity_ids", []):
                     if hass.states.get(zone_entity_id) is None:
                         raise AutomationError(f"Zone {zone_entity_id} ist nicht vorhanden")
+            _validate_condition(candidate.conditions, season_day_ids={item["id"] for item in data["season_days"]})
             _validate_condition_entities(hass, candidate.conditions)
             normalized_actions = []
             for action in candidate.actions:
@@ -1790,6 +1799,8 @@ def _validate_condition_entities(hass: HomeAssistant, node: dict[str, Any] | Non
     if kind == "vacation":
         if hass.states.get("switch.zeitplan_urlaub") is None:
             raise ScheduleError("Der zentrale Schalter für den Urlaubsmodus switch.zeitplan_urlaub ist nicht verfügbar")
+        return
+    if kind == "season":
         return
     entity_id = node["entity_id"]
     state = hass.states.get(entity_id)
