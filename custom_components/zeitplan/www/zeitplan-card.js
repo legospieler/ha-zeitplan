@@ -1908,18 +1908,20 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           range.addEventListener('input',()=>{control.dataset.selected='true';control.dataset.value=range.value;output.value=range.value;output.textContent=range.value;control.querySelector('[data-clear-state]').setAttribute('aria-pressed','false');});
           control.querySelector('[data-clear-state]').onclick=()=>{control.dataset.selected='false';control.dataset.value='';control.querySelector('[data-clear-state]').setAttribute('aria-pressed','true');};
         }else if(numeric){
-          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><input type="number" step="any" value="'+(selectedValue?esc(value):'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"></div>';
-          const control=wrapper.querySelector('#'+id),input=control.querySelector('input');
-          input.addEventListener('input',()=>{control.dataset.selected=input.value.trim()!==''?'true':'false';control.dataset.value=input.value;});
+          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><input type="number" step="any" value="'+(selectedValue?esc(value):'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"><button type="button" data-clear-state aria-pressed="'+(!selectedValue?'true':'false')+'">'+esc(this.t('automation.no_state_filter'))+'</button></div>';
+          const control=wrapper.querySelector('#'+id),input=control.querySelector('input'),clear=control.querySelector('[data-clear-state]');
+          input.addEventListener('input',()=>{const selected=input.value.trim()!=='';control.dataset.selected=selected?'true':'false';control.dataset.value=input.value;clear.setAttribute('aria-pressed',String(!selected));});
+          clear.onclick=()=>{input.value='';control.dataset.selected='false';control.dataset.value='';clear.setAttribute('aria-pressed','true');};
         }else if(choices.length){
           const buttons=[{value:'',label:this.t('automation.no_state_filter')},...choices.map(option=>({value:String(option),label:stateLabels[option]||option}))];
           wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'">'+buttons.map(option=>'<button type="button" data-state-value="'+esc(option.value)+'" aria-pressed="'+(option.value===''?!selectedValue:(String(option.value)===String(value)&&selectedValue)?'true':'false')+'">'+esc(option.label)+'</button>').join('')+'</div>';
           const control=wrapper.querySelector('#'+id);
           control.querySelectorAll('[data-state-value]').forEach(button=>button.onclick=()=>{control.dataset.value=button.dataset.stateValue;control.dataset.selected=button.dataset.stateValue!==''?'true':'false';control.querySelectorAll('[data-state-value]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));});
         }else{
-          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><input type="text" value="'+(selectedValue?esc(value):'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"></div>';
-          const control=wrapper.querySelector('#'+id),input=control.querySelector('input');
-          input.addEventListener('input',()=>{control.dataset.selected=input.value.trim()!==''?'true':'false';control.dataset.value=input.value;});
+          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><input type="text" value="'+(selectedValue?esc(value):'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"><button type="button" data-clear-state aria-pressed="'+(!selectedValue?'true':'false')+'">'+esc(this.t('automation.no_state_filter'))+'</button></div>';
+          const control=wrapper.querySelector('#'+id),input=control.querySelector('input'),clear=control.querySelector('[data-clear-state]');
+          input.addEventListener('input',()=>{const selected=input.value.trim()!=='';control.dataset.selected=selected?'true':'false';control.dataset.value=input.value;clear.setAttribute('aria-pressed',String(!selected));});
+          clear.onclick=()=>{input.value='';control.dataset.selected='false';control.dataset.value='';clear.setAttribute('aria-pressed','true');};
         }
       };
       renderControl('event-from',previousFrom);renderControl('event-to',previousTo);
