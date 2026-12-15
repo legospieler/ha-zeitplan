@@ -1903,10 +1903,10 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         const selectedValue=value!==''&&value!==null&&value!==undefined,wrapper=dialog.querySelector('#'+id).parentElement;
         if(numeric&&hasBounds){
           const sliderValue=selectedValue?Number(value):Math.min(max,Math.max(min,currentNumber));
-          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><div class="zp-state-range"><input type="range" min="'+esc(min)+'" max="'+esc(max)+'" step="'+esc(step)+'" value="'+esc(sliderValue)+'"><output>'+esc(sliderValue)+'</output></div><button type="button" data-clear-state>'+esc(this.t('automation.no_state_filter'))+'</button></div>';
+          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><div class="zp-state-range"><input type="range" min="'+esc(min)+'" max="'+esc(max)+'" step="'+esc(step)+'" value="'+esc(sliderValue)+'"><output>'+esc(sliderValue)+'</output></div><button type="button" data-clear-state aria-pressed="'+(!selectedValue?'true':'false')+'">'+esc(this.t('automation.no_state_filter'))+'</button></div>';
           const control=wrapper.querySelector('#'+id),range=control.querySelector('input[type=range]'),output=control.querySelector('output');
-          range.addEventListener('input',()=>{control.dataset.selected='true';control.dataset.value=range.value;output.value=range.value;output.textContent=range.value;});
-          control.querySelector('[data-clear-state]').onclick=()=>{control.dataset.selected='false';control.dataset.value='';};
+          range.addEventListener('input',()=>{control.dataset.selected='true';control.dataset.value=range.value;output.value=range.value;output.textContent=range.value;control.querySelector('[data-clear-state]').setAttribute('aria-pressed','false');});
+          control.querySelector('[data-clear-state]').onclick=()=>{control.dataset.selected='false';control.dataset.value='';control.querySelector('[data-clear-state]').setAttribute('aria-pressed','true');};
         }else if(numeric){
           wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'"><input type="number" step="any" value="'+(selectedValue?esc(value):'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"></div>';
           const control=wrapper.querySelector('#'+id),input=control.querySelector('input');
