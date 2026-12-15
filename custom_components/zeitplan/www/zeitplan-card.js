@@ -1913,7 +1913,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           input.addEventListener('input',()=>{control.dataset.selected=input.value.trim()!==''?'true':'false';control.dataset.value=input.value;});
         }else if(choices.length){
           const buttons=[{value:'',label:this.t('automation.no_state_filter')},...choices.map(option=>({value:String(option),label:stateLabels[option]||option}))];
-          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'">'+buttons.map(option=>'<button type="button" data-state-value="'+esc(option.value)+'" aria-pressed="'+(String(option.value)===String(value)&&selectedValue?'true':'false')+'">'+esc(option.label)+'</button>').join('')+'</div>';
+          wrapper.innerHTML='<label>'+esc(label)+'</label><div id="'+id+'" class="zp-state-control" data-selected="'+(selectedValue?'true':'false')+'" data-value="'+(selectedValue?esc(value):'')+'">'+buttons.map(option=>'<button type="button" data-state-value="'+esc(option.value)+'" aria-pressed="'+(option.value===''?!selectedValue:(String(option.value)===String(value)&&selectedValue)?'true':'false')+'">'+esc(option.label)+'</button>').join('')+'</div>';
           const control=wrapper.querySelector('#'+id);
           control.querySelectorAll('[data-state-value]').forEach(button=>button.onclick=()=>{control.dataset.value=button.dataset.stateValue;control.dataset.selected=button.dataset.stateValue!==''?'true':'false';control.querySelectorAll('[data-state-value]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));});
         }else{
