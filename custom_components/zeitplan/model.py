@@ -70,7 +70,7 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
             raise ScheduleError("Bitte einen saisonalen Zeitraum konfigurieren")
         for side in ("start", "end"):
             anchor = season.get(f"{side}_anchor")
-            if anchor not in SEASON_ANCHORS:
+            if not isinstance(anchor, str) or not anchor or len(anchor) > 80 or not all(char.islower() or char.isdigit() or char == "_" for char in anchor):
                 raise ScheduleError("Ungültiger saisonaler Bezugstag")
             if anchor == "fixed":
                 raw_date = season.get(f"{side}_date")
