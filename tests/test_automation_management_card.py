@@ -22,9 +22,10 @@ class AutomationManagementCardTests(unittest.TestCase):
 
     def test_event_editor_exposes_state_sensor_and_presence_triggers(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
-        for trigger_type in ("state", "numeric_state", "presence"):
+        for trigger_type in ("state", "presence"):
             with self.subTest(trigger_type=trigger_type):
                 self.assertIn('value="'+trigger_type+'"', editor)
+        self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
         self.assertIn("cfg.from=from", editor)
         self.assertIn("cfg.to=to", editor)
         self.assertIn("data-state-value", editor)
