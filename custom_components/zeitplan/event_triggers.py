@@ -57,6 +57,9 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
     result["filters"] = dict(filters)
 
     if trigger_type == "state":
+        attribute = result.get("attribute")
+        if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
+            raise EventTriggerError("State trigger attribute must be a non-empty string of at most 128 characters")
         if "from" not in result and "to" not in result:
             raise EventTriggerError("State trigger requires 'from' or 'to'")
         for key in ("from", "to"):
@@ -117,9 +120,23 @@ def _zone_value(zone_entity_id: str, zone_lookup: Callable[[str], Any | None]) -
     return getattr(zone, "attributes", {}).get("friendly_name") or zone_entity_id.split(".", 1)[1]
 
 
+def _trigger_value(state: Any, attribute: str | None = None) -> str | None:
+    """Return a stable comparable representation of a state or entity attribute."""
+    if state is None:
+        return None
+    if attribute is None:
+        return _state_value(state)
+    attributes = getattr(state, "attributes", {})
+    if attribute not in attributes:
+        return None
+    import json
+    return json.dumps(attributes[attribute], sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
 def matches_state_trigger(config: dict[str, Any], old_state: Any, new_state: Any) -> bool:
-    """Match exact state transitions; unknown/unavailable are ordinary state strings."""
-    old_value, new_value = _state_value(old_state), _state_value(new_state)
+    """Match exact state or attribute transitions; supports attribute-only changes."""
+    attribute = config.get("attribute")
+    old_value, new_value = _trigger_value(old_state, attribute), _trigger_value(new_state, attribute)
     if old_value is None or new_value is None or old_value == new_value:
         return False
     if "from" in config and old_value != config["from"]:
@@ -281,6 +298,10 @@ class EventTriggerManager:
                     "from_state": _state_value(old_state),
                     "to_state": _state_value(new_state),
                 }
+                if trigger_type == "state" and config.get("attribute"):
+                    event_payload["attribute"] = config["attribute"]
+                    event_payload["from_attribute"] = _trigger_value(old_state, config["attribute"])
+                    event_payload["to_attribute"] = _trigger_value(new_state, config["attribute"])
                 if trigger_type == "presence" and config.get("event") in {"enter_zone", "leave_zone"}:
                     zone_ids = config.get("zone_entity_ids") or [config.get("zone_entity_id")]
                     relevant_state = _state_value(new_state if config.get("event") == "enter_zone" else old_state)

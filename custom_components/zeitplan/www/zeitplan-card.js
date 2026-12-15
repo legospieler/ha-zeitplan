@@ -1835,7 +1835,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     });
     const eventOptions=[['arrival','automation.arrival'],['departure','automation.departure'],['enter_zone','automation.enter_zone'],['leave_zone','automation.leave_zone']].map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
     const actionRows=rawActions.map(action=>this.targetEditor(actionTarget(action)).replace('class="target-edit"','class="target-edit" data-action-id="'+esc(action.id||uid())+'" data-continue-on-error="'+(action.config?.continue_on_error?'true':'false')+'"')).join('');
-    dialog.innerHTML='<div class="editor-title"><div><h3>'+esc(current?this.t('automation.edit_title'):this.t('automation.new_title'))+'</h3><p class="muted-note">'+esc(this.t('automation.event_help'))+'</p></div><button id="event-close">✕</button></div><label>'+esc(this.t('automation.name'))+'</label><input id="event-name" maxlength="100" value="'+esc(current?.name||'')+'"><label>'+esc(this.t('automation.trigger_type'))+'</label><select id="event-trigger-type"><option value="state">'+esc(this.t('automation.trigger_state'))+'</option><option value="presence">'+esc(this.t('automation.trigger_presence'))+'</option></select><label>'+esc(this.t('automation.trigger_entities'))+'</label><button type="button" id="event-pick-entities" class="entity-pick">'+esc(this.t('editor.select_entity'))+'</button><div id="event-selected-entities" class="muted-note"></div><details class="advanced-conditions" id="event-advanced-selection" hidden><select id="event-selection-mode" hidden><option value="simple">'+esc(this.t('automation.selection_simple'))+'</option><option value="advanced">'+esc(this.t('automation.selection_advanced'))+'</option></select></details><div id="event-state-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input id="event-from" value="'+esc(c.from||'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input id="event-to" value="'+esc(c.to||'')+'"></div></div></div><div id="event-numeric-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select id="event-direction"><option value="above">'+esc(this.t('automation.above'))+'</option><option value="below">'+esc(this.t('automation.below'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input id="event-threshold" type="number" step="any" value="'+esc(c.above??c.below??'')+'"></div></div><label>'+esc(this.t('automation.hysteresis'))+'</label><input id="event-hysteresis" type="number" min="0" step="any" value="'+esc(c.hysteresis??0)+'"></div><div id="event-presence-fields"><label>'+esc(this.t('automation.presence_event'))+'</label><select id="event-presence">'+eventOptions+'</select><label>'+esc(this.t('automation.zone_entity'))+'</label><select id="event-zone" multiple size="4">'+(this.data?.zones||[]).map(zone=>'<option value="'+esc(zone.entity_id)+'">'+esc(zone.name)+' ('+esc(zone.entity_id)+')</option>').join('')+'</select></div><section class="editor-section"><h4>'+esc(this.t('editor.step_actions'))+'</h4><div id="targets">'+actionRows+'</div><button id="event-add-action" type="button" class="primary">＋ '+esc(this.t('editor.add_action'))+'</button><label><input id="event-enabled" type="checkbox" '+(current?.enabled!==false?'checked':'')+'> '+esc(this.t('automation.enabled'))+'</label></section><div class="zp-event-footer"><button id="event-cancel">'+esc(this.t('common.cancel'))+'</button><button class="primary" id="event-save">'+esc(this.t('automation.save'))+'</button></div>';
+    dialog.innerHTML='<div class="editor-title"><div><h3>'+esc(current?this.t('automation.edit_title'):this.t('automation.new_title'))+'</h3><p class="muted-note">'+esc(this.t('automation.event_help'))+'</p></div><button id="event-close">✕</button></div><label>'+esc(this.t('automation.name'))+'</label><input id="event-name" maxlength="100" value="'+esc(current?.name||'')+'"><label>'+esc(this.t('automation.trigger_type'))+'</label><select id="event-trigger-type"><option value="state">'+esc(this.t('automation.trigger_state'))+'</option><option value="presence">'+esc(this.t('automation.trigger_presence'))+'</option></select><label>'+esc(this.t('automation.trigger_entities'))+'</label><button type="button" id="event-pick-entities" class="entity-pick">'+esc(this.t('editor.select_entity'))+'</button><div id="event-selected-entities" class="muted-note"></div><details class="advanced-conditions" id="event-advanced-selection" hidden><select id="event-selection-mode" hidden><option value="simple">'+esc(this.t('automation.selection_simple'))+'</option><option value="advanced">'+esc(this.t('automation.selection_advanced'))+'</option></select></details><div id="event-state-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.attribute'))+'</label><select id="event-attribute"><option value="">'+esc(this.t('automation.entity_state'))+'</option></select></div></div><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input id="event-from" value="'+esc(c.from||'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input id="event-to" value="'+esc(c.to||'')+'"></div></div></div><div id="event-numeric-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select id="event-direction"><option value="above">'+esc(this.t('automation.above'))+'</option><option value="below">'+esc(this.t('automation.below'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input id="event-threshold" type="number" step="any" value="'+esc(c.above??c.below??'')+'"></div></div><label>'+esc(this.t('automation.hysteresis'))+'</label><input id="event-hysteresis" type="number" min="0" step="any" value="'+esc(c.hysteresis??0)+'"></div><div id="event-presence-fields"><label>'+esc(this.t('automation.presence_event'))+'</label><select id="event-presence">'+eventOptions+'</select><label>'+esc(this.t('automation.zone_entity'))+'</label><select id="event-zone" multiple size="4">'+(this.data?.zones||[]).map(zone=>'<option value="'+esc(zone.entity_id)+'">'+esc(zone.name)+' ('+esc(zone.entity_id)+')</option>').join('')+'</select></div><section class="editor-section"><h4>'+esc(this.t('editor.step_actions'))+'</h4><div id="targets">'+actionRows+'</div><button id="event-add-action" type="button" class="primary">＋ '+esc(this.t('editor.add_action'))+'</button><label><input id="event-enabled" type="checkbox" '+(current?.enabled!==false?'checked':'')+'> '+esc(this.t('automation.enabled'))+'</label></section><div class="zp-event-footer"><button id="event-cancel">'+esc(this.t('common.cancel'))+'</button><button class="primary" id="event-save">'+esc(this.t('automation.save'))+'</button></div>';
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
@@ -1845,29 +1845,21 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
-      // Some integrations expose enumerated sensor states as entity attributes.
-      // Prefer those live options over a domain-wide hard-coded list.
-      // Enum sensors expose their allowed values as the live "options" state
-      // attribute. Check each supported attribute independently: an empty
-      // options array must not hide a populated state_options/states fallback.
-      const declaredOptions=[attrs.options,attrs.state_options,attrs.states]
-        .find(options=>Array.isArray(options)&&options.length>0);
-      if(declaredOptions){
-        return [...new Set(declaredOptions
-          .filter(value=>value!==null&&value!==undefined&&String(value).trim()!=='')
-          .map(value=>String(value)))];
-      }
-      const choices={
-        light:['on','off'],switch:['on','off'],input_boolean:['on','off'],fan:['on','off'],automation:['on','off'],script:['on','off'],humidifier:['on','off'],siren:['on','off'],water_heater:['on','off'],
-        media_player:['playing','paused','idle','off','on','buffering'],cover:['open','closed','opening','closing'],lock:['locked','unlocked','locking','unlocking','jammed'],
-        person:['home','not_home'],device_tracker:['home','not_home'],vacuum:['cleaning','docked','idle','paused','returning','error'],
-        binary_sensor:['on','off']
-      };
+      const declaredOptions=[attrs.options,attrs.state_options,attrs.states].find(options=>Array.isArray(options)&&options.length>0);
+      if(declaredOptions)return [...new Set(declaredOptions.filter(value=>value!==null&&value!==undefined).map(value=>String(value)))];
+      const choices={light:['on','off'],switch:['on','off'],input_boolean:['on','off'],fan:['on','off'],automation:['on','off'],script:['on','off'],humidifier:['on','off'],siren:['on','off'],water_heater:['on','off'],media_player:['playing','paused','idle','off','on','buffering'],cover:['open','closed','opening','closing'],lock:['locked','unlocked','locking','unlocking','jammed'],person:['home','not_home'],device_tracker:['home','not_home'],vacuum:['cleaning','docked','idle','paused','returning','error'],binary_sensor:['on','off']};
       if(domain==='climate')return [...new Set(['off',...(attrs.hvac_modes||[])])];
       if(['input_select','select'].includes(domain)&&Array.isArray(attrs.options))return attrs.options;
       if(domain==='binary_sensor')return ['on','off'];
       return choices[domain]||[];
     };
+    const attributeChoices=()=>{
+      const ids=[...selectedEntityValues];
+      if(!ids.length)return [];
+      const sets=ids.map(id=>Object.keys(this._hass.states[id]?.attributes||{}));
+      return sets[0].filter(key=>sets.every(keys=>keys.includes(key))).sort();
+    };
+    const selectedAttribute=()=>dialog.querySelector('#event-attribute')?.value||'';
     const renderStateFields=()=>{
       const previousValue=id=>{
         const control=dialog.querySelector('#'+id);
@@ -1878,15 +1870,17 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       };
       const previousFrom=previousValue('event-from'),previousTo=previousValue('event-to');
       const selected=[...selectedEntityValues],entityId=selected.length===1?selected[0]:'';
-      const entityState=entityId?this._hass.states[entityId]:null,attrs=entityState?.attributes||{},rawCurrent=entityState?.state;
-      const currentNumber=rawCurrent!==undefined&&rawCurrent!==null&&String(rawCurrent).trim()!==''?Number(rawCurrent):NaN;
-      const numeric=!!entityId&&Number.isFinite(currentNumber)&&!['unknown','unavailable'].includes(String(rawCurrent));
-      const min=Number(attrs.min),max=Number(attrs.max);
-      const hasBounds=numeric&&attrs.min!==undefined&&attrs.min!==null&&attrs.max!==undefined&&attrs.max!==null&&Number.isFinite(min)&&Number.isFinite(max)&&max>min;
-      const declaredStep=Number(attrs.step);
+      const entityState=entityId?this._hass.states[entityId]:null,attrs=entityState?.attributes||{},attribute=selectedAttribute();
+      const rawCurrent=attribute?attrs[attribute]:entityState?.state;
+      const currentNumber=typeof rawCurrent==='number'&&Number.isFinite(rawCurrent)?rawCurrent:(typeof rawCurrent==='string'&&rawCurrent.trim()!==''?Number(rawCurrent):NaN);
+      const numeric=rawCurrent!==null&&rawCurrent!==undefined&&Number.isFinite(currentNumber)&&!['unknown','unavailable'].includes(String(rawCurrent));
+      const min=attribute==='brightness'?0:(attribute==='percentage'?0:Number(attribute?attrs[attribute+'_min']:attrs.min));
+      const max=attribute==='brightness'?255:(attribute==='percentage'?100:Number(attribute?attrs[attribute+'_max']:attrs.max));
+      const hasBounds=numeric&&Number.isFinite(min)&&Number.isFinite(max)&&max>min;
+      const declaredStep=Number(attribute?attrs[attribute+'_step']:attrs.step);
       const decimals=value=>{const fraction=String(value??'').toLowerCase().split('e')[0].split('.')[1]||'';return fraction.length;};
       const step=Number.isFinite(declaredStep)&&declaredStep>0?declaredStep:Math.pow(10,-Math.min(6,Math.max(decimals(rawCurrent),decimals(attrs.min),decimals(attrs.max))));
-      const candidateValues=selected.map(stateChoices);
+      const candidateValues=attribute?[]:selected.map(stateChoices);
       const values=candidateValues.length?candidateValues[0].filter(value=>candidateValues.every(options=>options.includes(value))):[];
       const stateLabels={on:this.t('automation.state_value.on'),off:this.t('automation.state_value.off'),playing:this.t('automation.state_value.playing'),paused:this.t('automation.state_value.paused'),idle:this.t('automation.state_value.idle'),buffering:this.t('automation.state_value.buffering'),open:this.t('automation.state_value.open'),closed:this.t('automation.state_value.closed'),opening:this.t('automation.state_value.opening'),closing:this.t('automation.state_value.closing'),locked:this.t('automation.state_value.locked'),unlocked:this.t('automation.state_value.unlocked'),home:this.t('automation.state_value.home'),not_home:this.t('automation.state_value.not_home')};
       const renderControl=(id,value)=>{
@@ -1917,6 +1911,11 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       renderControl('event-from',previousFrom);renderControl('event-to',previousTo);
     };
     const updateTriggerSelection=()=>{
+      const attributeSelect=dialog.querySelector('#event-attribute'),previousAttribute=attributeSelect.value||c.attribute||'';
+      const availableAttributes=attributeChoices();
+      attributeSelect.innerHTML='<option value="">'+esc(this.t('automation.entity_state'))+'</option>'+availableAttributes.map(key=>'<option value="'+esc(key)+'">'+esc(key)+'</option>').join('');
+      attributeSelect.value=availableAttributes.includes(previousAttribute)?previousAttribute:'';
+      attributeSelect.disabled=!availableAttributes.length;
       const values=[...selectedEntityValues];
       dialog.querySelector('#event-selected-entities').textContent=values.length?values.map(id=>entityOptions.find(item=>item.id===id)?.name||id).join(', '):this.t('automation.choose_entity');
       const selectedNames=values.map(id=>entityOptions.find(item=>item.id===id)?.name||id);
@@ -1926,6 +1925,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     };
     const show=()=>{const v=type.value;dialog.querySelector('#event-state-fields').hidden=v==='presence';dialog.querySelector('#event-numeric-fields').hidden=true;dialog.querySelector('#event-presence-fields').hidden=v!=='presence';dialog.querySelector('#event-zone').hidden=!['enter_zone','leave_zone'].includes(dialog.querySelector('#event-presence').value);const zoneSelect=dialog.querySelector('#event-zone');zoneSelect.multiple=modeSelect.value==='advanced';zoneSelect.size=modeSelect.value==='advanced'?4:1;updateTriggerSelection();};
     type.onchange=show;modeSelect.onchange=show;dialog.querySelector('#event-presence').onchange=show;
+    dialog.querySelector('#event-attribute').onchange=()=>renderStateFields();
     dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker(dialog,entityOptions,selectedEntityValues,type.value,modeSelect.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values));
     show();
     [...dialog.querySelector('#event-zone').options].forEach(option=>option.selected=selectedZoneIds.includes(option.value));
@@ -1958,7 +1958,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         if(!name)throw new Error(this.t('automation.name_required'));if(!entities.length)throw new Error(this.t('automation.choose_entity'));
         if(modeSelect.value!=='advanced'&&entities.length>1)entities.splice(1);
         const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues}};
-        if(kind==='state'){const fromControl=dialog.querySelector('#event-from'),toControl=dialog.querySelector('#event-to');const from=fromControl.dataset.selected==='true'?fromControl.dataset.value:'',to=toControl.dataset.selected==='true'?toControl.dataset.value:'';if(!from&&!to)throw new Error(this.t('automation.state_required'));if(from)cfg.from=String(from);if(to)cfg.to=String(to);}
+        if(kind==='state'){const fromControl=dialog.querySelector('#event-from'),toControl=dialog.querySelector('#event-to');const from=fromControl.dataset.selected==='true'?fromControl.dataset.value:'',to=toControl.dataset.selected==='true'?toControl.dataset.value:'';if(!from&&!to)throw new Error(this.t('automation.state_required'));if(from)cfg.from=String(from);if(to)cfg.to=String(to);const attribute=dialog.querySelector('#event-attribute').value;if(attribute)cfg.attribute=attribute;}
         if(kind==='presence'){cfg.event=dialog.querySelector('#event-presence').value;if(['enter_zone','leave_zone'].includes(cfg.event)){const zones=[...dialog.querySelector('#event-zone').selectedOptions].map(option=>option.value);if(!zones.length)throw new Error(this.t('automation.zone_required'));cfg.zone_entity_id=zones[0];cfg.zone_entity_ids=zones;}}
         const actions=[...dialog.querySelectorAll('#targets > .target-edit')].map(row=>{
           const label_id=row.dataset.labelId||'',entity_id=row.dataset.entity||'';

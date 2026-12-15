@@ -705,5 +705,9 @@
   "automation.selection_mode": "Selection",
   "automation.selection_simple": "Simple",
   "automation.selection_advanced": "Advanced",
-  "automation.trigger_entities": "Trigger entities"
+  "automation.trigger_entities": "Trigger entities",
+  "automation": {
+    "attribute": "Attribute",
+    "entity_state": "Entity state"
+  }
 }
