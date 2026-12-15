@@ -624,6 +624,16 @@ class AutomationSeasonConditionValidationTests(unittest.TestCase):
         }}
         self.assertIsNone(model._validate_condition(condition))
 
+    def test_season_condition_rejects_unknown_catalogue_anchors(self):
+        condition = {"type": "season", "season": {
+            "start_anchor": "custom_removed_day", "end_anchor": "fixed",
+            "end_date": "12-31",
+        }}
+        with self.assertRaisesRegex(model.ScheduleError, "nicht vorhanden"):
+            model._validate_condition(condition, season_day_ids={"easter_sunday", "custom_current_day"})
+        # Legacy callers without a catalogue still perform structural validation.
+        self.assertIsNone(model._validate_condition(condition))
+
     def test_season_condition_validates_fixed_dates_and_offsets(self):
         valid = {"type": "season", "season": {
             "enabled": True, "start_anchor": "fixed", "start_date": "02-29",
