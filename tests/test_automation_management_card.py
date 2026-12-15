@@ -26,10 +26,9 @@ class AutomationManagementCardTests(unittest.TestCase):
             with self.subTest(trigger_type=trigger_type):
                 self.assertIn('value="'+trigger_type+'"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("cfg.from=from", editor)
-        self.assertIn("cfg.to=to", editor)
+        self.assertIn("cfg.from=String(from)", editor)
+        self.assertIn("cfg.to=String(to)", editor)
         self.assertIn("data-state-value", editor)
-        self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
         self.assertNotIn("cfg.hysteresis=", editor)
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
