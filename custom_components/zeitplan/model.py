@@ -41,7 +41,7 @@ def _validate_zone_entity_reuse(node: Any) -> None:
             )
 
 
-def _validate_condition(node: Any, depth: int = 0) -> None:
+def _validate_condition(node: Any, depth: int = 0, season_day_ids: set[str] | None = None) -> None:
     if node is None:
         return
     if depth > MAX_CONDITION_DEPTH or not isinstance(node, dict):
@@ -52,7 +52,7 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
         if not isinstance(children, list) or not 1 <= len(children) <= MAX_CONDITION_CHILDREN:
             raise ScheduleError("UND-/ODER-Gruppen benötigen 1 bis 20 Bedingungen")
         for child in children:
-            _validate_condition(child, depth + 1)
+            _validate_condition(child, depth + 1, season_day_ids)
         return
     kind = node.get("type")
     if kind == "calendar":
@@ -72,6 +72,8 @@ def _validate_condition(node: Any, depth: int = 0) -> None:
             anchor = season.get(f"{side}_anchor")
             if not isinstance(anchor, str) or not anchor or len(anchor) > 80 or not all(char.islower() or char.isdigit() or char == "_" for char in anchor):
                 raise ScheduleError("Ungültiger saisonaler Bezugstag")
+            if anchor != "fixed" and season_day_ids is not None and anchor not in season_day_ids:
+                raise ScheduleError(f"Saisonaler Bezugstag {anchor} ist nicht vorhanden")
             if anchor == "fixed":
                 raw_date = season.get(f"{side}_date")
                 try:
