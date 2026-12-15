@@ -89,6 +89,18 @@ class AutomationManagementCardTests(unittest.TestCase):
             rendered_dialog.index("conditionEditorHtml"),
         )
 
+    def test_state_transition_any_option_is_labeled_and_selected_by_default(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("option.value===''?!selectedValue", editor)
+        for language, expected in (("de", "Beliebig"), ("en", "Any")):
+            with self.subTest(language=language):
+                translations = json.loads(
+                    (TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(translations["automation.no_state_filter"], expected)
+
     def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
