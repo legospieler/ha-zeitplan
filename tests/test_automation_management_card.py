@@ -27,7 +27,9 @@ class AutomationManagementCardTests(unittest.TestCase):
                 self.assertIn('value="'+trigger_type+'"', editor)
         self.assertIn("cfg.from=from", editor)
         self.assertIn("cfg.to=to", editor)
-        self.assertIn("cfg.hysteresis=", editor)
+        self.assertIn("data-state-value", editor)
+        self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
+        self.assertNotIn("cfg.hysteresis=", editor)
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
         self.assertIn("const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1", editor)
@@ -58,6 +60,17 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertNotIn("trigger-entity-choice", self.source)
         self.assertIn('id="event-advanced-selection" hidden', self.source)
         self.assertIn("modeSelect.value='simple';", self.source)
+
+    def test_state_transition_controls_use_buttons_sliders_or_unbounded_numeric_inputs(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        self.assertIn("data-state-value", editor)
+        self.assertIn('type="range"', editor)
+        self.assertIn("attrs.min!==undefined", editor)
+        self.assertIn("attrs.max!==undefined", editor)
+        self.assertIn('type="number" step="any"', editor)
+        self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
+        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=true", editor)
+        self.assertNotIn("cfg.hysteresis=", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
