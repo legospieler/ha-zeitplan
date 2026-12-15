@@ -22,7 +22,7 @@ from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .history import normalize_history_retention_days, prune_history_entries
 from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin)
 from .security import async_execute_as_creator, get_authorized_upcoming_events
-from .model import ScheduleError, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
+from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
@@ -393,8 +393,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 raise AutomationError("Stored event automation has invalid creator metadata")
             for trigger in automation.triggers:
                 validate_event_trigger(trigger.type, trigger.config)
+            _validate_condition(automation.conditions)
             automations.append(automation)
-        except (AutomationError, EventTriggerError, ValueError, TypeError, KeyError):
+        except (AutomationError, EventTriggerError, ScheduleError, ValueError, TypeError, KeyError):
             _LOGGER.exception("Invalid stored event automation ignored: %s", raw.get("id", "?") if isinstance(raw, dict) else "?")
     season_days = normalize_season_days(saved.get("season_days"))
     catalogue_version = int(saved.get("season_catalogue_version", 0) or 0)
@@ -1630,6 +1631,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 for zone_entity_id in normalized_trigger.get("zone_entity_ids", []):
                     if hass.states.get(zone_entity_id) is None:
                         raise AutomationError(f"Zone {zone_entity_id} ist nicht vorhanden")
+            _validate_condition(candidate.conditions)
             _validate_condition_entities(hass, candidate.conditions)
             normalized_actions = []
             for action in candidate.actions:
