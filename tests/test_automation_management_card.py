@@ -79,6 +79,15 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await this.refreshAll()", self.source)
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
+    def test_event_editor_places_conditions_below_actions(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertLess(
+            editor.index("id=\"targets\""),
+            editor.index("id=\"event-conditions\""),
+        )
+
     def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
