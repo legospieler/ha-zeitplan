@@ -79,15 +79,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await this.refreshAll()", self.source)
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
-    def test_event_editor_places_conditions_below_actions(self):
+    def test_event_editor_uses_four_step_order_like_schedule_editor(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
-        rendered_dialog = editor.split("dialog.innerHTML=", 1)[1]
-        self.assertLess(
-            rendered_dialog.index('id="targets"'),
-            rendered_dialog.index("conditionEditorHtml"),
-        )
+        self.assertIn("eventTitle.after(actionSection)", editor)
+        self.assertIn("actionSection.after(conditionsSection)", editor)
+        self.assertIn("conditionsSection.after(whenSection)", editor)
+        self.assertIn("whenSection.after(nameSection)", editor)
+        self.assertIn("this.t('automation.step_actions')", editor)
+        self.assertIn("this.t('automation.step_conditions')", editor)
+        self.assertIn("this.t('automation.step_when')", editor)
+        self.assertIn("this.t('automation.step_name')", editor)
+        self.assertIn("nameSection.append(nameHeading,nameLabel,nameInput)", editor)
+        self.assertIn("if(enabledLabel)nameSection.append(enabledLabel)", editor)
 
     def test_state_transition_any_option_is_labeled_and_selected_by_default(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
