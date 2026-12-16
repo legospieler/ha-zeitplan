@@ -94,6 +94,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("this.t('automation.step_name')", editor)
         self.assertIn("this.t('automation.conditions')", editor)
         self.assertIn("configuredWeekdays=Array.isArray(c.weekdays)?c.weekdays:[0,1,2,3,4,5,6]", editor)
+        for day in ("mon", "tue", "wed", "thu", "fri", "sat", "sun"):
+            self.assertIn(f"automation.weekday.{day}", editor)
         self.assertIn("checkbox.checked=configuredWeekdays.includes(index)", editor)
         self.assertIn("nameSection.append(nameHeading,nameLabel,nameInput)", editor)
         self.assertIn("if(enabledLabel)nameSection.append(enabledLabel)", editor)
