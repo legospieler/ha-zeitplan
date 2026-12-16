@@ -1850,8 +1850,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       '<section class="editor-section"><h4>'+esc(this.t('editor.step_season'))+'</h4><label class="advanced-check"><input id="event-season-enabled" type="checkbox" '+(existingSeason?'checked':'')+'> '+esc(this.t('editor.consider_season'))+'</label><div id="event-season-fields"><label>'+esc(this.t('editor.start'))+'</label><select id="event-season-start">'+this.seasonAnchorOptions(existingSeason?.season?.start_anchor||'fixed')+'</select><div class="season-date-fields" id="event-season-start-date"><div><label>'+esc(this.t('editor.day'))+'</label><input id="event-season-start-day" type="number" min="1" max="31"></div><div><label>'+esc(this.t('editor.month'))+'</label><select id="event-season-start-month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="event-season-start-offset-label">'+esc(this.t('editor.offset_start'))+'</label><input id="event-season-start-offset" type="number" min="-366" max="366" value="0"><label>'+esc(this.t('editor.end'))+'</label><select id="event-season-end">'+this.seasonAnchorOptions(existingSeason?.season?.end_anchor||'fixed')+'</select><div class="season-date-fields" id="event-season-end-date"><div><label>'+esc(this.t('editor.day'))+'</label><input id="event-season-end-day" type="number" min="1" max="31"></div><div><label>'+esc(this.t('editor.month'))+'</label><select id="event-season-end-month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="event-season-end-offset-label">'+esc(this.t('editor.offset_end'))+'</label><input id="event-season-end-offset" type="number" min="-366" max="366" value="0"><label class="advanced-check"><input id="event-season-invert" type="checkbox"> '+esc(this.t('editor.invert_season'))+'</label><p class="muted-note">'+esc(this.t('editor.season_help'))+'</p></div></section></details>';
     const actionRows=rawActions.map(action=>this.targetEditor(actionTarget(action)).replace('class="target-edit"','class="target-edit" data-action-id="'+esc(action.id||uid())+'" data-continue-on-error="'+(action.config?.continue_on_error?'true':'false')+'"')).join('');
     dialog.innerHTML='<div class="editor-title"><div><h3>'+esc(current?this.t('automation.edit_title'):this.t('automation.new_title'))+'</h3><p class="muted-note">'+esc(this.t('automation.event_help'))+'</p></div><button id="event-close">✕</button></div><label>'+esc(this.t('automation.name'))+'</label><input id="event-name" maxlength="100" value="'+esc(current?.name||'')+'"><label>'+esc(this.t('automation.trigger_type'))+'</label><select id="event-trigger-type"><option value="state">'+esc(this.t('automation.trigger_state'))+'</option><option value="presence">'+esc(this.t('automation.trigger_presence'))+'</option></select><label>'+esc(this.t('automation.trigger_entities'))+'</label><button type="button" id="event-pick-entities" class="entity-pick">'+esc(this.t('editor.select_entity'))+'</button><div id="event-selected-entities" class="muted-note"></div><details class="advanced-conditions" id="event-advanced-selection" hidden><select id="event-selection-mode" hidden><option value="simple">'+esc(this.t('automation.selection_simple'))+'</option><option value="advanced">'+esc(this.t('automation.selection_advanced'))+'</option></select></details><div id="event-state-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.attribute'))+'</label><select id="event-attribute"><option value="">'+esc(this.t('automation.entity_state'))+'</option></select></div></div><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input id="event-from" value="'+esc(c.from||'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input id="event-to" value="'+esc(c.to||'')+'"></div></div></div><div id="event-numeric-fields"><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select id="event-direction"><option value="above">'+esc(this.t('automation.above'))+'</option><option value="below">'+esc(this.t('automation.below'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input id="event-threshold" type="number" step="any" value="'+esc(c.above??c.below??'')+'"></div></div><label>'+esc(this.t('automation.hysteresis'))+'</label><input id="event-hysteresis" type="number" min="0" step="any" value="'+esc(c.hysteresis??0)+'"></div><div id="event-presence-fields"><label>'+esc(this.t('automation.presence_event'))+'</label><select id="event-presence">'+eventOptions+'</select><label>'+esc(this.t('automation.zone_entity'))+'</label><select id="event-zone" multiple size="4">'+(this.data?.zones||[]).map(zone=>'<option value="'+esc(zone.entity_id)+'">'+esc(zone.name)+' ('+esc(zone.entity_id)+')</option>').join('')+'</select></div><section class="editor-section"><h4>'+esc(this.t('editor.step_actions'))+'</h4><div id="targets">'+actionRows+'</div><button id="event-add-action" type="button" class="primary">＋ '+esc(this.t('editor.add_action'))+'</button><label><input id="event-enabled" type="checkbox" '+(current?.enabled!==false?'checked':'')+'> '+esc(this.t('automation.enabled'))+'</label></section>'+conditionEditorHtml+'<div class="zp-event-footer"><button id="event-cancel">'+esc(this.t('common.cancel'))+'</button><button class="primary" id="event-save">'+esc(this.t('automation.save'))+'</button></div>';
-    // Keep the event automation editor aligned with the four-step schedule editor:
-    // 1) actions, 2) conditions, 3) when/trigger, 4) name.
+    // Four numbered steps; the expandable conditions area follows without
+    // a number because its own subsections are already numbered.
     const eventTitle=dialog.querySelector('.editor-title');
     const actionSection=dialog.querySelector('#targets')?.closest('section.editor-section');
     const conditionsSection=dialog.querySelector('#event-conditions');
@@ -1867,11 +1867,32 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         triggerNodes.push(node);
         node=next;
       }
-      const whenSection=dialog.ownerDocument.createElement('section');
-      whenSection.className='editor-section';
-      const whenHeading=dialog.ownerDocument.createElement('h4');
-      whenHeading.textContent=this.t('automation.step_when');
-      whenSection.append(whenHeading,...triggerNodes);
+      const triggerSection=dialog.ownerDocument.createElement('section');
+      triggerSection.className='editor-section';
+      const triggerHeading=dialog.ownerDocument.createElement('h4');
+      triggerHeading.textContent=this.t('automation.step_trigger');
+      triggerSection.append(triggerHeading,...triggerNodes);
+      const weekdaysSection=dialog.ownerDocument.createElement('section');
+      weekdaysSection.className='editor-section';
+      weekdaysSection.id='event-weekdays-section';
+      const weekdaysHeading=dialog.ownerDocument.createElement('h4');
+      weekdaysHeading.textContent=this.t('automation.step_weekdays');
+      const weekdayNames=['mon','tue','wed','thu','fri','sat','sun'];
+      const configuredWeekdays=Array.isArray(c.weekdays)?c.weekdays:[0,1,2,3,4,5,6];
+      const weekdaysGrid=dialog.ownerDocument.createElement('div');
+      weekdaysGrid.className='zp-weekdays';
+      weekdaysGrid.id='event-weekdays';
+      weekdayNames.forEach((day,index)=>{
+        const label=dialog.ownerDocument.createElement('label');
+        label.className='advanced-check';
+        const checkbox=dialog.ownerDocument.createElement('input');
+        checkbox.type='checkbox';
+        checkbox.value=String(index);
+        checkbox.checked=configuredWeekdays.includes(index);
+        label.append(checkbox,dialog.ownerDocument.createTextNode(' '+this.t('automation.weekday.'+day)));
+        weekdaysGrid.append(label);
+      });
+      weekdaysSection.append(weekdaysHeading,weekdaysGrid);
       const nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
@@ -1879,11 +1900,12 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       nameSection.append(nameHeading,nameLabel,nameInput);
       if(enabledLabel)nameSection.append(enabledLabel);
       actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-      conditionsSection.querySelector('summary h4').textContent=this.t('automation.step_conditions');
-      eventTitle.after(actionSection);
-      actionSection.after(conditionsSection);
-      conditionsSection.after(whenSection);
-      whenSection.after(nameSection);
+      conditionsSection.querySelector('summary h4').textContent=this.t('automation.conditions');
+      eventTitle.after(triggerSection);
+      triggerSection.after(actionSection);
+      actionSection.after(weekdaysSection);
+      weekdaysSection.after(nameSection);
+      nameSection.after(conditionsSection);
     }
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
@@ -2127,10 +2149,13 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     dialog.querySelector('#event-close').onclick=()=>dialog.close();dialog.querySelector('#event-cancel').onclick=()=>dialog.close();
     dialog.querySelector('#event-save').onclick=async()=>{
       try{
-        const name=dialog.querySelector('#event-name').value.trim(),kind=type.value==='numeric_state'?'state':type.value,entities=[...selectedEntityValues];
-        if(!name)throw new Error(this.t('automation.name_required'));if(!entities.length)throw new Error(this.t('automation.choose_entity'));
+        const enteredName=dialog.querySelector('#event-name').value.trim(),kind=type.value==='numeric_state'?'state':type.value,entities=[...selectedEntityValues];
+        if(!entities.length)throw new Error(this.t('automation.choose_entity'));
         if(modeSelect.value!=='advanced'&&entities.length>1)entities.splice(1);
-        const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues}};
+        const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues},weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>Number(input.value))};
+        if(!cfg.weekdays.length)throw new Error(this.t('automation.weekday_required'));
+        const triggerEntityState=this._hass.states[entities[0]],autoName=this.t('automation.auto_name')+' '+(triggerEntityState?.attributes?.friendly_name||entities[0]);
+        const name=enteredName||autoName;
         if(kind==='state'){const fromControl=dialog.querySelector('#event-from'),toControl=dialog.querySelector('#event-to');const from=fromControl.dataset.selected==='true'?fromControl.dataset.value:'',to=toControl.dataset.selected==='true'?toControl.dataset.value:'';if(!from&&!to)throw new Error(this.t('automation.state_required'));if(from)cfg.from=String(from);if(to)cfg.to=String(to);const attribute=dialog.querySelector('#event-attribute').value;if(attribute)cfg.attribute=attribute;}
         if(kind==='presence'){cfg.event=dialog.querySelector('#event-presence').value;if(['enter_zone','leave_zone'].includes(cfg.event)){const zones=[...dialog.querySelector('#event-zone').selectedOptions].map(option=>option.value);if(!zones.length)throw new Error(this.t('automation.zone_required'));cfg.zone_entity_id=zones[0];cfg.zone_entity_ids=zones;}}
         const actions=[...dialog.querySelectorAll('#targets > .target-edit')].map(row=>{
