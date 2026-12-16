@@ -74,6 +74,21 @@ class TriggerValidationTests(unittest.TestCase):
         })
         self.assertEqual(result["zone_entity_id"], "zone.office")
 
+    def test_weekdays_default_to_all_and_validate_unique_monday_based_indexes(self):
+        default = triggers.validate_event_trigger("state", {
+            "entity_id": "binary_sensor.window", "to": "on"
+        })
+        self.assertEqual(default["weekdays"], [0, 1, 2, 3, 4, 5, 6])
+        configured = triggers.validate_event_trigger("state", {
+            "entity_id": "binary_sensor.window", "to": "on", "weekdays": [0, 2, 6]
+        })
+        self.assertEqual(configured["weekdays"], [0, 2, 6])
+        for invalid in ([], [7], [-1], [True], [1, 1], "0,1"):
+            with self.subTest(invalid=invalid), self.assertRaises(triggers.EventTriggerError):
+                triggers.validate_event_trigger("state", {
+                    "entity_id": "binary_sensor.window", "to": "on", "weekdays": invalid
+                })
+
     def test_trigger_filters_are_validated_and_preserved(self):
         result = triggers.validate_event_trigger("state", {
             "entity_id": "binary_sensor.window", "to": "on",
@@ -148,6 +163,19 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.dispatches[0][0:2], ("automation.test", "trigger.one"))
         self.assertEqual(self.dispatches[0][3]["source"], "event")
         self.assertEqual(self.dispatches[0][3]["to_state"], "on")
+
+    async def test_weekday_filter_uses_monday_zero_and_defaults_to_all_days(self):
+        self.now = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)  # Monday
+        self.automations = [
+            automation("state", {"entity_id": "binary_sensor.monday", "to": "on", "weekdays": [0]}, automation_id="automation.monday"),
+            automation("state", {"entity_id": "binary_sensor.tuesday", "to": "on", "weekdays": [1]}, automation_id="automation.tuesday"),
+            automation("state", {"entity_id": "binary_sensor.everyday", "to": "on"}, automation_id="automation.everyday"),
+        ]
+        self.manager.start()
+        await self.fire("binary_sensor.monday", state("off"), state("on"))
+        await self.fire("binary_sensor.tuesday", state("off"), state("on"))
+        await self.fire("binary_sensor.everyday", state("off"), state("on"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.monday", "automation.everyday"])
 
     async def test_numeric_above_hysteresis_prevents_threshold_chatter(self):
         self.current_states["sensor.temperature"] = state("19")
