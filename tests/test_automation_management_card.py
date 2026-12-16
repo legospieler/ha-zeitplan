@@ -79,20 +79,28 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await this.refreshAll()", self.source)
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
-    def test_event_editor_uses_four_step_order_like_schedule_editor(self):
+    def test_event_editor_uses_requested_four_step_order_and_unNumbered_conditions(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
-        self.assertIn("eventTitle.after(actionSection)", editor)
-        self.assertIn("actionSection.after(conditionsSection)", editor)
-        self.assertIn("conditionsSection.after(whenSection)", editor)
-        self.assertIn("whenSection.after(nameSection)", editor)
+        self.assertIn("eventTitle.after(triggerSection)", editor)
+        self.assertIn("triggerSection.after(actionSection)", editor)
+        self.assertIn("actionSection.after(weekdaysSection)", editor)
+        self.assertIn("weekdaysSection.after(nameSection)", editor)
+        self.assertIn("nameSection.after(conditionsSection)", editor)
+        self.assertIn("this.t('automation.step_trigger')", editor)
         self.assertIn("this.t('automation.step_actions')", editor)
-        self.assertIn("this.t('automation.step_conditions')", editor)
-        self.assertIn("this.t('automation.step_when')", editor)
+        self.assertIn("this.t('automation.step_weekdays')", editor)
         self.assertIn("this.t('automation.step_name')", editor)
+        self.assertIn("this.t('automation.conditions')", editor)
+        self.assertIn("configuredWeekdays=Array.isArray(c.weekdays)?c.weekdays:[0,1,2,3,4,5,6]", editor)
+        for day in ("mon", "tue", "wed", "thu", "fri", "sat", "sun"):
+            self.assertIn(f"automation.weekday.{day}", editor)
+        self.assertIn("checkbox.checked=configuredWeekdays.includes(index)", editor)
         self.assertIn("nameSection.append(nameHeading,nameLabel,nameInput)", editor)
         self.assertIn("if(enabledLabel)nameSection.append(enabledLabel)", editor)
+        self.assertIn("const name=enteredName||autoName", editor)
+        self.assertIn("weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')]", editor)
 
     def test_state_transition_any_option_is_labeled_and_selected_by_default(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
