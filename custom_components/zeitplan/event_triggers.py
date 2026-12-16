@@ -55,6 +55,15 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
     if filters.get("status", "") not in {"", "available", "unavailable"}:
         raise EventTriggerError("Trigger availability filter is invalid")
     result["filters"] = dict(filters)
+    weekdays = result.get("weekdays", list(range(7)))
+    if (
+        not isinstance(weekdays, list)
+        or not weekdays
+        or any(type(day) is not int or day < 0 or day > 6 for day in weekdays)
+        or len(set(weekdays)) != len(weekdays)
+    ):
+        raise EventTriggerError("Weekdays must contain unique weekday indexes from 0 to 6")
+    result["weekdays"] = sorted(weekdays)
 
     if trigger_type == "state":
         attribute = result.get("attribute")
@@ -262,6 +271,8 @@ class EventTriggerManager:
             return
         dispatched_automations: set[str] = set()
         for automation, trigger_id, trigger_type, config in tuple(self._triggers.get(entity_id, ())):
+            if self._now().weekday() not in config.get("weekdays", range(7)):
+                continue
             if automation.id in dispatched_automations:
                 continue
             matched = False
