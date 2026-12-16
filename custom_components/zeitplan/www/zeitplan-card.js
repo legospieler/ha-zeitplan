@@ -1877,19 +1877,19 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       weekdaysSection.id='event-weekdays-section';
       const weekdaysHeading=dialog.ownerDocument.createElement('h4');
       weekdaysHeading.textContent=this.t('automation.step_weekdays');
-      const weekdayNames=['mon','tue','wed','thu','fri','sat','sun'];
+      const weekdayNames=[['mon','automation.weekday.mon'],['tue','automation.weekday.tue'],['wed','automation.weekday.wed'],['thu','automation.weekday.thu'],['fri','automation.weekday.fri'],['sat','automation.weekday.sat'],['sun','automation.weekday.sun']];
       const configuredWeekdays=Array.isArray(c.weekdays)?c.weekdays:[0,1,2,3,4,5,6];
       const weekdaysGrid=dialog.ownerDocument.createElement('div');
       weekdaysGrid.className='zp-weekdays';
       weekdaysGrid.id='event-weekdays';
-      weekdayNames.forEach((day,index)=>{
+      weekdayNames.forEach(([day,labelKey],index)=>{
         const label=dialog.ownerDocument.createElement('label');
         label.className='advanced-check';
         const checkbox=dialog.ownerDocument.createElement('input');
         checkbox.type='checkbox';
         checkbox.value=String(index);
         checkbox.checked=configuredWeekdays.includes(index);
-        label.append(checkbox,dialog.ownerDocument.createTextNode(' '+this.t('automation.weekday.'+day)));
+        label.append(checkbox,dialog.ownerDocument.createTextNode(' '+this.t(labelKey)));
         weekdaysGrid.append(label);
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
