@@ -75,12 +75,16 @@ function openZeitplanEntityPicker(host, dialog, {
     const areaId = area.value || '', floorId = floor.value || '';
     const groupId = group.value || '', labelId = label.value || '';
     const statusValue = status.value || '';
-    const allowed = data.all_entities || [];
+    // Presence triggers use the dedicated, access-filtered location catalogue.
+    // Unlike ordinary target selection, ungrouped people and trackers must remain selectable.
+    const allowed = presenceOnly
+      ? (data.location_entities || []).map(item => item.entity_id)
+      : (data.all_entities || []);
     const entityGroups = data.entity_groups || {};
     const entityLabels = data.entity_labels || {};
     const domains = categories.find(item => item[0] === category.value)?.[2] || [];
     const groupMatches = id => !groupId
-      ? (!(data.groups || []).length || (entityGroups[id] || []).length > 0)
+      ? (presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
       : groupId === '__none__' ? (entityGroups[id] || []).length === 0
       : (entityGroups[id] || []).includes(groupId);
     const labelMatches = id => !labelId
