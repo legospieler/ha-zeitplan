@@ -74,6 +74,15 @@ class TriggerValidationTests(unittest.TestCase):
         })
         self.assertEqual(result["zone_entity_id"], "zone.office")
 
+    def test_all_four_household_presence_events_are_valid(self):
+        for event in ("first_arrival", "any_arrival", "any_departure", "last_departure"):
+            with self.subTest(event=event):
+                result = triggers.validate_event_trigger("presence", {
+                    "entity_ids": ["person.alex", "person.sam"], "event": event
+                })
+                self.assertEqual(result["event"], event)
+                self.assertEqual(result["entity_ids"], ["person.alex", "person.sam"])
+
     def test_weekdays_default_to_all_and_validate_unique_monday_based_indexes(self):
         default = triggers.validate_event_trigger("state", {
             "entity_id": "binary_sensor.window", "to": "on"
@@ -228,6 +237,65 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.fire("person.alex", state("home"), state("not_home"))
         await self.fire("device_tracker.phone", state("home"), state("not_home"))
         self.assertEqual(len(self.dispatches), 2)
+
+    async def test_first_person_arrival_only_fires_when_household_changes_from_empty_to_occupied(self):
+        people = ["person.alex", "person.sam"]
+        self.current_states.update({people[0]: state("not_home"), people[1]: state("not_home")})
+        self.automations = [automation("presence", {
+            "entity_ids": people, "event": "first_arrival"
+        }, automation_id="automation.first")]
+        self.manager.start()
+
+        await self.fire(people[0], state("not_home"), state("home"))
+        self.current_states[people[0]] = state("home")
+        await self.fire(people[1], state("not_home"), state("home"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.first"])
+
+    async def test_anyone_arrives_fires_when_another_person_is_already_home(self):
+        people = ["person.alex", "person.sam"]
+        self.current_states.update({people[0]: state("home"), people[1]: state("not_home")})
+        self.automations = [automation("presence", {
+            "entity_ids": people, "event": "any_arrival"
+        }, automation_id="automation.any_arrival")]
+        self.manager.start()
+
+        await self.fire(people[1], state("not_home"), state("home"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.any_arrival"])
+
+    async def test_anyone_leaves_even_if_another_person_remains_home(self):
+        people = ["person.alex", "person.sam"]
+        self.current_states.update({people[0]: state("home"), people[1]: state("home")})
+        self.automations = [automation("presence", {
+            "entity_ids": people, "event": "any_departure"
+        }, automation_id="automation.any_departure")]
+        self.manager.start()
+
+        await self.fire(people[0], state("home"), state("not_home"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.any_departure"])
+
+    async def test_last_person_departure_only_fires_when_household_becomes_empty(self):
+        people = ["person.alex", "person.sam"]
+        self.current_states.update({people[0]: state("home"), people[1]: state("home")})
+        self.automations = [automation("presence", {
+            "entity_ids": people, "event": "last_departure"
+        }, automation_id="automation.last")]
+        self.manager.start()
+
+        await self.fire(people[0], state("home"), state("not_home"))
+        self.current_states[people[0]] = state("not_home")
+        await self.fire(people[1], state("home"), state("not_home"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.last"])
+
+    async def test_household_presence_events_ignore_unknown_member_states(self):
+        people = ["person.alex", "person.sam"]
+        self.current_states.update({people[0]: state("not_home"), people[1]: state("unavailable")})
+        self.automations = [automation("presence", {
+            "entity_ids": people, "event": "first_arrival"
+        })]
+        self.manager.start()
+
+        await self.fire(people[0], state("not_home"), state("home"))
+        self.assertEqual(self.dispatches, [])
 
     async def test_leave_zone_matches_any_selected_zone(self):
         self.zone = state("zoning", friendly_name="Büro")
