@@ -2155,7 +2155,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       try{
         const enteredName=dialog.querySelector('#event-name').value.trim(),kind=type.value==='numeric_state'?'state':type.value,entities=[...selectedEntityValues];
         if(!entities.length)throw new Error(this.t('automation.choose_entity'));
-        if(modeSelect.value!=='advanced'&&entities.length>1)entities.splice(1);
+        if(modeSelect.value!=='advanced'&&kind!=='presence'&&entities.length>1)entities.splice(1);
         const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues},weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>Number(input.value))};
         if(!cfg.weekdays.length)throw new Error(this.t('automation.weekday_required'));
         const triggerEntityState=this._hass.states[entities[0]],autoName=this.t('automation.auto_name')+' '+(triggerEntityState?.attributes?.friendly_name||entities[0]);
