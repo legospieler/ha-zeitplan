@@ -725,5 +725,8 @@
   "automation.weekday.thu": "Do",
   "automation.weekday.fri": "Fr",
   "automation.weekday.sat": "Sa",
-  "automation.weekday.sun": "So"
+  "automation.weekday.sun": "So",
+  "automation.household_people": "Welche Personen zählen zum Haushalt?",
+  "automation.search_person": "Person suchen",
+  "automation.household_people_help": "Nur diese ausgewählten Personen werden für erste/letzte Ankunft und beliebige Ankunft/Abfahrt berücksichtigt."
 }

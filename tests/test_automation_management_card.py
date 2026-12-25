@@ -241,6 +241,26 @@ class AutomationManagementCardTests(unittest.TestCase):
             self.assertIn(token, editor_markup)
 
 
+
+    def test_household_presence_trigger_has_person_subset_selector_and_persists_selection(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        for token in (
+            "event-household-people",
+            "event-household-search",
+            "event-household-list",
+            "householdPresenceEvents=['first_arrival','any_arrival','any_departure','last_departure']",
+            "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
+            "selectedEntityValues.add(input.value)",
+            "entity_ids:entities",
+            "validation.person_required",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, editor)
+        self.assertIn("automation.household_people", self.source)
+        self.assertIn("automation.search_person", self.source)
+
     def test_presence_trigger_picker_uses_access_filtered_location_entities_even_when_ungrouped(self):
         picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
             "// Track live card instances", 1
