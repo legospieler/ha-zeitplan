@@ -12,7 +12,7 @@ from typing import Any, Awaitable, Callable
 
 
 SUPPORTED_TRIGGER_TYPES = frozenset({"state", "numeric_state", "presence"})
-PRESENCE_EVENTS = frozenset({"arrival", "departure", "enter_zone", "leave_zone"})
+PRESENCE_EVENTS = frozenset({"arrival", "departure", "any_arrival", "any_departure", "first_arrival", "last_departure", "enter_zone", "leave_zone"})
 
 
 class EventTriggerError(ValueError):
@@ -89,7 +89,7 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
     else:
         event = result.get("event")
         if event not in PRESENCE_EVENTS:
-            raise EventTriggerError("Presence event must be arrival, departure, enter_zone or leave_zone")
+            raise EventTriggerError("Presence event must be a supported arrival, departure or zone event")
         if any(item.split(".", 1)[0] not in {"person", "device_tracker"} for item in entity_ids):
             raise EventTriggerError("Presence triggers require person or device_tracker entities")
         if event in {"enter_zone", "leave_zone"}:
@@ -162,6 +162,38 @@ def matches_state_trigger(config: dict[str, Any], old_state: Any, new_state: Any
     return True
 
 
+def matches_presence_group_trigger(
+    config: dict[str, Any],
+    changed_entity_id: str,
+    old_state: Any,
+    new_state: Any,
+    get_state: Callable[[str], Any | None],
+) -> bool:
+    """Match household-wide transitions from nobody to somebody, or vice versa."""
+    event = config.get("event")
+    if event not in {"first_arrival", "last_departure"}:
+        return False
+
+    old_home = 0
+    new_home = 0
+    for entity_id in config.get("entity_ids", ()):
+        before = old_state if entity_id == changed_entity_id else get_state(entity_id)
+        after = new_state if entity_id == changed_entity_id else get_state(entity_id)
+        before_value, after_value = _state_value(before), _state_value(after)
+        # Unknown members make the household total indeterminate. Suppress
+        # first/last transitions during startup or tracker outages.
+        if (before_value is None or after_value is None
+            or before_value in {"unknown", "unavailable"}
+            or after_value in {"unknown", "unavailable"}):
+            return False
+        old_home += before_value == "home"
+        new_home += after_value == "home"
+
+    if event == "first_arrival":
+        return old_home == 0 and new_home > 0
+    return old_home > 0 and new_home == 0
+
+
 def matches_presence_trigger(
     config: dict[str, Any],
     old_state: Any,
@@ -175,9 +207,9 @@ def matches_presence_trigger(
     if old_value in {"unknown", "unavailable"} or new_value in {"unknown", "unavailable"}:
         return False
     event = config["event"]
-    if event == "arrival":
+    if event in {"arrival", "any_arrival"}:
         return old_value != "home" and new_value == "home"
-    if event == "departure":
+    if event in {"departure", "any_departure"}:
         return old_value == "home" and new_value != "home"
     zone_ids = config.get("zone_entity_ids") or [config["zone_entity_id"]]
     for zone_entity_id in zone_ids:
@@ -281,7 +313,12 @@ class EventTriggerManager:
             elif trigger_type == "presence":
                 try:
                     normalized = validate_event_trigger(trigger_type, config)
-                    matched = matches_presence_trigger(normalized, old_state, new_state, self._zone_lookup)
+                    if normalized.get("event") in {"first_arrival", "last_departure"}:
+                        matched = matches_presence_group_trigger(
+                            normalized, entity_id, old_state, new_state, self._get_state
+                        )
+                    else:
+                        matched = matches_presence_trigger(normalized, old_state, new_state, self._zone_lookup)
                 except EventTriggerError:
                     matched = False
             elif trigger_type == "numeric_state":

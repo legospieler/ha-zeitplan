@@ -1837,7 +1837,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const status=!state||['unknown','unavailable','none',''].includes(String(state.state||''))?'unavailable':'available';
       return {id,name:state?.attributes?.friendly_name||id,domain,status,area:this.data?.entity_areas?.[id]||'',floor:this.data?.entity_floors?.[id]||'',groups,labels};
     });
-    const eventOptions=[['arrival','automation.arrival'],['departure','automation.departure'],['enter_zone','automation.enter_zone'],['leave_zone','automation.leave_zone']].map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
+    const eventOptions=[['first_arrival','automation.first_arrival'],['any_arrival','automation.any_arrival'],['any_departure','automation.any_departure'],['last_departure','automation.last_departure'],['arrival','automation.arrival'],['departure','automation.departure'],['enter_zone','automation.enter_zone'],['leave_zone','automation.leave_zone']].map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
     const existingConditions=current?.conditions||null;
     const existingPresence=this.presenceConditionInfo(existingConditions);
     const existingAdvancedPresence=this.presenceAdvancedInfo(existingConditions);
@@ -2155,7 +2155,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       try{
         const enteredName=dialog.querySelector('#event-name').value.trim(),kind=type.value==='numeric_state'?'state':type.value,entities=[...selectedEntityValues];
         if(!entities.length)throw new Error(this.t('automation.choose_entity'));
-        if(modeSelect.value!=='advanced'&&entities.length>1)entities.splice(1);
+        if(modeSelect.value!=='advanced'&&kind!=='presence'&&entities.length>1)entities.splice(1);
         const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues},weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>Number(input.value))};
         if(!cfg.weekdays.length)throw new Error(this.t('automation.weekday_required'));
         const triggerEntityState=this._hass.states[entities[0]],autoName=this.t('automation.auto_name')+' '+(triggerEntityState?.attributes?.friendly_name||entities[0]);
