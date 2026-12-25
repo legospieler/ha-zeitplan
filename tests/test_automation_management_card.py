@@ -253,7 +253,7 @@ class AutomationManagementCardTests(unittest.TestCase):
             "householdPresenceEvents=['first_arrival','any_arrival','any_departure','last_departure']",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
             "selectedEntityValues.add(input.value)",
-            "cfg.entity_ids=entities",
+            "entity_ids:entities",
             "validation.person_required",
         ):
             with self.subTest(token=token):
