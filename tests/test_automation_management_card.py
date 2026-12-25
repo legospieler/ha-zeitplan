@@ -241,5 +241,14 @@ class AutomationManagementCardTests(unittest.TestCase):
             self.assertIn(token, editor_markup)
 
 
+    def test_presence_trigger_picker_uses_access_filtered_location_entities_even_when_ungrouped(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("(data.location_entities || []).map(item => item.entity_id)", picker)
+        self.assertIn("(presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)", picker)
+        self.assertIn("presenceOnly || ['person', 'device_tracker'].includes(id.split('.')[0])", picker)
+
+
 if __name__ == "__main__":
     unittest.main()
