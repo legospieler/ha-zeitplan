@@ -24,6 +24,8 @@ class AutomationDispatcher:
         execute_actions: Callable[[Any, str, datetime, dict[str, Any]], Awaitable[bool | None]],
         log: Callable[[str, str, str, datetime], Awaitable[None]],
         max_concurrent: int = 1, monotonic: Callable[[], float] | None = None,
+        execution_limits: dict[str, dict[str, Any]] | None = None,
+        persist_execution_limits: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         if type(max_concurrent) is not int or max_concurrent < 1:
             raise ValueError("max_concurrent must be a positive integer")
@@ -36,6 +38,8 @@ class AutomationDispatcher:
         self._abort_events: dict[str, asyncio.Event] = {}
         self._cooldowns: dict[str, float] = {}
         self._monotonic = monotonic
+        self._execution_limits = execution_limits if execution_limits is not None else {}
+        self._persist_execution_limits = persist_execution_limits
         self._stopped = False
 
     def _now(self) -> float:
@@ -55,6 +59,16 @@ class AutomationDispatcher:
             self._cooldowns.clear()
         else:
             self._cooldowns.pop(automation_id, None)
+
+    @staticmethod
+    def _period_key(when: datetime, period: str) -> str:
+        if period == 'minute':
+            return when.strftime('%Y-%m-%dT%H:%M')
+        if period == 'hour':
+            return when.strftime('%Y-%m-%dT%H')
+        if period == 'day':
+            return when.strftime('%Y-%m-%d')
+        return when.strftime('%Y-%m')
 
     def abort(self, automation_id: str) -> bool:
         """Request cooperative abort; returns false if no run is active."""
@@ -124,6 +138,20 @@ class AutomationDispatcher:
                     message = "Automation changed while conditions were evaluated"
                     await self._log(automation_id, "skipped", message, triggered_at)
                     return DispatchResult(automation_id, trigger_id, "skipped", message)
+                execution = getattr(latest, 'execution', {}) or {}
+                max_runs = execution.get('max_runs')
+                period = execution.get('period')
+                if max_runs is not None:
+                    period_key = self._period_key(triggered_at, period)
+                    usage = self._execution_limits.get(automation_id, {})
+                    used = usage.get('count', 0) if usage.get('period_key') == period_key else 0
+                    if used >= max_runs:
+                        message = f"Execution limit reached ({max_runs} per {period})"
+                        await self._log(automation_id, "limit", message, triggered_at)
+                        return DispatchResult(automation_id, trigger_id, "limit", message)
+                    self._execution_limits[automation_id] = {"period_key": period_key, "count": used + 1}
+                    if self._persist_execution_limits is not None:
+                        await self._persist_execution_limits()
                 run_payload = dict(payload or {})
                 run_payload["_abort_event"] = abort_event
                 executed = await self._execute_actions(latest, trigger_id, triggered_at, run_payload)
