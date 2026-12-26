@@ -734,5 +734,6 @@
   "automation.presence_trackers": "Device trackers (optional)",
   "automation.add_tracker": "Add device tracker",
   "automation.presence_trackers_help": "All defined device trackers are listed here. Add other trackers through the entity picker.",
-  "automation.no_trackers": "No defined device trackers available."
+  "automation.no_trackers": "No defined device trackers available.",
+  "automation.selected_extra_trackers": "Additionally selected via the entity picker"
 }
