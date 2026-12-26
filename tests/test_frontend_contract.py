@@ -521,6 +521,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
+
+    def test_used_entities_automation_usage_supports_legacy_targets_and_viewers(self):
+        entities_card = self.source.split("class ZeitplanEntitiesCard", 1)[1].split(
+            "if(!customElements.get('zeitplan-entities-card'))", 1
+        )[0]
+        self.assertIn("action.config?.entity_id", entities_card)
+        self.assertIn("profile?.permissions?.view", entities_card)
+        self.assertIn("zeitplan/automation/list", entities_card)
+
 if __name__ == "__main__":
     unittest.main()
 
