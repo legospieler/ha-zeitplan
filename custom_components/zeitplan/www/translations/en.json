@@ -749,5 +749,12 @@
   "entities.schedules": "Schedules",
   "entities.automation_target": "Automation – target",
   "entities.automation_trigger": "Automation – trigger",
-  "entities.usages": "usages"
+  "entities.usages": "usages",
+  "editor.quickstart": "Quick start – choose a template",
+  "editor.quickstart_weekday": "Weekdays · 07:00",
+  "editor.quickstart_weekend": "Weekend · 09:00",
+  "editor.quickstart_sunset": "At sunset",
+  "editor.summary_schedule": "{targets} actions · {days} · {time}",
+  "editor.no_days": "No weekdays selected",
+  "editor.summary_event": "Trigger: {trigger} · {entities} entities · {actions} actions"
 }
