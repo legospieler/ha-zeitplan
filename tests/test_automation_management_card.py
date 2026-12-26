@@ -242,7 +242,7 @@ class AutomationManagementCardTests(unittest.TestCase):
 
 
 
-    def test_household_presence_trigger_has_person_subset_selector_and_persists_selection(self):
+    def test_all_arrival_and_departure_triggers_offer_people_and_optional_device_trackers(self):
         editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
@@ -250,16 +250,24 @@ class AutomationManagementCardTests(unittest.TestCase):
             "event-household-people",
             "event-household-search",
             "event-household-list",
-            "householdPresenceEvents=['first_arrival','any_arrival','any_departure','last_departure']",
+            "event-presence-trackers",
+            "event-presence-tracker-list",
+            "event-add-presence-tracker",
+            "arrivalAbsenceEvents=['arrival','departure','any_arrival','any_departure','first_arrival','last_departure']",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
+            "(this.data?.location_entities||[]).filter(item=>item.domain==='device_tracker')",
             "selectedEntityValues.add(input.value)",
+            "entities.splice(0,entities.length,...people,...trackers)",
             "entity_ids:entities",
             "validation.person_required",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, editor)
-        self.assertIn("automation.household_people", self.source)
-        self.assertIn("automation.search_person", self.source)
+        self.assertIn("selectedValues.add(entity)", self.source)
+        self.assertIn("presenceDomains:['device_tracker']", self.source)
+        self.assertIn("automation.presence_people", self.source)
+        self.assertIn("automation.presence_trackers", self.source)
+        self.assertIn("automation.add_tracker", self.source)
 
     def test_presence_trigger_picker_uses_access_filtered_location_entities_even_when_ungrouped(self):
         picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
@@ -267,7 +275,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         )[0]
         self.assertIn("(data.location_entities || []).map(item => item.entity_id)", picker)
         self.assertIn("(presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)", picker)
-        self.assertIn("presenceOnly || ['person', 'device_tracker'].includes(id.split('.')[0])", picker)
+        self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
 
 if __name__ == "__main__":

@@ -251,6 +251,37 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.fire(people[1], state("not_home"), state("home"))
         self.assertEqual([item[0] for item in self.dispatches], ["automation.first"])
 
+    async def test_first_arrival_counts_selected_device_trackers_as_household_members(self):
+        members = ["person.alex", "device_tracker.phone"]
+        self.current_states.update({
+            members[0]: state("home"),
+            members[1]: state("not_home"),
+        })
+        self.automations = [automation("presence", {
+            "entity_ids": members, "event": "first_arrival"
+        }, automation_id="automation.first")]
+        self.manager.start()
+
+        await self.fire("device_tracker.phone", state("not_home"), state("home"))
+        self.assertEqual(self.dispatches, [])
+
+    async def test_last_departure_waits_for_selected_device_tracker_to_leave(self):
+        members = ["person.alex", "device_tracker.phone"]
+        self.current_states.update({
+            members[0]: state("home"),
+            members[1]: state("home"),
+        })
+        self.automations = [automation("presence", {
+            "entity_ids": members, "event": "last_departure"
+        }, automation_id="automation.last")]
+        self.manager.start()
+
+        await self.fire("person.alex", state("home"), state("not_home"))
+        self.current_states[members[0]] = state("not_home")
+        self.assertEqual(self.dispatches, [])
+        await self.fire("device_tracker.phone", state("home"), state("not_home"))
+        self.assertEqual([item[0] for item in self.dispatches], ["automation.last"])
+
     async def test_anyone_arrives_fires_when_another_person_is_already_home(self):
         people = ["person.alex", "person.sam"]
         self.current_states.update({people[0]: state("home"), people[1]: state("not_home")})

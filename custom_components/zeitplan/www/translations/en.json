@@ -728,5 +728,11 @@
   "automation.weekday.sun": "Sun",
   "automation.household_people": "Which people count as household members?",
   "automation.search_person": "Search people",
-  "automation.household_people_help": "Only these selected people are counted for first/last arrival and any arrival/departure."
+  "automation.household_people_help": "Only these selected people are counted for first/last arrival and any arrival/departure.",
+  "automation.presence_people": "People",
+  "automation.presence_people_help": "Select at least one person. Device trackers can be included as well.",
+  "automation.presence_trackers": "Device trackers (optional)",
+  "automation.add_tracker": "Add device tracker",
+  "automation.presence_trackers_help": "All defined device trackers are listed here. Add other trackers through the entity picker.",
+  "automation.no_trackers": "No defined device trackers available."
 }

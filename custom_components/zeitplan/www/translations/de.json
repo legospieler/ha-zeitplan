@@ -728,5 +728,11 @@
   "automation.weekday.sun": "So",
   "automation.household_people": "Welche Personen zählen zum Haushalt?",
   "automation.search_person": "Person suchen",
-  "automation.household_people_help": "Nur diese ausgewählten Personen werden für erste/letzte Ankunft und beliebige Ankunft/Abfahrt berücksichtigt."
+  "automation.household_people_help": "Nur diese ausgewählten Personen werden für erste/letzte Ankunft und beliebige Ankunft/Abfahrt berücksichtigt.",
+  "automation.presence_people": "Personen",
+  "automation.presence_people_help": "Mindestens eine Person auswählen. Geräte-Tracker können zusätzlich berücksichtigt werden.",
+  "automation.presence_trackers": "Geräte-Tracker (optional)",
+  "automation.add_tracker": "Geräte-Tracker hinzufügen",
+  "automation.presence_trackers_help": "Alle definierten Geräte-Tracker stehen hier zur Auswahl. Weitere Tracker können über den Entity-Picker hinzugefügt werden.",
+  "automation.no_trackers": "Keine definierten Geräte-Tracker vorhanden."
 }
