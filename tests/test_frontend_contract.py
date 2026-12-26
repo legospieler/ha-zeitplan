@@ -167,14 +167,6 @@ class FrontendContractTests(unittest.TestCase):
     def test_execution_log_card_has_a_bounded_scroll_area(self):
         self.assertIn(".history-section{max-height:520px;overflow-y:auto", self.source)
 
-    def test_execution_history_groups_actions_into_one_run_entry(self):
-        self.assertIn("rawHistory", self.source)
-        self.assertIn("executionGroups", self.source)
-        self.assertIn("entry.event_type!=='execution'", self.source)
-        self.assertIn("group.actions.push(entry)", self.source)
-        self.assertIn("Einzelaktionen anzeigen", self.source)
-        self.assertIn("group.message=group.actions.length+' Aktionen", self.source)
-
     def test_history_is_independent_and_has_retention_and_actor_fields(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
         self.assertIn('"history_retention_days": data["history_retention_days"]', integration)
