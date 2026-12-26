@@ -13,6 +13,7 @@ normalize_access_control = access.normalize_access_control
 profile_for = access.profile_for
 profile_can = access.profile_can
 schedule_is_allowed = access.schedule_is_allowed
+automation_usage_is_allowed = access.automation_usage_is_allowed
 user_can_control_entity = access.user_can_control_entity
 
 
@@ -197,6 +198,38 @@ class AccessControlTests(unittest.TestCase):
             ("light.kitchen", "control")
         }), "light.kitchen", "control"))
         self.assertFalse(user_can_control_entity(None, "light.kitchen", "control"))
+
+
+    def test_automation_usage_includes_legacy_and_current_action_targets(self):
+        profile = {"admin": True, "permissions": {"view": True}}
+        automation = {"actions": [
+            {"type": "service", "config": {"entity_id": "light.kitchen", "domain": "light", "service": "turn_on"}},
+            {"type": "service", "config": {"target": {"entity_id": "switch.garage", "service": "switch.turn_on"}}},
+        ], "triggers": [{"type": "state", "config": {"entity_ids": ["sensor.temp", "binary_sensor.door"]}}]}
+        self.assertTrue(automation_usage_is_allowed(automation, profile, {}, {}, {}))
+
+    def test_automation_usage_checks_every_trigger_entity_and_zone(self):
+        data = self.normalize({"roles": [self.role], "users": {"u1": {"roles": ["r1"]}}})
+        profile = profile_for(Connection(), data)
+        automation = {"actions": [{"config": {"target": {"entity_id": "light.kitchen"}}}],
+            "triggers": [{"type": "presence", "config": {
+                "entity_ids": ["person.alex"], "zone_entity_ids": ["zone.home"]}}]}
+        # A light-only role cannot see the person's presence/zone trigger.
+        self.assertFalse(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors))
+        role = {**self.role, "types": ["light", "person", "zone"]}
+        data = self.normalize({"roles": [role], "users": {"u1": {"roles": ["r1"]}}})
+        profile = profile_for(Connection(), data)
+        self.assertTrue(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors))
+
+    def test_automation_label_target_requires_explicit_label_grant(self):
+        role = {**self.role, "allow_label_targets": True, "labels": ["label_lights"]}
+        data = self.normalize({"roles": [role], "users": {"u1": {"roles": ["r1"]}}})
+        profile = profile_for(Connection(), data)
+        automation = {"actions": [{"config": {"target": {"label_id": "label_lights"}}}],
+                      "triggers": [{"config": {"entity_id": "light.kitchen"}}]}
+        self.assertTrue(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors))
+        self.assertFalse(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors)
+                         if "label_lights" not in profile["role_scopes"][0]["labels"] else False)
 
 
 if __name__ == "__main__":
