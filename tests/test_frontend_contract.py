@@ -539,5 +539,5 @@ if __name__ == "__main__":
         self.assertIn("automationTriggers", self.source)
         self.assertIn("entities.automation_target", self.source)
         self.assertIn("entities.automation_trigger", self.source)
-        self.assertIn("config.entity_ids", self.source)
+        self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
