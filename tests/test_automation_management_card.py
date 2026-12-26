@@ -252,6 +252,7 @@ class AutomationManagementCardTests(unittest.TestCase):
             "event-household-list",
             "event-presence-trackers",
             "event-presence-tracker-list",
+            "event-presence-extra-trackers",
             "event-add-presence-tracker",
             "arrivalAbsenceEvents=['arrival','departure','any_arrival','any_departure','first_arrival','last_departure']",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
@@ -265,15 +266,16 @@ class AutomationManagementCardTests(unittest.TestCase):
                 self.assertIn(token, editor)
         self.assertIn("selectedValues.add(entity)", self.source)
         self.assertIn("presenceDomains:['device_tracker']", self.source)
+        self.assertIn("presenceAllEntities:true", self.source)
         self.assertIn("automation.presence_people", self.source)
         self.assertIn("automation.presence_trackers", self.source)
         self.assertIn("automation.add_tracker", self.source)
 
-    def test_presence_trigger_picker_uses_access_filtered_location_entities_even_when_ungrouped(self):
+    def test_presence_person_picker_uses_location_catalogue_and_tracker_picker_uses_all_entities(self):
         picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
             "// Track live card instances", 1
         )[0]
-        self.assertIn("(data.location_entities || []).map(item => item.entity_id)", picker)
+        self.assertIn("(presenceAllEntities ? (data.all_entities || []) : (data.location_entities || []).map(item => item.entity_id))", picker)
         self.assertIn("(presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)", picker)
         self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
