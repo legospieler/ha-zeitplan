@@ -540,6 +540,19 @@ class FrontendContractTests(unittest.TestCase):
                         "editor.quickstart_sunset", "editor.summary_schedule", "editor.summary_event"):
                 self.assertTrue(translations.get(key), (locale, key))
 
+    def test_creation_assistant_has_templates_action_guidance_and_optional_conditions(self):
+        for token in ("data-schedule-preset=\"daily\"", "data-schedule-preset=\"sunrise\"",
+                      "data-event-preset=\"state\"", "target.choose_first",
+                      "target.what_should_happen", "editor.optional_conditions",
+                      "editor.conditions_active", "updateScheduleSummary", "updateEventSummary"):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.quickstart_daily", "editor.quickstart_sunrise", "editor.optional_conditions",
+                        "editor.conditions_active", "editor.no_conditions", "automation.template_state",
+                        "target.what_should_happen", "target.choose_first"):
+                self.assertTrue(translations.get(key), (locale, key))
+
 if __name__ == "__main__":
     unittest.main()
 
