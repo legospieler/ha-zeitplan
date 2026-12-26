@@ -173,7 +173,7 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
     if max_runs is not None or period is not None:
         if type(max_runs) is not int or not 1 <= max_runs <= 100000:
             raise AutomationError('Execution limit must be an integer between 1 and 100000')
-        if period not in {'minute', 'hour', 'day', 'month'}:
+        if not isinstance(period, str) or period not in {'minute', 'hour', 'day', 'month'}:
             raise AutomationError('Execution limit period must be minute, hour, day or month')
         normalized_execution.update({'max_runs': max_runs, 'period': period})
     execution = normalized_execution
