@@ -218,6 +218,58 @@ def schedule_is_allowed(schedule: dict[str, Any], profile: dict[str, Any] | None
 
 
 
+def automation_usage_is_allowed(automation: dict[str, Any], profile: dict[str, Any] | None,
+                                entity_groups: dict[str, list[str]], entity_areas: dict[str, str],
+                                entity_floors: dict[str, str]) -> bool:
+    """Check whether every entity reference in an automation is visible to a user.
+
+    Both current action targets and the legacy config.entity_id action format are
+    included. Trigger entities and zone references are treated like schedule
+    condition entities and must all be inside the user's entity scope.
+    """
+    targets: list[dict[str, Any]] = []
+    referenced: set[str] = set()
+    for action in automation.get("actions", []):
+        if not isinstance(action, dict):
+            continue
+        config = action.get("config") or {}
+        target = config.get("target")
+        if isinstance(target, dict):
+            if target.get("label_id"):
+                targets.append({"label_id": target["label_id"]})
+                referenced.add("label:" + str(target["label_id"]))
+            elif isinstance(target.get("entity_id"), str):
+                targets.append({"entity_id": target["entity_id"]})
+                referenced.add(target["entity_id"])
+        elif isinstance(config.get("entity_id"), str):
+            targets.append({"entity_id": config["entity_id"]})
+            referenced.add(config["entity_id"])
+
+    for trigger in automation.get("triggers", []):
+        if not isinstance(trigger, dict):
+            continue
+        config = trigger.get("config") or {}
+        for key in ("entity_id", "zone_entity_id"):
+            value = config.get(key)
+            if isinstance(value, str) and value:
+                referenced.add(value)
+        for key in ("entity_ids", "zone_entity_ids"):
+            values = config.get(key, [])
+            if isinstance(values, list):
+                referenced.update(value for value in values if isinstance(value, str) and value)
+
+    if not referenced:
+        return False
+    condition = {"operator": "and", "children": [
+        {"type": "binary", "entity_id": entity_id}
+        for entity_id in sorted(value for value in referenced if not value.startswith("label:"))
+    ]}
+    return schedule_is_allowed(
+        {"targets": targets, "condition": condition},
+        profile, entity_groups, entity_areas, entity_floors,
+    )
+
+
 def user_can_control_entity(user: Any, entity_id: str, policy: str) -> bool:
     """Return whether an active Home Assistant user may control an entity."""
     permissions = getattr(user, "permissions", None)
