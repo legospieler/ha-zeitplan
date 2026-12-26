@@ -1608,7 +1608,7 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
   static getStubConfig() { return {title:'Zeitplan – Übersicht – Verwendete Zielentitäten'}; }
   setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Verwendete Zielentitäten',card_view:'entities'}); }
   async refresh() {
-    try { this.data=await this.ws({type:'zeitplan/list'}); this.automations=[]; if(this.data?.access_profile?.admin){try{this.automations=await this.ws({type:'zeitplan/automation/list'});}catch(error){this.automations=[];}} if(this.querySelector('dialog[open]')){this._pendingRender=true;return;} this._pendingRender=false;this.render(); }
+    try { this.data=await this.ws({type:'zeitplan/list'}); this.automations=[]; if(this.data?.access_profile?.admin||this.data?.access_profile?.permissions?.view){try{this.automations=await this.ws({type:'zeitplan/automation/list'});}catch(error){this.automations=[];}} if(this.querySelector('dialog[open]')){this._pendingRender=true;return;} this._pendingRender=false;this.render(); }
     catch(error){if(this.querySelector('dialog[open]')){this._pendingRender=true;return;}this.innerHTML='<ha-card><div style="padding:16px">'+this.t('error.integration_unavailable')+' '+esc(error.message)+'</div></ha-card>';}
   }
   render() {
@@ -1639,7 +1639,7 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
     }));
     const addAutomationUsage=(map,entityId,automation)=>{if(!entityId)return;if(!map.has(entityId))map.set(entityId,[]);if(!map.get(entityId).some(item=>item.id===automation.id))map.get(entityId).push(automation);};
     (this.automations||[]).forEach(automation=>{
-      (automation.actions||[]).forEach(action=>{const target=action.config?.target||{};if(target.entity_id)addAutomationUsage(automationTargets,target.entity_id,automation);if(target.label_id)Object.entries(effectiveEntityLabels).forEach(([entityId,assigned])=>{if((assigned||[]).includes(target.label_id))addAutomationUsage(automationTargets,entityId,automation);});});
+      (automation.actions||[]).forEach(action=>{const target=action.config?.target||{};const legacyEntityId=action.config?.entity_id;if(target.entity_id)addAutomationUsage(automationTargets,target.entity_id,automation);else if(legacyEntityId)addAutomationUsage(automationTargets,legacyEntityId,automation);if(target.label_id)Object.entries(effectiveEntityLabels).forEach(([entityId,assigned])=>{if((assigned||[]).includes(target.label_id))addAutomationUsage(automationTargets,entityId,automation);});});
       (automation.triggers||[]).forEach(trigger=>{const c=trigger.config||{};[c.entity_id,...(c.entity_ids||[]),c.zone_entity_id,...(c.zone_entity_ids||[])].filter(id=>typeof id==='string'&&id.includes('.')).forEach(id=>addAutomationUsage(automationTriggers,id,automation));});
     });
     const labelScheduleHint=(schedule,entityId)=>{
