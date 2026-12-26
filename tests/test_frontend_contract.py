@@ -530,6 +530,16 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("profile?.permissions?.view", entities_card)
         self.assertIn("zeitplan/automation/list", entities_card)
 
+    def test_creation_editors_offer_quickstart_templates_and_live_summaries(self):
+        for token in ("data-schedule-preset", "data-presence-preset", "schedule-summary",
+                      "event-live-summary", "updateScheduleSummary", "updateEventSummary"):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.quickstart", "editor.quickstart_weekday", "editor.quickstart_weekend",
+                        "editor.quickstart_sunset", "editor.summary_schedule", "editor.summary_event"):
+                self.assertTrue(translations.get(key), (locale, key))
+
 if __name__ == "__main__":
     unittest.main()
 
