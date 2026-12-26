@@ -754,7 +754,15 @@
   "editor.quickstart_weekday": "Weekdays · 07:00",
   "editor.quickstart_weekend": "Weekend · 09:00",
   "editor.quickstart_sunset": "At sunset",
-  "editor.summary_schedule": "{targets} actions · {days} · {time}",
+  "editor.summary_schedule": "{targets} actions · {days} · {time} · {conditionText}",
   "editor.no_days": "No weekdays selected",
-  "editor.summary_event": "Trigger: {trigger} · {entities} entities · {actions} actions"
+  "editor.summary_event": "Trigger: {trigger} · {entities} entities · {actions} actions · {conditionText}",
+  "editor.quickstart_daily": "Every day · 08:00",
+  "editor.quickstart_sunrise": "At sunrise",
+  "editor.optional_conditions": "Optional conditions",
+  "editor.conditions_active": "{count} conditions active",
+  "editor.no_conditions": "No additional conditions",
+  "automation.template_state": "When state changes",
+  "target.what_should_happen": "What should happen?",
+  "target.choose_first": "Choose a device or entity first. Matching actions will then appear."
 }
