@@ -147,7 +147,7 @@ class AutomationDispatcher:
                     used = usage.get('count', 0) if usage.get('period_key') == period_key else 0
                     if used >= max_runs:
                         message = f"Execution limit reached ({max_runs} per {period})"
-                        await self._log(automation_id, "limit", message, triggered_at)
+                        await self._log(automation_id, "skipped", message, triggered_at)
                         return DispatchResult(automation_id, trigger_id, "limit", message)
                     self._execution_limits[automation_id] = {"period_key": period_key, "count": used + 1}
                     if self._persist_execution_limits is not None:
