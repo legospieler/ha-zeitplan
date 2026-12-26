@@ -745,5 +745,9 @@
   "automation.period_day": "Per day",
   "automation.period_month": "Per month",
   "automation.limit_help": "Applies to the entire automation. Each complete run counts once. The limit resets at the start of the period. Unlimited by default.",
-  "automation.limit_invalid": "Enter a whole number between 1 and 100000."
+  "automation.limit_invalid": "Enter a whole number between 1 and 100000.",
+  "entities.schedules": "Schedules",
+  "entities.automation_target": "Automation – target",
+  "entities.automation_trigger": "Automation – trigger",
+  "entities.usages": "usages"
 }

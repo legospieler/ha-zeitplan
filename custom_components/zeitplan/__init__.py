@@ -20,7 +20,7 @@ from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .history import normalize_history_retention_days, prune_history_entries
-from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin)
+from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin, automation_usage_is_allowed)
 from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
@@ -1610,9 +1610,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     @websocket_api.websocket_command({vol.Required("type"): "zeitplan/automation/list"})
     @websocket_api.async_response
     async def ws_automation_list(hass, connection, msg):
-        if not require_admin(connection, msg["id"]):
+        profile, _areas, entity_areas, _floors, entity_floors = access_context(connection)
+        if profile is None or not profile_can(profile, "view"):
+            connection.send_error(msg["id"], "not_authorized", "Keine Berechtigung zum Anzeigen der Automationen")
             return
-        connection.send_result(msg["id"], [item.to_dict() for item in data["automations"]])
+        entity_groups = data["access_control"]["entity_groups"]
+        visible = []
+        for item in data["automations"]:
+            automation = item.to_dict()
+            if automation_usage_is_allowed(
+                automation, profile, entity_groups, entity_areas, entity_floors
+            ):
+                visible.append(automation)
+        connection.send_result(msg["id"], visible)
 
     @websocket_api.websocket_command({
         vol.Required("type"): "zeitplan/automation/save",

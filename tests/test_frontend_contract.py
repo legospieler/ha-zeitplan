@@ -521,6 +521,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
+
+    def test_used_entities_automation_usage_supports_legacy_targets_and_viewers(self):
+        entities_card = self.source.split("class ZeitplanEntitiesCard", 1)[1].split(
+            "if(!customElements.get('zeitplan-entities-card'))", 1
+        )[0]
+        self.assertIn("action.config?.entity_id", entities_card)
+        self.assertIn("profile?.permissions?.view", entities_card)
+        self.assertIn("zeitplan/automation/list", entities_card)
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -532,3 +541,12 @@ if __name__ == "__main__":
         self.assertIn("labels:this.selectedChecks('role-labels')", self.source)
         self.assertIn("allow_entity_targets:dialog.querySelector('#role-allow-entity-targets').checked", self.source)
         self.assertIn("allow_label_targets:dialog.querySelector('#role-allow-label-targets').checked", self.source)
+
+    def test_used_entities_overview_includes_automation_targets_and_triggers(self):
+        self.assertIn("zeitplan/automation/list", self.source)
+        self.assertIn("automationTargets", self.source)
+        self.assertIn("automationTriggers", self.source)
+        self.assertIn("entities.automation_target", self.source)
+        self.assertIn("entities.automation_trigger", self.source)
+        self.assertIn("c.entity_ids", self.source)
+        self.assertIn("action.config?.target", self.source)
