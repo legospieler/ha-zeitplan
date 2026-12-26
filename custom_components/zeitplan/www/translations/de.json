@@ -749,5 +749,12 @@
   "entities.schedules": "Zeitpläne",
   "entities.automation_target": "Automation – Ziel",
   "entities.automation_trigger": "Automation – Auslöser",
-  "entities.usages": "Verwendungen"
+  "entities.usages": "Verwendungen",
+  "editor.quickstart": "Schnellstart – Vorlage auswählen",
+  "editor.quickstart_weekday": "Werktags · 07:00",
+  "editor.quickstart_weekend": "Wochenende · 09:00",
+  "editor.quickstart_sunset": "Bei Sonnenuntergang",
+  "editor.summary_schedule": "{targets} Aktionen · {days} · {time}",
+  "editor.no_days": "Keine Wochentage gewählt",
+  "editor.summary_event": "Auslöser: {trigger} · {entities} Entitäten · {actions} Aktionen"
 }
