@@ -735,5 +735,15 @@
   "automation.add_tracker": "Add device tracker",
   "automation.presence_trackers_help": "All defined device trackers are listed here. Add other trackers through the entity picker.",
   "automation.no_trackers": "No defined device trackers available.",
-  "automation.selected_extra_trackers": "Additionally selected via the entity picker"
+  "automation.selected_extra_trackers": "Additionally selected via the entity picker",
+  "automation.execution_limit": "Execution limit",
+  "automation.limit_enabled": "Enable execution limit",
+  "automation.limit_count": "Maximum executions",
+  "automation.limit_period": "Period",
+  "automation.period_minute": "Per minute",
+  "automation.period_hour": "Per hour",
+  "automation.period_day": "Per day",
+  "automation.period_month": "Per month",
+  "automation.limit_help": "Applies to the entire automation. Each complete run counts once. The limit resets at the start of the period. Unlimited by default.",
+  "automation.limit_invalid": "Enter a whole number between 1 and 100000."
 }

@@ -412,6 +412,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "schedules": schedules,
         "automations": automations,
         "history": saved.get("history", []),
+        "execution_limits": saved.get("execution_limits") or {},
         "history_retention_days": normalize_history_retention_days(saved.get("history_retention_days", 90)),
         "entity_locks": saved.get("entity_locks") or {},
         "engine_safety": saved.get("engine_safety") or {},
@@ -434,6 +435,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "schedules": data["schedules"],
                 "automations": [item.to_dict() for item in data["automations"]],
                 "history": data["history"],
+                "execution_limits": data["execution_limits"],
                 "history_retention_days": data["history_retention_days"],
                 "entity_locks": data["entity_locks"],
                 "engine_safety": data.get("engine_safety", {}),
@@ -785,6 +787,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         execute_actions=execute_automation_actions,
         log=log_dispatch,
         max_concurrent=1,
+        execution_limits=data["execution_limits"],
+        persist_execution_limits=persist,
     )
     data["dispatcher"] = dispatcher
     entry.async_on_unload(dispatcher.stop)
