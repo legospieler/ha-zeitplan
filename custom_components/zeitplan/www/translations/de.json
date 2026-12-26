@@ -735,5 +735,15 @@
   "automation.add_tracker": "Geräte-Tracker hinzufügen",
   "automation.presence_trackers_help": "Alle definierten Geräte-Tracker stehen hier zur Auswahl. Weitere Tracker können über den Entity-Picker hinzugefügt werden.",
   "automation.no_trackers": "Keine definierten Geräte-Tracker vorhanden.",
-  "automation.selected_extra_trackers": "Zusätzlich über den Entitäts-Picker ausgewählt"
+  "automation.selected_extra_trackers": "Zusätzlich über den Entitäts-Picker ausgewählt",
+  "automation.execution_limit": "Ausführungsbegrenzung",
+  "automation.limit_enabled": "Ausführungsbegrenzung aktivieren",
+  "automation.limit_count": "Maximale Ausführungen",
+  "automation.limit_period": "Zeitraum",
+  "automation.period_minute": "Pro Minute",
+  "automation.period_hour": "Pro Stunde",
+  "automation.period_day": "Pro Tag",
+  "automation.period_month": "Pro Monat",
+  "automation.limit_help": "Gilt für die gesamte Automation. Jeder vollständige Lauf zählt einmal. Das Limit wird zum Beginn des Zeitraums zurückgesetzt. Standardmäßig unbegrenzt.",
+  "automation.limit_invalid": "Bitte eine ganze Zahl zwischen 1 und 100000 eingeben."
 }
