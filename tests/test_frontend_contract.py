@@ -532,3 +532,12 @@ if __name__ == "__main__":
         self.assertIn("labels:this.selectedChecks('role-labels')", self.source)
         self.assertIn("allow_entity_targets:dialog.querySelector('#role-allow-entity-targets').checked", self.source)
         self.assertIn("allow_label_targets:dialog.querySelector('#role-allow-label-targets').checked", self.source)
+
+    def test_used_entities_overview_includes_automation_targets_and_triggers(self):
+        self.assertIn("zeitplan/automation/list", self.source)
+        self.assertIn("automationTargets", self.source)
+        self.assertIn("automationTriggers", self.source)
+        self.assertIn("entities.automation_target", self.source)
+        self.assertIn("entities.automation_trigger", self.source)
+        self.assertIn("config.entity_ids", self.source)
+        self.assertIn("action.config?.target", self.source)
