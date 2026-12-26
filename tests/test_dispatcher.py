@@ -244,6 +244,37 @@ class DispatcherTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status, "stopped")
         self.assertEqual(self.action_calls, [])
 
+    async def test_execution_limit_counts_whole_runs_and_resets_at_calendar_period(self):
+        automation = self.definitions["automation.one"]
+        automation.execution = {"max_runs": 2, "period": "day"}
+        persisted = []
+        async def persist():
+            persisted.append(True)
+        self.dispatcher = AutomationDispatcher(
+            resolve_automation=lambda ident: self.definitions.get(ident),
+            evaluate_conditions=self.dispatcher._evaluate_conditions,
+            execute_actions=self.dispatcher._execute_actions,
+            log=self.dispatcher._log,
+            execution_limits={},
+            persist_execution_limits=persist,
+        )
+        self.assertEqual((await self.dispatch()).status, "executed")
+        self.assertEqual((await self.dispatch()).status, "executed")
+        blocked = await self.dispatch()
+        self.assertEqual(blocked.status, "limit")
+        self.assertEqual(len(self.action_calls), 2)
+        self.assertEqual(len(persisted), 2)
+        next_day = self.now.replace(day=self.now.day + 1)
+        result = await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", next_day, {}
+        )
+        self.assertEqual(result.status, "executed")
+
+    async def test_execution_limit_is_unlimited_when_not_configured(self):
+        for _ in range(5):
+            self.assertEqual((await self.dispatch()).status, "executed")
+        self.assertEqual(len(self.action_calls), 5)
+
 
 if __name__ == "__main__":
     unittest.main()
