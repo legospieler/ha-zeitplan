@@ -939,6 +939,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     });
     d.addEventListener('change',updateScheduleSummary);
     d.addEventListener('input',updateScheduleSummary);
+    d.addEventListener('click',updateScheduleSummary);
     updateScheduleSummary();
     const nameInput=d.querySelector('#name');
     nameInput.dataset.manuallyEdited='false';
@@ -1969,7 +1970,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       nameSection.append(nameHeading,nameLabel,nameInput);
       if(enabledLabel)nameSection.append(enabledLabel);
       actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-      conditionsSection.querySelector('summary h4').textContent=this.t('automation.conditions');
+      conditionsSection.querySelector('summary h4').textContent=this.t('editor.optional_conditions');
       eventTitle.after(triggerSection);
       triggerSection.after(actionSection);
       actionSection.after(weekdaysSection);
@@ -2004,6 +2005,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     });
     dialog.addEventListener('change',updateEventSummary);
     dialog.addEventListener('input',updateEventSummary);
+    dialog.addEventListener('click',updateEventSummary);
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     updateEventSummary();
     const stateChoices=id=>{
