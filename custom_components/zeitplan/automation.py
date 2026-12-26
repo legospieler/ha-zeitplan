@@ -167,7 +167,16 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
     cooldown = execution.get('cooldown_seconds', 0)
     if type(cooldown) not in (int, float) or not 0 <= cooldown <= 86400:
         raise AutomationError('Cooldown must be between 0 and 86400 seconds')
-    execution = {'cooldown_seconds': float(cooldown)} if 'cooldown_seconds' in execution else {}
+    normalized_execution = {'cooldown_seconds': float(cooldown)} if 'cooldown_seconds' in execution else {}
+    max_runs = execution.get('max_runs')
+    period = execution.get('period')
+    if max_runs is not None or period is not None:
+        if type(max_runs) is not int or not 1 <= max_runs <= 100000:
+            raise AutomationError('Execution limit must be an integer between 1 and 100000')
+        if period not in {'minute', 'hour', 'day', 'month'}:
+            raise AutomationError('Execution limit period must be minute, hour, day or month')
+        normalized_execution.update({'max_runs': max_runs, 'period': period})
+    execution = normalized_execution
 
     return AutomationDefinition(
         id=automation_id,
