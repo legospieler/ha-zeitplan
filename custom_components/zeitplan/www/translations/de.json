@@ -745,5 +745,9 @@
   "automation.period_day": "Pro Tag",
   "automation.period_month": "Pro Monat",
   "automation.limit_help": "Gilt für die gesamte Automation. Jeder vollständige Lauf zählt einmal. Das Limit wird zum Beginn des Zeitraums zurückgesetzt. Standardmäßig unbegrenzt.",
-  "automation.limit_invalid": "Bitte eine ganze Zahl zwischen 1 und 100000 eingeben."
+  "automation.limit_invalid": "Bitte eine ganze Zahl zwischen 1 und 100000 eingeben.",
+  "entities.schedules": "Zeitpläne",
+  "entities.automation_target": "Automation – Ziel",
+  "entities.automation_trigger": "Automation – Auslöser",
+  "entities.usages": "Verwendungen"
 }
