@@ -91,6 +91,7 @@ function openZeitplanEntityPicker(host, dialog, {
     const labelMatches = id => !labelId
       || (labelId === '__none__' ? (entityLabels[id] || []).length === 0 : (entityLabels[id] || []).includes(labelId));
     const selectable = allowed.filter(id => groupMatches(id) && labelMatches(id)
+      && (!presenceOnly || ['person', 'device_tracker'].includes(id.split('.')[0]))
       && (!presenceOnly || presenceDomains.includes(id.split('.')[0])));
     if (selected && !selectable.includes(selected)) {
       selected = '';
