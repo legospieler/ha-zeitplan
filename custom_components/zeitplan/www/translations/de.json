@@ -734,5 +734,6 @@
   "automation.presence_trackers": "Geräte-Tracker (optional)",
   "automation.add_tracker": "Geräte-Tracker hinzufügen",
   "automation.presence_trackers_help": "Alle definierten Geräte-Tracker stehen hier zur Auswahl. Weitere Tracker können über den Entity-Picker hinzugefügt werden.",
-  "automation.no_trackers": "Keine definierten Geräte-Tracker vorhanden."
+  "automation.no_trackers": "Keine definierten Geräte-Tracker vorhanden.",
+  "automation.selected_extra_trackers": "Zusätzlich über den Entitäts-Picker ausgewählt"
 }
