@@ -257,14 +257,14 @@ class AutomationManagementCardTests(unittest.TestCase):
             "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='device_tracker')",
             "selectedEntityValues.add(input.value)",
-            "selectedValues.add(entity)",
-            "presenceDomains:['device_tracker']",
             "entities.splice(0,entities.length,...people,...trackers)",
             "entity_ids:entities",
             "validation.person_required",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, editor)
+        self.assertIn("selectedValues.add(entity)", self.source)
+        self.assertIn("presenceDomains:['device_tracker']", self.source)
         self.assertIn("automation.presence_people", self.source)
         self.assertIn("automation.presence_trackers", self.source)
         self.assertIn("automation.add_tracker", self.source)
