@@ -1988,8 +1988,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     });
     dialog.addEventListener('change',updateEventSummary);
     dialog.addEventListener('input',updateEventSummary);
-    updateEventSummary();
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
+    updateEventSummary();
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
       const declaredOptions=[attrs.options,attrs.state_options,attrs.states].find(options=>Array.isArray(options)&&options.length>0);
