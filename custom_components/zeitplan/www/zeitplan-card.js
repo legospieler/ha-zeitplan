@@ -779,6 +779,7 @@ class ZeitplanCard extends HTMLElement {
     const selectedInterval=Math.max(1,Math.min(52,Number(s.interval_weeks)||1));
      const intervalOptions=Array.from({length:52},(_,i)=>'<option value="'+(i+1)+'" '+(selectedInterval===i+1?'selected':'')+'>'+(i===0?this.t('editor.every_week'):this.t('editor.every_n_weeks',{count:i+1}))+'</option>').join('');
     d.innerHTML='<div class="editor-title"><div><h3>'+(existing?this.t('editor.edit_schedule'):this.t('editor.create_schedule'))+'</h3><p class="muted-note">'+this.t('editor.intro')+'</p></div><button id="cancel" type="button" aria-label="'+this.t('common.close')+'">✕</button></div>'+
+      '<div class="zp-quickstart"><b>'+this.t('editor.quickstart')+'</b><button type="button" data-schedule-preset="weekday">'+this.t('editor.quickstart_weekday')+'</button><button type="button" data-schedule-preset="weekend">'+this.t('editor.quickstart_weekend')+'</button><button type="button" data-schedule-preset="sunset">'+this.t('editor.quickstart_sunset')+'</button></div><div id="schedule-summary" class="zp-live-summary" aria-live="polite"></div>'+
       '<section class="editor-section"><h4>'+this.t('editor.step_when')+'</h4><div class="grid"><div><label>'+this.t('editor.trigger')+'</label><select id="type"><option value="fixed">'+this.t('editor.at_time')+'</option><option value="sunrise">'+this.t('editor.at_sunrise')+'</option><option value="sunset">'+this.t('editor.at_sunset')+'</option></select></div><div id="fixedTimeField"><label>'+this.t('editor.time')+'</label><input id="time" type="time" value="'+esc(s.time)+'"></div></div><div id="sunOffsetField"><label>'+this.t('editor.sun_offset')+'</label><div class="offset-control"><input id="offset" type="number" min="-120" max="120" step="5" value="'+(s.offset||0)+'"><span>'+this.t('editor.minutes_range')+'</span></div></div></section>'+
       '<section class="editor-section"><h4>'+this.t('editor.step_actions')+'</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action add-target-below">'+'＋ '+this.t('editor.add_action')+'</button></section>'+
 
@@ -916,6 +917,28 @@ class ZeitplanCard extends HTMLElement {
     presenceMode.onchange=updatePresenceFields;updatePresenceFields();
 d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets(d);this.updateSuggestedScheduleName(d);};
     this.bindTargets(d);
+    const updateScheduleSummary=()=>{
+      const type=d.querySelector('#type')?.value||'fixed';
+      const time=type==='fixed'?d.querySelector('#time')?.value||'07:00':this.t(type==='sunrise'?'editor.at_sunrise':'editor.at_sunset');
+      const repeat=d.querySelector('[name="repeat"]:checked')?.value||'weekly';
+      const selectedDays=[...d.querySelectorAll('[data-day]:checked')].map(input=>input.parentElement.textContent.trim());
+      const targetCount=d.querySelectorAll('#targets > .target-edit').length;
+      const summary=d.querySelector('#schedule-summary');
+      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.annual'),targets:targetCount});
+    };
+    d.querySelectorAll('[data-schedule-preset]').forEach(button=>button.onclick=()=>{
+      const preset=button.dataset.schedulePreset;
+      d.querySelector('[name="repeat"][value="weekly"]').checked=true;
+      d.querySelectorAll('[data-day]').forEach(input=>input.checked=preset==='weekday'?[0,1,2,3,4].includes(Number(input.dataset.day)):[5,6].includes(Number(input.dataset.day)));
+      if(preset==='sunset'){d.querySelector('#type').value='sunset';}
+      else {d.querySelector('#type').value='fixed';d.querySelector('#time').value=preset==='weekend'?'09:00':'07:00';}
+      d.querySelector('#type').dispatchEvent(new Event('change',{bubbles:true}));
+      d.querySelector('[name="repeat"][value="weekly"]').dispatchEvent(new Event('change',{bubbles:true}));
+      updateScheduleSummary();
+    });
+    d.addEventListener('change',updateScheduleSummary);
+    d.addEventListener('input',updateScheduleSummary);
+    updateScheduleSummary();
     const nameInput=d.querySelector('#name');
     nameInput.dataset.manuallyEdited='false';
     nameInput.oninput=()=>{nameInput.dataset.manuallyEdited='true';};
@@ -1888,6 +1911,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     // Four numbered steps; the expandable conditions area follows without
     // a number because its own subsections are already numbered.
     const eventTitle=dialog.querySelector('.editor-title');
+    eventTitle?.insertAdjacentHTML('afterend','<div class="zp-quickstart"><b>'+esc(this.t('editor.quickstart'))+'</b><button type="button" data-presence-preset="first_arrival">'+esc(this.t('automation.first_arrival'))+'</button><button type="button" data-presence-preset="any_arrival">'+esc(this.t('automation.any_arrival'))+'</button><button type="button" data-presence-preset="any_departure">'+esc(this.t('automation.any_departure'))+'</button><button type="button" data-presence-preset="last_departure">'+esc(this.t('automation.last_departure'))+'</button></div><div id="event-live-summary" class="zp-live-summary" aria-live="polite"></div>');
     const actionSection=dialog.querySelector('#targets')?.closest('section.editor-section');
     const conditionsSection=dialog.querySelector('#event-conditions');
     const triggerType=dialog.querySelector('#event-trigger-type');
@@ -1948,6 +1972,23 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     modeSelect.value='simple';
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
+    const updateEventSummary=()=>{
+      const triggerKind=type.value==='presence'?dialog.querySelector('#event-presence').selectedOptions[0]?.textContent||'':this.t('automation.trigger_state');
+      const selectedCount=selectedEntityValues.size;
+      const actionCount=dialog.querySelectorAll('#targets > .target-edit').length;
+      const summary=dialog.querySelector('#event-live-summary');
+      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,actions:actionCount});
+    };
+    dialog.querySelectorAll('[data-presence-preset]').forEach(button=>button.onclick=()=>{
+      type.value='presence';
+      dialog.querySelector('#event-presence').value=button.dataset.presencePreset;
+      type.dispatchEvent(new Event('change',{bubbles:true}));
+      dialog.querySelector('#event-presence').dispatchEvent(new Event('change',{bubbles:true}));
+      updateEventSummary();
+    });
+    dialog.addEventListener('change',updateEventSummary);
+    dialog.addEventListener('input',updateEventSummary);
+    updateEventSummary();
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
