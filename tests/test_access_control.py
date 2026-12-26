@@ -228,8 +228,12 @@ class AccessControlTests(unittest.TestCase):
         automation = {"actions": [{"config": {"target": {"label_id": "label_lights"}}}],
                       "triggers": [{"config": {"entity_id": "light.kitchen"}}]}
         self.assertTrue(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors))
-        self.assertFalse(automation_usage_is_allowed(automation, profile, self.groups, self.areas, self.floors)
-                         if "label_lights" not in profile["role_scopes"][0]["labels"] else False)
+        denied_role = {**self.role, "allow_label_targets": False, "labels": []}
+        denied_data = self.normalize({"roles": [denied_role], "users": {"u1": {"roles": ["r1"]}}})
+        denied_profile = profile_for(Connection(), denied_data)
+        self.assertFalse(automation_usage_is_allowed(
+            automation, denied_profile, self.groups, self.areas, self.floors
+        ))
 
 
 if __name__ == "__main__":
