@@ -410,7 +410,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-label"', picker)
         self.assertIn("const entityLabels = data.entity_labels || {}", picker)
         self.assertIn("labelMatches(id)", picker)
-        self.assertIn("label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
+        self.assertIn("label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); })", picker)
 
 
     def test_used_entities_card_can_filter_by_assigned_labels(self):
@@ -506,7 +506,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const areaNames = new Map", picker)
         self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room-entities", picker)
-        self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
+        self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); })", picker)
         self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
         self.assertIn("data-picker-floor", picker)
         self.assertIn("data-picker-area", picker)
