@@ -768,5 +768,7 @@
   "editor.no_conditions": "Keine zusätzlichen Bedingungen",
   "automation.template_state": "Bei Zustandsänderung",
   "target.what_should_happen": "Was soll passieren?",
-  "target.choose_first": "Wähle zuerst ein Gerät oder eine Entität. Danach erscheinen passende Aktionen."
+  "target.choose_first": "Wähle zuerst ein Gerät oder eine Entität. Danach erscheinen passende Aktionen.",
+  "target.action_parameters": "Parameter als JSON (verfügbare Felder: {fields})",
+  "target.action_parameters_invalid": "Bitte gültige JSON-Parameter als Objekt eingeben."
 }
