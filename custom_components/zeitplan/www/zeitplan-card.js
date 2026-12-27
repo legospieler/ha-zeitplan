@@ -2186,6 +2186,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const nameInput=dialog.querySelector('#event-name');
     const nameLabel=nameInput?.previousElementSibling;
     const enabledLabel=dialog.querySelector('#event-enabled')?.closest('label');
+    let triggerSection,weekdaysSection,nameSection;
     if(eventTitle&&actionSection&&conditionsSection&&triggerStart&&nameInput&&nameLabel){
       const triggerNodes=[];
       for(let node=triggerStart;node&&node!==actionSection;){
@@ -2193,12 +2194,12 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         triggerNodes.push(node);
         node=next;
       }
-      const triggerSection=dialog.ownerDocument.createElement('section');
+      triggerSection=dialog.ownerDocument.createElement('section');
       triggerSection.className='editor-section';
       const triggerHeading=dialog.ownerDocument.createElement('h4');
       triggerHeading.textContent=this.t('automation.step_trigger');
       triggerSection.append(triggerHeading,...triggerNodes);
-      const weekdaysSection=dialog.ownerDocument.createElement('section');
+      weekdaysSection=dialog.ownerDocument.createElement('section');
       weekdaysSection.className='editor-section';
       weekdaysSection.id='event-weekdays-section';
       const weekdaysHeading=dialog.ownerDocument.createElement('h4');
@@ -2220,7 +2221,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
       weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.days_every'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.days_weekdays'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.days_weekend'))+'</button></div>');
-      const nameSection=dialog.ownerDocument.createElement('section');
+      nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
       nameHeading.textContent=this.t('automation.step_name');
