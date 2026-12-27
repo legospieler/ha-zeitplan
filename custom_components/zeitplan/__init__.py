@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -893,11 +893,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "at": item["at"],
             })
 
+        from .performance import calendar_candidate_days
         events = []
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
-            for offset in range(days_back + days_forward + 1):
-                day = start.date() + timedelta(days=offset)
+            candidate_days = calendar_candidate_days(
+                schedule, start.date(), days_back + days_forward + 1
+            )
+            for day in candidate_days:
                 due = engine.due_for_day(schedule, day, include_excluded=True)
                 if due is not None and start <= due <= end:
                     due_key = due.isoformat()
@@ -911,7 +914,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         "execution_log": history_by_occurrence.get((schedule["id"], due_key), []),
                         "deleted": False,
                     })
-
         # A deleted series no longer produces occurrences. Reconstruct only its
         # past, actually logged occurrences; no future dates are fabricated.
         deleted_occurrences: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -945,14 +947,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             events.append((due.isoformat(), schedule))
         by_target: dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]] = {}
         conflicts = []
+        # Resolve label membership once per request, not once per occurrence.
+        # The previous inner-loop lookup repeatedly scanned the complete entity
+        # label map for every scheduled date and every label target.
+        _labels, effective_entity_labels = _get_cached_label_data(hass, data["label_cache"])
+        label_targets: dict[str, list[str]] = {}
+        for entity_id, assigned_labels in effective_entity_labels.items():
+            if hass.states.get(entity_id) is None:
+                continue
+            for label_id in assigned_labels:
+                label_targets.setdefault(label_id, []).append(entity_id)
         for at, schedule in events:
-            _labels, effective_entity_labels = _get_cached_label_data(hass, data["label_cache"])
             for target in schedule["targets"]:
                 if target.get("label_id"):
-                    target_ids = [
-                        entity_id for entity_id, assigned in effective_entity_labels.items()
-                        if target["label_id"] in assigned and hass.states.get(entity_id) is not None
-                    ]
+                    target_ids = label_targets.get(target["label_id"], [])
                 else:
                     target_ids = [target["entity_id"]]
                 for entity_id in target_ids:
