@@ -906,8 +906,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 if due is not None and start <= due <= end:
                     due_key = due.isoformat()
                     events.append({
-
-
+                        "schedule_id": schedule["id"], "name": schedule["name"],
+                        "at": due_key, "enabled": schedule.get("enabled", True),
+                        "targets": schedule["targets"], "condition": schedule.get("condition"),
+                        "time_type": schedule.get("time_type", "fixed"),
+                        "offset": schedule.get("offset", 0),
+                        "excluded": day.isoformat() in schedule.get("excluded_dates", []),
+                        "execution_log": history_by_occurrence.get((schedule["id"], due_key), []),
+                        "deleted": False,
+                    })
         # A deleted series no longer produces occurrences. Reconstruct only its
         # past, actually logged occurrences; no future dates are fabricated.
         deleted_occurrences: dict[tuple[str, str], list[dict[str, Any]]] = {}
