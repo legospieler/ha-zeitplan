@@ -475,7 +475,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room", picker)
         self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
-        self.assertIn("if (selected && !matching.includes(selected)) selected = ''", picker)
+        self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
         self.assertIn("const collapsedRooms = new Set()", picker)
         self.assertIn("data-picker-floor", picker)
         self.assertIn("data-picker-room", picker)
