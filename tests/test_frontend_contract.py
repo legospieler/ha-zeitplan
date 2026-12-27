@@ -285,8 +285,8 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_label_action_editor_uses_typed_fields_and_omits_generic_fallback(self):
         actions = self.source.split(
-            "  targetActions(entityId, includeGeneric = true) {", 1
-        )[1].split("  actionFieldHtml", 1)[0]
+            "  targetActionsPreset(entityId, includeGeneric = true) {", 1
+        )[1].split("  targetActions(entityId, includeGeneric = true) {", 1)[0]
         label_editor = self.source.split(
             "  renderLabelActions(row) {", 1
         )[1].split("  renderTargetRow", 1)[0]
