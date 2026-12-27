@@ -987,7 +987,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         if(field){
           const control=row.querySelector('.value');let value=control?.value;
           if(field.type==='json'){
-            try{Object.assign(service_data,JSON.parse(value||'{}'));}
+            try{service_data=JSON.parse(value||'{}');}
             catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
             if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));
           } else {
@@ -2333,7 +2333,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           const service=row.querySelector('.service').value,action=this.targetActions(entity_id).find(item=>item.service===service);
           if(!action)throw new Error(this.t('automation.choose_action_entity'));
           const service_data={},field=action.field;let value_label=action.label;
-          if(field){let value=row.querySelector('.value')?.value;if(field.type==='json'){try{Object.assign(service_data,JSON.parse(value||'{}'));}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));}else{if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}}
+          if(field){let value=row.querySelector('.value')?.value;if(field.type==='json'){try{const parsed=JSON.parse(value||'{}');if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error('invalid');Object.assign(service_data,parsed);}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}}else{if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}}
           return {id:row.dataset.actionId||uid(),type:'service',config:{target:{entity_id,service,service_data,value_label},continue_on_error:row.dataset.continueOnError==='true'}};
         });
         if(!actions.length)throw new Error(this.t('validation.target_required'));
