@@ -99,7 +99,9 @@ def _device_entries_by_id(hass: HomeAssistant, device_ids: set[str]) -> dict[str
     return {
         device_id: device
         for device_id in device_ids
-        if (device := registry.async_get(device_id, include_child_devices=False)) is not None
+        if (
+            device := registry.async_get(device_id, include_child_devices=False)
+        ) is not None
     }
 
 
