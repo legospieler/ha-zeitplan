@@ -556,15 +556,32 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_action_picker_includes_all_registered_home_assistant_actions(self):
+        card = JS.read_text(encoding="utf-8")
         for token in ("targetActionsPreset", "const registered=this._hass?.services||{}",
-                      "description?.fields", "description?.name", "description?.target", "entity_id", "type:'json'",
-                      "target.action_parameters_invalid", "JSON.parse(value||'{}')"):
-            self.assertIn(token, JS.read_text(encoding="utf-8"))
+                      "description?.fields", "description?.name", "description?.target",
+                      "const nativeFields=Object.entries(fields)", "selectorType",
+                      "type:'fields'", "actionSelectorHtml", "readActionFieldValues"):
+            self.assertIn(token, card)
+        self.assertNotIn("type:'json',key:'__service_data'", card)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            self.assertTrue(translations.get("target.action_parameters"), (locale, "target.action_parameters"))
-            self.assertTrue(translations.get("target.action_parameters_invalid"), (locale, "target.action_parameters_invalid"))
+            self.assertTrue(translations.get("target.field_required"), (locale, "target.field_required"))
 
+
+
+    def test_home_assistant_selectors_render_native_controls_and_serialize_values(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "type==='boolean'", "type==='number'", "type==='select'",
+            "type==='entity'", "type==='time'||type==='date'||type==='datetime'",
+            "type==='color_rgb'", "type==='duration'", "selector.multiple",
+            "item.selectorType==='number'", "item.selectorType==='color_rgb'",
+            "this.readActionFieldValues(row,field)",
+            "this.readActionFieldValues(panel,preset.field,'label-value')",
+        ):
+            self.assertIn(token, card)
+        self.assertIn("data-action-field", card)
+        self.assertIn("data-duration-part", card)
 
     def test_action_picker_filters_registered_actions_by_entity_target(self):
         card = JS.read_text(encoding="utf-8")
