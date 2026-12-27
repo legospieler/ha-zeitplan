@@ -896,7 +896,36 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         events = []
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
-            for offset in range(days_back + days_forward + 1):
+            # Weekly schedules can only occur on configured weekdays and in
+            # matching interval weeks. Filter those dates before calling
+            # due_for_day(), which also performs the more expensive season and
+            # solar calculations. Keep include_excluded=True so excluded dates
+            # remain visible in the calendar exactly as before.
+            repeat_type = schedule.get("repeat_type", "weekly")
+            if repeat_type == "weekly":
+                try:
+                    schedule_start = date.fromisoformat(schedule["start_date"])
+                    schedule_end = date.fromisoformat(schedule["end_date"]) if schedule.get("end_date") else None
+                    weekdays = {int(value) for value in schedule.get("weekdays", [])}
+                    interval = int(schedule.get("interval_weeks", 1))
+                    anchor_monday = schedule_start - timedelta(days=schedule_start.weekday())
+                    candidate_offsets = (
+                        offset for offset in range(days_back + days_forward + 1)
+                        if (
+                            (day := start.date() + timedelta(days=offset)) >= schedule_start
+                            and (schedule_end is None or day <= schedule_end)
+                            and day.weekday() in weekdays
+                            and ((day - anchor_monday).days // 7) % interval == 0
+                        )
+                    )
+                except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                    # Invalid legacy data follows the original safe validation path.
+                    candidate_offsets = iter(range(days_back + days_forward + 1))
+            else:
+                # One-time and annual schedules retain the existing date scan;
+                # their special date semantics stay centralized in due_for_day().
+                candidate_offsets = iter(range(days_back + days_forward + 1))
+            for offset in candidate_offsets:
                 day = start.date() + timedelta(days=offset)
                 due = engine.due_for_day(schedule, day, include_excluded=True)
                 if due is not None and start <= due <= end:
@@ -945,14 +974,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             events.append((due.isoformat(), schedule))
         by_target: dict[tuple[str, str], tuple[dict[str, Any], dict[str, Any]]] = {}
         conflicts = []
+        # Resolve label membership once per request, not once per occurrence.
+        # The previous inner-loop lookup repeatedly scanned the complete entity
+        # label map for every scheduled date and every label target.
+        _labels, effective_entity_labels = _get_cached_label_data(hass, data["label_cache"])
+        label_targets: dict[str, list[str]] = {}
+        for entity_id, assigned_labels in effective_entity_labels.items():
+            if hass.states.get(entity_id) is None:
+                continue
+            for label_id in assigned_labels:
+                label_targets.setdefault(label_id, []).append(entity_id)
         for at, schedule in events:
-            _labels, effective_entity_labels = _get_cached_label_data(hass, data["label_cache"])
             for target in schedule["targets"]:
                 if target.get("label_id"):
-                    target_ids = [
-                        entity_id for entity_id, assigned in effective_entity_labels.items()
-                        if target["label_id"] in assigned and hass.states.get(entity_id) is not None
-                    ]
+                    target_ids = label_targets.get(target["label_id"], [])
                 else:
                     target_ids = [target["entity_id"]]
                 for entity_id in target_ids:
