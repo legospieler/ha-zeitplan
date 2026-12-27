@@ -182,7 +182,7 @@ function openZeitplanEntityPicker(host, dialog, {
       browseFloor = null; browseArea = null; browseDevice = null;
       html = orderedFloors.map(([id, item]) => button('floor', id, item.name,
         item.areas.size + ' ' + host.t('picker.rooms') + ' · ' +
-        [...item.areas.values()].reduce((sum, room) => sum + room.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
+        [...item.areas.values()].reduce((sum, room) => sum + [...room.devices.values()].reduce((count, device) => count + device.entities.length, 0), 0) + ' ' + host.t('picker.entities'))).join('');
     } else if (browseArea === null || !currentArea) {
       browseArea = null; browseDevice = null;
       const [floorIdForView, floorForView] = currentFloor;
@@ -239,8 +239,8 @@ function openZeitplanEntityPicker(host, dialog, {
       });
     });
   };
-  for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; applyFilters(); });
-  search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); });
+  for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
+  search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   dialog.querySelector('#entity-pick-close').onclick = () => dialog.close();
   dialog.querySelector('#picker-confirm').onclick = () => {
     const next = selected || '';
