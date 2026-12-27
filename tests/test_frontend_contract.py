@@ -559,7 +559,7 @@ class FrontendContractTests(unittest.TestCase):
         for token in ("targetActionsPreset", "this._hass?.services?.[domain]",
                       "description?.fields", "description?.name", "description?.target", "entity_id", "type:'json'",
                       "target.action_parameters_invalid", "JSON.parse(value||'{}')"):
-            self.assertIn(token, (JS.parents[1] / "zeitplan-card.js").read_text(encoding="utf-8"))
+            self.assertIn(token, JS.read_text(encoding="utf-8"))
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
             self.assertTrue(translations.get("target.action_parameters"), (locale, "target.action_parameters"))
