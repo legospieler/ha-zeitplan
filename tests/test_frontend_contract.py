@@ -610,6 +610,23 @@ class FrontendContractTests(unittest.TestCase):
                 self.assertTrue(translations.get(key), (locale, key))
 
 
+    def test_guided_creation_wizard_is_the_new_entry_point(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "openCreationWizard(defaultKind=null)",
+            "wizard.title", "wizard.schedule_hint", "wizard.automation_hint",
+            "wizard.schedule_trigger", "wizard.event_trigger",
+            "this.openCreationWizard('schedule')",
+            "this.openCreationWizard('automation')",
+            "data-presence-preset",
+            "id='creation-wizard'",
+        ):
+            self.assertIn(token, card)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("title", "what", "schedule", "automation", "when", "continue"):
+                self.assertTrue(translations.get("wizard", {}).get(key), (locale, key))
+
 if __name__ == "__main__":
     unittest.main()
 
