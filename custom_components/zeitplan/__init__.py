@@ -893,11 +893,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "at": item["at"],
             })
 
+        from .performance import calendar_candidate_days
         events = []
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
-            from .performance import calendar_candidate_days
-
             candidate_days = calendar_candidate_days(
                 schedule, start.date(), days_back + days_forward + 1
             )
