@@ -29,7 +29,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("cfg.from=String(from)", editor)
         self.assertIn("cfg.to=String(to)", editor)
         self.assertIn("data-state-value", editor)
-        self.assertNotIn("cfg.hysteresis=", editor)
+        self.assertIn("cfg.hysteresis=hysteresis", editor)
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
         self.assertIn("const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1", editor)
@@ -69,8 +69,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("attrs.max!==undefined", editor)
         self.assertIn('type="number" step="any"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=true", editor)
-        self.assertNotIn("cfg.hysteresis=", editor)
+        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=!numericWizard", editor)
+        self.assertIn("cfg.hysteresis=hysteresis", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
@@ -147,7 +147,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):
             self.assertIn(token, section)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', section)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openEditor()", section)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('schedule')", section)
         for token in ('id="picker-floor"', 'id="picker-area"', 'id="picker-category"', 'id="picker-status"', 'id="picker-group"', 'id="picker-label"'):
             self.assertIn(token, self.source)
         self.assertIn("label_actions", section)
@@ -220,7 +220,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         # Both automation types keep their original data paths and shared controls.
         self.assertIn("this.openEditor()", self.source)
         self.assertIn("this.openEventEditor()", self.source)
-        self.assertIn("style.textContent=(CARD_STYLES+CARD_DESIGN_SYSTEM+", self.source)
+        self.assertIn('style.textContent=(":host .zp-creation-wizard', self.source)
         self.assertIn("mainDialog.classList.remove('zp-home-editor')", self.source)
         self.assertIn("this.querySelector('#dialog').classList.remove('zp-home-editor')", self.source)
         self.assertIn("this.openTriggerEntityPicker(dialog,entityOptions", event)
