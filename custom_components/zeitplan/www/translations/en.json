@@ -808,5 +808,6 @@
   "wizard.sensor_state": "Its state changes",
   "wizard.back": "Back",
   "wizard.next": "Next",
-  "wizard.step_progress": "Step {current} of {total}"
+  "wizard.step_progress": "Step {current} of {total}",
+  "picker.no_matching_entities": "No matching entities found."
 }
