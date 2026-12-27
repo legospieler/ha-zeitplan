@@ -768,5 +768,7 @@
   "editor.no_conditions": "No additional conditions",
   "automation.template_state": "When state changes",
   "target.what_should_happen": "What should happen?",
-  "target.choose_first": "Choose a device or entity first. Matching actions will then appear."
+  "target.choose_first": "Choose a device or entity first. Matching actions will then appear.",
+  "target.action_parameters": "Parameters as JSON (available fields: {fields})",
+  "target.action_parameters_invalid": "Enter valid JSON parameters as an object."
 }
