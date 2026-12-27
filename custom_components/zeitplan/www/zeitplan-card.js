@@ -431,7 +431,7 @@ class ZeitplanCard extends HTMLElement {
     const safetyResume=this.querySelector('#safety-resume');if(safetyResume)safetyResume.onclick=async()=>{if(confirm(this.t('confirm.resume'))){try{await this.ws({type:'zeitplan/safety_resume'});await this.refresh();}catch(e){alert(this.t('error.resume',{error:e.message}));}}};
     for(const [id,key] of [['entity','_entityFilter'],['status','_statusFilter'],['type','_typeFilter'],['area','_areaFilter'],['floor','_floorFilter'],['group','_groupFilter'],['label','_labelFilter']]){const control=this.querySelector('#'+id);if(control)control.onchange=e=>{this[key]=e.target.value;this.render();};}
     const historyRetention=this.querySelector('#history-retention');if(historyRetention)historyRetention.onchange=async e=>{try{await this.ws({type:'zeitplan/history_settings',retention_days:Number(e.target.value)});await this.refresh();}catch(err){alert(this.t('error.retention',{error:err.message}));await this.refresh();}};
-    const addButton=this.querySelector('#add');if(addButton)addButton.onclick=()=>this.openCreationWizard('schedule');
+    const addButton=this.querySelector('#add');if(addButton)addButton.onclick=()=>this.openCreationWizard();
     filtered.forEach(s=>{const el=this.querySelector('[data-id="'+CSS.escape(s.id)+'"]');if(!el)return;
       const toggle=el.querySelector('.toggle');if(toggle)toggle.onclick=async()=>{await this.ws({type:'zeitplan/toggle',schedule_id:s.id,enabled:!s.enabled});await this.refresh();};
       const edit=el.querySelector('.edit');if(edit)edit.onclick=()=>this.openEditor(s);
@@ -762,13 +762,12 @@ class ZeitplanCard extends HTMLElement {
     return '<option value="fixed" '+(selected==='fixed'?'selected':'')+'>'+this.t('editor.fixed_date_annual')+'</option>'+options.map(item=>{const enabled=item.calendar==='custom'||(item.calendar==='christian'&&settings.christian_enabled)||(item.calendar==='islamic'&&settings.islamic_enabled)||(item.calendar==='german'&&settings.german_enabled);return '<option value="'+esc(item.id)+'" '+(selected===item.id?'selected':'')+'>'+esc(item.name)+(!enabled?' · '+this.t('editor.calendar_disabled'):'')+'</option>';}).join('');
   }
   weekdayLabels() { return ['mon','tue','wed','thu','fri','sat','sun'].map(day => this.t('weekday.'+day)); }
-  openCreationWizard(defaultKind=null) {
+  openCreationWizard() {
     const old=this.querySelector('#creation-wizard');
     if(old)old.remove();
     const dialog=document.createElement('dialog');
     dialog.id='creation-wizard';
     dialog.className='dialog zp-creation-wizard';
-    const kind=defaultKind||'';
     const categoryCards=[
       ['presence','users','wizard.category_presence','wizard.category_presence_hint'],
       ['sensor','activity','wizard.category_sensor','wizard.category_sensor_hint'],
@@ -777,15 +776,13 @@ class ZeitplanCard extends HTMLElement {
       ['other','sliders-horizontal','wizard.category_other','wizard.category_other_hint'],
     ];
     const categoryHtml=categoryCards.map(([value,icon,title,hint])=>'<label class="zp-wizard-category"><input type="radio" name="category" value="'+value+'"><span class="zp-wizard-category-icon">'+({users:'♙',activity:'⌁',power:'⏻','calendar-clock':'◷','sliders-horizontal':'☷'}[icon])+'</span><span><b>'+esc(this.t(title))+'</b><small>'+esc(this.t(hint))+'</small></span></label>').join('');
-    dialog.innerHTML='<form method="dialog" class="zp-wizard-content"><div class="editor-title"><div><h3>'+esc(this.t('wizard.title'))+'</h3><p class="muted-note">'+esc(this.t('wizard.intro'))+'</p></div><button value="cancel" aria-label="'+esc(this.t('common.close'))+'">✕</button></div><section class="editor-section"><h4>'+esc(this.t('wizard.what'))+'</h4><div class="zp-wizard-choices"><label><input type="radio" name="kind" value="schedule" '+(kind==='schedule'?'checked':'')+'><span><b>◷ '+esc(this.t('wizard.schedule'))+'</b><small>'+esc(this.t('wizard.schedule_hint'))+'</small></span></label><label><input type="radio" name="kind" value="automation" '+(kind==='automation'?'checked':'')+'><span><b>⚡ '+esc(this.t('wizard.automation'))+'</b><small>'+esc(this.t('wizard.automation_hint'))+'</small></span></label></div></section><section class="editor-section" id="wizard-category-section" hidden><h4>'+esc(this.t('wizard.choose_category'))+'</h4><div class="zp-wizard-category-list">'+categoryHtml+'</div><p class="muted-note" id="wizard-category-hint"></p><div id="wizard-sensor-mode" hidden><label>'+esc(this.t('wizard.sensor_mode'))+'<select name="sensor-mode"><option value="numeric">'+esc(this.t('wizard.sensor_threshold'))+'</option><option value="state">'+esc(this.t('wizard.sensor_state'))+'</option></select></label></div></section><section class="editor-section" id="wizard-trigger-section"><h4>'+esc(this.t('wizard.when'))+'</h4><div id="wizard-schedule-trigger"><label>'+esc(this.t('wizard.schedule_trigger'))+'<select name="schedule-trigger"><option value="fixed">'+esc(this.t('editor.at_time'))+'</option><option value="sunrise">'+esc(this.t('editor.at_sunrise'))+'</option><option value="sunset">'+esc(this.t('editor.at_sunset'))+'</option></select></label><label>'+esc(this.t('editor.time'))+'<input name="schedule-time" type="time" value="07:00"></label></div><div id="wizard-event-trigger"><label>'+esc(this.t('wizard.event_trigger'))+'<select name="event-trigger"><option value="first_arrival">'+esc(this.t('automation.first_arrival'))+'</option><option value="any_arrival">'+esc(this.t('automation.any_arrival'))+'</option><option value="any_departure">'+esc(this.t('automation.any_departure'))+'</option><option value="last_departure">'+esc(this.t('automation.last_departure'))+'</option></select></label></div></section><p class="muted-note">'+esc(this.t('wizard.next_hint'))+'</p><div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button><button type="button" class="primary" id="wizard-continue">'+esc(this.t('wizard.continue'))+' →</button></div></form>';
+    dialog.innerHTML='<form method="dialog" class="zp-wizard-content"><div class="editor-title"><div><h3>'+esc(this.t('wizard.title'))+'</h3><p class="muted-note">'+esc(this.t('wizard.intro'))+'</p></div><button value="cancel" aria-label="'+esc(this.t('common.close'))+'">✕</button></div><section class="editor-section" id="wizard-category-section"><h4>'+esc(this.t('wizard.choose_category'))+'</h4><div class="zp-wizard-category-list">'+categoryHtml+'</div><p class="muted-note" id="wizard-category-hint"></p><div id="wizard-sensor-mode" hidden><label>'+esc(this.t('wizard.sensor_mode'))+'<select name="sensor-mode"><option value="numeric">'+esc(this.t('wizard.sensor_threshold'))+'</option><option value="state">'+esc(this.t('wizard.sensor_state'))+'</option></select></label></div></section><section class="editor-section" id="wizard-trigger-section" hidden><h4>'+esc(this.t('wizard.when'))+'</h4><div id="wizard-schedule-trigger"><label>'+esc(this.t('wizard.schedule_trigger'))+'<select name="schedule-trigger"><option value="fixed">'+esc(this.t('editor.at_time'))+'</option><option value="sunrise">'+esc(this.t('editor.at_sunrise'))+'</option><option value="sunset">'+esc(this.t('editor.at_sunset'))+'</option></select></label><label>'+esc(this.t('editor.time'))+'<input name="schedule-time" type="time" value="07:00"></label></div><div id="wizard-event-trigger"><label>'+esc(this.t('wizard.event_trigger'))+'<select name="event-trigger"><option value="first_arrival">'+esc(this.t('automation.first_arrival'))+'</option><option value="any_arrival">'+esc(this.t('automation.any_arrival'))+'</option><option value="any_departure">'+esc(this.t('automation.any_departure'))+'</option><option value="last_departure">'+esc(this.t('automation.last_departure'))+'</option></select></label></div></section><p class="muted-note">'+esc(this.t('wizard.next_hint'))+'</p><div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button><button type="button" class="primary" id="wizard-continue">'+esc(this.t('wizard.continue'))+' →</button></div></form>';
     this.append(dialog);
     const update=()=>{
-      const selected=dialog.querySelector('input[name="kind"]:checked')?.value||'';
       const category=dialog.querySelector('input[name="category"]:checked')?.value||'';
-      dialog.querySelector('#wizard-category-section').hidden=selected!=='automation';
-      dialog.querySelector('#wizard-trigger-section').hidden=!(selected==='schedule'||(selected==='automation'&&(category==='time'||category==='presence')));
-      dialog.querySelector('#wizard-schedule-trigger').hidden=!(selected==='schedule'||(selected==='automation'&&category==='time'));
-      dialog.querySelector('#wizard-event-trigger').hidden=selected!=='automation'||category!=='presence';
+      dialog.querySelector('#wizard-trigger-section').hidden=!(category==='time'||category==='presence');
+      dialog.querySelector('#wizard-schedule-trigger').hidden=category!=='time';
+      dialog.querySelector('#wizard-event-trigger').hidden=category!=='presence';
       dialog.querySelector('#wizard-sensor-mode').hidden=category!=='sensor';
       const hintKey=categoryCards.find(item=>item[0]===category)?.[3];
       dialog.querySelector('#wizard-category-hint').textContent=hintKey?this.t(hintKey):'';
@@ -793,16 +790,14 @@ class ZeitplanCard extends HTMLElement {
     dialog.querySelectorAll('input[name="kind"],input[name="category"],select[name="sensor-mode"]').forEach(input=>input.addEventListener('change',update));
     update();
     dialog.querySelector('#wizard-continue').onclick=()=>{
-      const selected=dialog.querySelector('input[name="kind"]:checked')?.value;
       const category=dialog.querySelector('input[name="category"]:checked')?.value||'';
-      if(!selected){alert(this.t('wizard.choose_type'));return;}
-      if(selected==='automation'&&!category){alert(this.t('wizard.choose_category_error'));return;}
+      if(!category){alert(this.t('wizard.choose_category_error'));return;}
       const scheduleTrigger=dialog.querySelector('[name="schedule-trigger"]').value;
       const scheduleTime=dialog.querySelector('[name="schedule-time"]').value||'07:00';
       const eventTrigger=dialog.querySelector('[name="event-trigger"]').value;
       const sensorMode=dialog.querySelector('[name="sensor-mode"]').value;
       dialog.close();dialog.remove();
-      if(selected==='schedule'||category==='time'){
+      if(category==='time'){
         this.openEditor();
         const editor=this.querySelector('#dialog');
         const type=editor?.querySelector('#type');
@@ -2055,7 +2050,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     this.append(style);
     this.querySelector('#automation-reload').onclick=()=>this.refresh();
     this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('schedule');
-    this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard('automation');
+    this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard();
     this.querySelectorAll('[data-edit-schedule]').forEach(b=>b.onclick=()=>this.openEditor(schedules.find(x=>x.id===b.dataset.editSchedule)));
     this.querySelectorAll('[data-edit-automation]').forEach(b=>b.onclick=()=>this.openEventEditor(automations.find(x=>x.id===b.dataset.editAutomation)));
     this.querySelectorAll('[data-delete-automation]').forEach(b=>b.onclick=async()=>{const item=automations.find(x=>x.id===b.dataset.deleteAutomation);if(!item||!confirm(this.t('automation.confirm_delete',{name:item.name})))return;try{await this.ws({type:'zeitplan/automation/delete',automation_id:item.id});await this.refreshAll();}catch(e){alert(this.t('automation.save_error',{error:e.message}));}});
