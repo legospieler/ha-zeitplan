@@ -694,3 +694,15 @@ if __name__ == "__main__":
         self.assertIn("entities.automation_trigger", self.source)
         self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
+
+    def test_creation_wizard_keeps_open_until_sensor_editor_is_ready(self):
+        start = self.source.index("openCreationWizard()")
+        end = self.source.index("setupGuidedSteps(dialog, sections)", start)
+        wizard = self.source[start:end]
+        self.assertIn("this.openEventEditor();", wizard)
+        self.assertIn("if(!editor?.open)throw new Error('Der Automationseditor konnte nicht geöffnet werden.')", wizard)
+        self.assertIn("dialog.close();", wizard)
+        self.assertLess(wizard.index("if(!editor?.open)"), wizard.index("dialog.close();"))
+        self.assertIn("catch(error)", wizard)
+        self.assertIn("if(hint)hint.textContent=error?.message||String(error)", wizard)
+        self.assertIn("sensorMode==='numeric'", wizard)
