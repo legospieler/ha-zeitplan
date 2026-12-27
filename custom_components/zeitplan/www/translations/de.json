@@ -812,6 +812,7 @@
   "picker.no_matching_entities": "Keine passenden Entitäten gefunden.",
   "picker.back": "Zurück",
   "picker.rooms": "Räume",
+  "picker.devices": "Geräte",
   "picker.entities": "Entitäten",
   "picker.selected_entity": "Ausgewählt"
 }
