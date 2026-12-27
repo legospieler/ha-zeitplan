@@ -925,7 +925,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const targetCount=d.querySelectorAll('#targets > .target-edit').length;
       const conditionCount=Number(d.querySelector('#presenceEnabled')?.checked||false)+Number((d.querySelector('#vacationMode')?.value||'none')!=='none')+Number(d.querySelector('#binaryEnabled')?.checked||false)+Number(d.querySelector('#calendarEnabled')?.checked||false)+Number(d.querySelector('#seasonEnabled')?.checked||false);
       const summary=d.querySelector('#schedule-summary');
-      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.annual'),targets:targetCount,conditions:conditionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.annual'),targets:targetCount,actionSummary:this.actionSummary(d),conditions:conditionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
     };
     d.querySelectorAll('[data-schedule-preset]').forEach(button=>button.onclick=()=>{
       const preset=button.dataset.schedulePreset;
@@ -1147,31 +1147,69 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       : [];
   }
   targetActions(entityId, includeGeneric = true) {
-    const domain=(entityId||'').split('.')[0];
-    const presets=this.targetActionsPreset(entityId,includeGeneric);
-    const registered=this._hass?.services?.[domain]||{};
-    const seen=new Set(presets.map(item=>item.service));
-    const extra=Object.entries(registered).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
-      const service=domain+'.'+name;
-      if(seen.has(service))return [];
-      const fields=description?.fields||{};
-      // Only offer actions that can actually target the selected entity.
-      if(!description?.target&&!Object.prototype.hasOwnProperty.call(fields,'entity_id'))return [];
-      const defaults={};
-      const fieldNames=[];
-      Object.entries(fields).forEach(([key,config])=>{
-        fieldNames.push(key);
-        if(config&&Object.prototype.hasOwnProperty.call(config,'default'))defaults[key]=config.default;
-        else if(config&&Object.prototype.hasOwnProperty.call(config,'example'))defaults[key]=config.example;
-      });
-      const field=Object.keys(fields).length?{
-        type:'json',key:'__service_data',
-        label:this.t('target.action_parameters',{fields:fieldNames.join(', ')}),
-        defaultValue:defaults
-      }:null;
-      return [{service,label:description?.name||name.replaceAll('_',' '),field}];
+    const entityDomain=(entityId||'').split('.')[0];
+    const registered=this._hass?.services||{};
+    const presets=this.targetActionsPreset(entityId,includeGeneric).filter(item=>{
+      const [domain,name]=item.service.split('.',2);
+      return Boolean(registered[domain]?.[name]);
     });
+    const seen=new Set(presets.map(item=>item.service));
+    const extra=Object.entries(registered).sort(([a],[b])=>a.localeCompare(b)).flatMap(([domain,services])=>
+      Object.entries(services||{}).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
+        const service=domain+'.'+name;
+        if(seen.has(service)||description?.response?.optional===false)return [];
+        const fields=description?.fields||{};
+        const entityTarget=description?.target?.entity;
+        const entityField=fields.entity_id;
+        // A device-only/area-only action cannot safely be executed against one entity.
+        if(!entityTarget&&!entityField)return [];
+        const targetDomains=entityTarget?.domain;
+        const allowedDomains=Array.isArray(targetDomains)?targetDomains:targetDomains?[targetDomains]:[];
+        if(allowedDomains.length&&!allowedDomains.includes(entityDomain))return [];
+        const fieldDomains=entityField?.selector?.entity?.domain;
+        const allowedFieldDomains=Array.isArray(fieldDomains)?fieldDomains:fieldDomains?[fieldDomains]:[];
+        if(!entityTarget&&allowedFieldDomains.length&&!allowedFieldDomains.includes(entityDomain))return [];
+        const defaults={};
+        const fieldNames=[];
+        Object.entries(fields).forEach(([key,config])=>{
+          fieldNames.push(key);
+          if(config&&Object.prototype.hasOwnProperty.call(config,'default'))defaults[key]=config.default;
+          else if(config&&Object.prototype.hasOwnProperty.call(config,'example'))defaults[key]=config.example;
+        });
+        const field=Object.keys(fields).length?{
+          type:'json',key:'__service_data',
+          label:this.t('target.action_parameters',{fields:fieldNames.join(', ')}),
+          defaultValue:defaults
+        }:null;
+        return [{service,label:description?.name||name.replaceAll('_',' '),field}];
+      })
+    );
     return [...presets,...extra];
+  }
+  actionSummary(container) {
+    const rows=[...container.querySelectorAll('#targets > .target-edit')];
+    if(!rows.length)return this.t('editor.no_actions');
+    return rows.map(row=>{
+      const labelId=row.dataset.labelId||'';
+      if(labelId){
+        const label=(this.data?.labels||[]).find(item=>item.label_id===labelId);
+        const configured=[...row.querySelectorAll('.label-domain-action')].filter(panel=>
+          panel.querySelector('.label-domain-service')?.value!=='__none__'
+        ).length;
+        return (label?.name||labelId)+': '+this.t('editor.label_actions_count',{count:configured});
+      }
+      const entityId=row.dataset.entity||'';
+      const name=entityId?this.stateName(entityId):this.t('target.choose');
+      const service=row.querySelector('.service')?.value||'';
+      const action=entityId?this.targetActions(entityId).find(item=>item.service===service):null;
+      const field=action?.field;
+      const control=row.querySelector('.value');
+      let value='';
+      if(field&&field.type!=='json'&&control?.value!==undefined&&control.value!==''){
+        value=' ('+control.value+(field.key==='temperature'?' °C':field.key==='brightness_pct'||field.key==='position'||field.key==='percentage'?' %':'')+')';
+      }
+      return name+': '+(action?.label||service||this.t('target.choose_first'))+value;
+    }).join('; ');
   }
   actionFieldHtml(field, stored, className='value') {
     let control='';
@@ -2036,7 +2074,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const actionCount=dialog.querySelectorAll('#targets > .target-edit').length;
       const conditionCount=Number(dialog.querySelector('#event-presence-enabled')?.checked||false)+Number((dialog.querySelector('#event-vacation')?.value||'none')!=='none')+Number(dialog.querySelector('#event-binary-enabled')?.checked||false)+Number(dialog.querySelector('#event-calendar-enabled')?.checked||false)+Number(dialog.querySelector('#event-season-enabled')?.checked||false);
       const summary=dialog.querySelector('#event-live-summary');
-      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,days:daySummary,actions:actionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,days:daySummary,actions:actionCount,actionSummary:this.actionSummary(dialog),conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
     };
     dialog.querySelectorAll('[data-event-days]').forEach(button=>button.onclick=()=>{
       const preset=button.dataset.eventDays;
