@@ -658,7 +658,11 @@ class FrontendContractTests(unittest.TestCase):
             "name=\"category\"", "wizard.choose_category_error",
             "dialog.querySelector('input[name=\"category\"]:checked')",
             "dialog.querySelector('#wizard-schedule-trigger').hidden=category!=='time'",
-            "wizard.sensor_threshold", "if(editor)editor.dataset.wizardCategory=category",
+            "wizard.sensor_threshold", "editor.dataset.wizardCategory=category",
+            "triggerType.value=category==='presence'?'presence':'state'",
+            "triggerType.hidden=true",
+            "button.hidden=category!=='presence'",
+            "button.hidden=category==='presence'",
             "editor.dataset.wizardNumeric='true'",
             "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
             "cfg[direction]=threshold",
@@ -694,3 +698,19 @@ if __name__ == "__main__":
         self.assertIn("entities.automation_trigger", self.source)
         self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
+
+    def test_creation_wizard_keeps_open_until_sensor_editor_is_ready(self):
+        start = self.source.index("openCreationWizard()")
+        end = self.source.index("setupGuidedSteps(dialog, sections)", start)
+        wizard = self.source[start:end]
+        self.assertIn("this.openEventEditor();", wizard)
+        self.assertIn("if(!editor?.open)throw new Error('Der Automationseditor konnte nicht geöffnet werden.')", wizard)
+        self.assertIn("dialog.close();", wizard)
+        self.assertLess(wizard.index("if(!editor?.open)"), wizard.index("dialog.close();"))
+        self.assertIn("catch(error)", wizard)
+        self.assertIn("if(hint)hint.textContent=error?.message||String(error)", wizard)
+        self.assertIn("sensorMode==='numeric'", wizard)
+        self.assertIn("triggerType.value=category==='presence'?'presence':'state'", wizard)
+        self.assertIn("triggerType.hidden=true", wizard)
+        self.assertIn("button.hidden=category!=='presence'", wizard)
+        self.assertIn("button.hidden=category==='presence'", wizard)

@@ -804,26 +804,62 @@ class ZeitplanCard extends HTMLElement {
       const scheduleTime=dialog.querySelector('[name="schedule-time"]').value||'07:00';
       const eventTrigger=dialog.querySelector('[name="event-trigger"]').value;
       const sensorMode=dialog.querySelector('[name="sensor-mode"]').value;
-      dialog.close();dialog.remove();
-      if(category==='time'){
-        this.openEditor();
-        const editor=this.querySelector('#dialog');
-        const type=editor?.querySelector('#type');
-        if(type){type.value=scheduleTrigger;type.dispatchEvent(new Event('change',{bubbles:true}));}
-        const time=editor?.querySelector('#time');if(time){time.value=scheduleTime;time.dispatchEvent(new Event('input',{bubbles:true}));}
-        this.updateScheduleSummary?.(editor);
-      }else{
-        this.openEventEditor();
-        const editor=this.querySelector('#event-dialog');
-        if(editor)editor.dataset.wizardCategory=category;
-        if(category==='presence'){
-          const preset=editor?.querySelector('[data-presence-preset="'+eventTrigger+'"]');
-          if(preset)preset.click();
+      try{
+        if(category==='time'){
+          this.openEditor();
+          const editor=this.querySelector('#dialog');
+          const type=editor?.querySelector('#type');
+          if(type){type.value=scheduleTrigger;type.dispatchEvent(new Event('change',{bubbles:true}));}
+          const time=editor?.querySelector('#time');if(time){time.value=scheduleTime;time.dispatchEvent(new Event('input',{bubbles:true}));}
+          this.updateScheduleSummary?.(editor);
+          if(!editor?.open)throw new Error('Der Zeitplan-Editor konnte nicht geöffnet werden.');
         }else{
-          const statePreset=editor?.querySelector('[data-event-preset="state"]');
-          if(statePreset)statePreset.click();
-          if(editor&&category==='sensor'&&sensorMode==='numeric'){editor.dataset.wizardNumeric='true';editor.querySelector('#event-state-fields').hidden=true;editor.querySelector('#event-numeric-fields').hidden=false;editor.querySelector('#event-direction').value='above';}
+          let editor=this.querySelector('#event-dialog');
+          if(!editor){
+            editor=document.createElement('dialog');
+            editor.id='event-dialog';
+            editor.className='dialog zp-event-dialog';
+            this.append(editor);
+          }
+          this.openEventEditor();
+          editor=this.querySelector('#event-dialog');
+          if(!editor?.open)throw new Error('Der Automationseditor konnte nicht geöffnet werden.');
+          editor.dataset.wizardCategory=category;
+          const triggerType=editor.querySelector('#event-trigger-type');
+          const triggerTypeLabel=triggerType?.previousElementSibling;
+          const quickstart=editor.querySelector('.zp-quickstart');
+          // The selected category determines the trigger family. Do not offer
+          // presence events from sensor/device/state automations (or vice versa).
+          if(triggerType){
+            triggerType.value=category==='presence'?'presence':'state';
+            triggerType.hidden=true;
+            if(triggerTypeLabel)triggerTypeLabel.hidden=true;
+            triggerType.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          if(quickstart){
+            quickstart.querySelectorAll('[data-presence-preset]').forEach(button=>button.hidden=category!=='presence');
+            quickstart.querySelectorAll('[data-event-preset]').forEach(button=>button.hidden=category==='presence');
+          }
+          if(category==='presence'){
+            const preset=editor.querySelector('[data-presence-preset="'+eventTrigger+'"]');
+            if(preset)preset.click();
+          }else{
+            const statePreset=editor.querySelector('[data-event-preset="state"]');
+            if(statePreset)statePreset.click();
+            if(category==='sensor'&&sensorMode==='numeric'){
+              editor.dataset.wizardNumeric='true';
+              editor.querySelector('#event-state-fields').hidden=true;
+              editor.querySelector('#event-numeric-fields').hidden=false;
+              editor.querySelector('#event-direction').value='above';
+            }
+          }
         }
+        dialog.close();
+        dialog.remove();
+      }catch(error){
+        console.error('ZeitPlan creation wizard:',error);
+        const hint=dialog.querySelector('#wizard-category-hint');
+        if(hint)hint.textContent=error?.message||String(error);
       }
     };
     dialog.showModal();
