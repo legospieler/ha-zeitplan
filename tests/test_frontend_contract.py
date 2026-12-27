@@ -554,6 +554,17 @@ class FrontendContractTests(unittest.TestCase):
                         "target.what_should_happen", "target.choose_first"):
                 self.assertTrue(translations.get(key), (locale, key))
 
+
+    def test_action_picker_includes_all_registered_home_assistant_actions(self):
+        for token in ("targetActionsPreset", "this._hass?.services?.[domain]",
+                      "description?.fields", "description?.name", "type:'json'",
+                      "target.action_parameters_invalid", "JSON.parse(value||'{}')"):
+            self.assertIn(token, (JS.parents[1] / "zeitplan-card.js").read_text(encoding="utf-8"))
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            self.assertTrue(translations.get("target.action_parameters"), (locale, "target.action_parameters"))
+            self.assertTrue(translations.get("target.action_parameters_invalid"), (locale, "target.action_parameters_invalid"))
+
 if __name__ == "__main__":
     unittest.main()
 
