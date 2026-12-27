@@ -154,6 +154,17 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.t('access.trackers_all_available')", self.source)
         self.assertIn("this.t('access.use_all_trackers')", self.source)
 
+    def test_entity_picker_drills_down_from_floor_to_room_before_showing_entities(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("const currentArea = currentFloor && browseArea !== null", picker)
+        self.assertIn("} else if (browseArea === null || !currentArea) {", picker)
+        self.assertIn("button('area', roomId, room.name", picker)
+        self.assertIn("entityRows(currentArea)", picker)
+        self.assertIn('data-picker-back="area"', picker)
+        self.assertIn('data-picker-back="floor"', picker)
+
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
