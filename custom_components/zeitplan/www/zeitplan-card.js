@@ -825,6 +825,21 @@ class ZeitplanCard extends HTMLElement {
           editor=this.querySelector('#event-dialog');
           if(!editor?.open)throw new Error('Der Automationseditor konnte nicht geöffnet werden.');
           editor.dataset.wizardCategory=category;
+          const triggerType=editor.querySelector('#event-trigger-type');
+          const triggerTypeLabel=triggerType?.previousElementSibling;
+          const quickstart=editor.querySelector('.zp-quickstart');
+          // The selected category determines the trigger family. Do not offer
+          // presence events from sensor/device/state automations (or vice versa).
+          if(triggerType){
+            triggerType.value=category==='presence'?'presence':'state';
+            triggerType.hidden=true;
+            if(triggerTypeLabel)triggerTypeLabel.hidden=true;
+            triggerType.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          if(quickstart){
+            quickstart.querySelectorAll('[data-presence-preset]').forEach(button=>button.hidden=category!=='presence');
+            quickstart.querySelectorAll('[data-event-preset]').forEach(button=>button.hidden=category==='presence');
+          }
           if(category==='presence'){
             const preset=editor.querySelector('[data-presence-preset="'+eventTrigger+'"]');
             if(preset)preset.click();
