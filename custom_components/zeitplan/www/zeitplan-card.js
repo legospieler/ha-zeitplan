@@ -141,7 +141,7 @@ function openZeitplanEntityPicker(host, dialog, {
     if (noFloor.areas.size) orderedFloors.push(['__no_floor__', noFloor]);
     const currentFloor = browseFloor === null ? null : orderedFloors.find(([id]) => id === browseFloor);
     const button = (kind, id, label, detail = '') =>
-      '<button type="button" class="entity-picker-option entity-picker-nav" data-picker-' + kind + '="' + esc(id) + '">' +
+      '<button type="button" class="entity-picker-option entity-picker-nav entity-picker-' + kind + '" data-picker-' + kind + '="' + esc(id) + '">' +
       '<span>' + esc(label) + '</span>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</button>';
     let html = '';
     if (browseFloor === null || !currentFloor) {
