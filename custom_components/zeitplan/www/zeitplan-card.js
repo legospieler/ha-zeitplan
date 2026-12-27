@@ -261,6 +261,25 @@ function openZeitplanEntityPicker(host, dialog, {
 
 // Track live card instances directly; Lovelace cards can live inside nested shadow roots.
 const CARD_INSTANCES = new Set();
+
+// Cards in the same Home Assistant frontend session share the same list response
+// while a request is in flight. This prevents a dashboard containing several
+// ZeitPlan cards from starting identical, expensive backend work in parallel.
+const ZEITPLAN_LIST_REQUESTS = new WeakMap();
+function requestZeitplanList(hass) {
+  const pending = ZEITPLAN_LIST_REQUESTS.get(hass);
+  if (pending) return pending;
+
+  const request = Promise.resolve().then(() => hass.callWS({type: 'zeitplan/list'}));
+  ZEITPLAN_LIST_REQUESTS.set(hass, request);
+  const clear = () => {
+    if (ZEITPLAN_LIST_REQUESTS.get(hass) === request) {
+      ZEITPLAN_LIST_REQUESTS.delete(hass);
+    }
+  };
+  request.then(clear, clear);
+  return request;
+}
 async function refreshAllZeitplanCards() {
   const cards = [...CARD_INSTANCES].filter(card =>
     card.isConnected && card._hass && typeof card.refresh === 'function'
@@ -377,7 +396,12 @@ class ZeitplanCard extends HTMLElement {
     this._fallbackTranslations = fallback;
     this._translations = localized;
     this._translationsReady = true;
-    if (this._hass && this._loaded) this.refresh();
+    // Translation readiness only changes presentation. Re-render existing data
+    // instead of issuing a second full list request after the initial load.
+    if (this._hass && this._loaded) {
+      if (this.data) this.render();
+      else this.refresh();
+    }
   }
   t(key, params = {}) {
     const message = this._translations?.[key] ?? this._fallbackTranslations?.[key];
@@ -428,7 +452,12 @@ class ZeitplanCard extends HTMLElement {
   async ws(message) { return this._hass.callWS(message); }
   async refresh() {
     try {
-      this.data = await this.ws({type:'zeitplan/list'});
+      const hass = this._hass;
+      if (!hass) return;
+      this.data = await requestZeitplanList(hass);
+      // A card can be rebound while a request is in flight. Never render data
+      // fetched for the previous Home Assistant connection.
+      if (this._hass !== hass) return;
       // Never replace the card DOM while an editor/detail dialog or native
       // entity-picker overlay is in use. HA state updates otherwise dismiss
       // the native picker on mobile Safari.
