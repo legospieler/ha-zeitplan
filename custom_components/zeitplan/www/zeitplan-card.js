@@ -782,7 +782,7 @@ class ZeitplanCard extends HTMLElement {
       const category=dialog.querySelector('input[name="category"]:checked')?.value||'';
       dialog.querySelector('#wizard-category-section').hidden=selected!=='automation';
       dialog.querySelector('#wizard-trigger-section').hidden=!selected;
-      dialog.querySelector('#wizard-schedule-trigger').hidden=selected!=='schedule';
+      dialog.querySelector('#wizard-schedule-trigger').hidden=!(selected==='schedule'||(selected==='automation'&&category==='time'));
       dialog.querySelector('#wizard-event-trigger').hidden=selected!=='automation'||category!=='presence';
       dialog.querySelector('#wizard-sensor-mode').hidden=category!=='sensor';
       const hintKey=categoryCards.find(item=>item[0]===category)?.[3];
