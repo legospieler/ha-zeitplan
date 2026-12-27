@@ -460,7 +460,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("label:localized&&localized!==key?localized", editor)
 
 
-    def test_entity_picker_filters_are_collapsed_and_trigger_selection_uses_shared_native_picker(self):
+    def test_entity_picker_filters_are_collapsed_and_entities_are_grouped_by_floor_and_room(self):
         picker = self.source.split("function openZeitplanEntityPicker(", 1)[1].split(
             "const CARD_INSTANCES", 1
         )[0]
@@ -468,8 +468,14 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("host.t('filter.title')", picker)
         for token in ("picker-floor", "picker-area", "picker-category", "picker-status", "picker-group", "picker-label"):
             self.assertIn(token, picker)
-        self.assertIn('id="picker-native-entity"', picker)
-        self.assertIn("show-entity-id", picker)
+        self.assertIn('id="picker-search"', picker)
+        self.assertIn('id="picker-entity-list"', picker)
+        self.assertIn("const floors = new Map()", picker)
+        self.assertIn("const areaNames = new Map", picker)
+        self.assertIn("entity-picker-floor", picker)
+        self.assertIn("entity-picker-room", picker)
+        self.assertIn("search.addEventListener('input', applyFilters)", picker)
+        self.assertIn("if (selected && !matching.includes(selected)) selected = ''", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
         trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
