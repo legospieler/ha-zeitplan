@@ -706,3 +706,7 @@ if __name__ == "__main__":
         self.assertIn("catch(error)", wizard)
         self.assertIn("if(hint)hint.textContent=error?.message||String(error)", wizard)
         self.assertIn("sensorMode==='numeric'", wizard)
+        self.assertIn("triggerType.value=category==='presence'?'presence':'state'", wizard)
+        self.assertIn("triggerType.hidden=true", wizard)
+        self.assertIn("button.hidden=category!=='presence'", wizard)
+        self.assertIn("button.hidden=category==='presence'", wizard)
