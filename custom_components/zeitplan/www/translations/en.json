@@ -812,5 +812,6 @@
   "picker.no_matching_entities": "No matching entities found.",
   "picker.back": "Back",
   "picker.rooms": "rooms",
-  "picker.entities": "entities"
+  "picker.entities": "entities",
+  "picker.selected_entity": "Selected"
 }
