@@ -654,7 +654,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('<dialog id="event-dialog" class="dialog zp-event-dialog"></dialog>', card)
         self.assertIn("const eventDialog=this.querySelector('#event-dialog')", card)
         self.assertIn("this.openEventEditor();", card)
-        for method in ("openTriggerEntityPicker(", "openPresenceTrackerPicker(", "openEventEditor("):
+        for method in ("  openTriggerEntityPicker(", "  openPresenceTrackerPicker(", "  openEventEditor("):
             self.assertIn(method, base_class)
             self.assertNotIn(method, automation_class)
         self.assertIn("await refreshAllZeitplanCards();", base_class)
