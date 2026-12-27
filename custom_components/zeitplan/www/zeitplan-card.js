@@ -825,15 +825,19 @@ class ZeitplanCard extends HTMLElement {
     if(steps.length<2)return;
     const progress=document.createElement('div');
     progress.className='zp-guided-progress';
+    progress.style.cssText='display:grid;gap:8px;margin:12px 0 16px;color:var(--secondary-text-color);font-size:13px';
     const progressText=document.createElement('span');
     const progressTrack=document.createElement('div');
     progressTrack.className='zp-guided-progress-track';
+    progressTrack.style.cssText='height:5px;overflow:hidden;border-radius:99px;background:var(--divider-color,rgba(127,127,127,.25))';
     const progressFill=document.createElement('div');
     progressFill.className='zp-guided-progress-fill';
+    progressFill.style.cssText='height:100%;border-radius:99px;background:var(--primary-color);transition:width .18s ease';
     progressTrack.append(progressFill);
     progress.append(progressText,progressTrack);
     const navigation=document.createElement('div');
     navigation.className='zp-guided-navigation';
+    navigation.style.cssText='display:flex;justify-content:space-between;gap:10px;margin:14px 0';
     const back=document.createElement('button');
     back.type='button';back.className='secondary-action';back.textContent=this.t('wizard.back');
     const next=document.createElement('button');
@@ -846,7 +850,7 @@ class ZeitplanCard extends HTMLElement {
     let active=0;
     const showStep=index=>{
       active=Math.max(0,Math.min(steps.length-1,index));
-      steps.forEach((section,i)=>{section.hidden=i!==active;section.dataset.guidedStep=String(i+1);});
+      steps.forEach((section,i)=>{section.hidden=i!==active;section.style.display=i===active?'':'none';section.dataset.guidedStep=String(i+1);});
       progressText.textContent=this.t('wizard.step_progress',{current:active+1,total:steps.length});
       progressFill.style.width=((active+1)/steps.length*100)+'%';
       back.hidden=active===0;
