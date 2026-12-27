@@ -1237,9 +1237,9 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         ?'<textarea'+common+' rows="3">'+esc(textValue)+'</textarea>'
         :'<input'+common+' type="'+textType+'" value="'+esc(textValue)+'" '+(selector.suffix?'data-suffix="'+esc(selector.suffix)+'"':'')+'>';
     } else if(type==='duration'){
-      const parts=['days','hours','minutes','seconds'];
+      const parts=[['days','target.duration_days'],['hours','target.duration_hours'],['minutes','target.duration_minutes'],['seconds','target.duration_seconds']];
       const duration=value&&typeof value==='object'?value:{};
-      control='<div class="duration-fields">'+parts.map(part=>'<label>'+esc(this.t('target.duration_'+part))+'<input'+common+' data-duration-part="'+part+'" type="number" min="0" max="999" step="1" value="'+esc(duration[part]??0)+'"></label>').join('')+'</div>';
+      control='<div class="duration-fields">'+parts.map(([part,labelKey])=>'<label>'+esc(this.t(labelKey))+'<input'+common+' data-duration-part="'+part+'" type="number" min="0" max="999" step="1" value="'+esc(duration[part]??0)+'"></label>').join('')+'</div>';
     } else if(type==='color_rgb'){
       const rgb=Array.isArray(value)?value:[255,255,255];
       const hex='#'+rgb.map(part=>Math.max(0,Math.min(255,Number(part)||0)).toString(16).padStart(2,'0')).join('');
@@ -1374,8 +1374,9 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
           return;
         }
         const field=action?.field;
-        const fieldData=reset?(field?{[field.key]:field.defaultValue}:{}):storedData;
-        presetFields.innerHTML=field?this.actionFieldHtml(field,fieldData[field.key]??field.defaultValue,'label-value'):'';
+        const fieldData=reset?(field?(field.type==='fields'?Object.fromEntries(field.fields.filter(item=>item.defaultValue!==undefined).map(item=>[item.key,item.defaultValue])):{[field.key]:field.defaultValue}):{}):storedData;
+        const fieldValue=field?.type==='fields'?fieldData:fieldData[field?.key]??field?.defaultValue;
+        presetFields.innerHTML=field?this.actionFieldHtml(field,fieldValue,'label-value'):'';
         if(field)this.bindActionField(presetFields,field,'label-value');
       };
       select.onchange=()=>update(true);
