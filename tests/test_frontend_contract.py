@@ -545,7 +545,7 @@ class FrontendContractTests(unittest.TestCase):
                       "data-event-preset=\"state\"", "target.choose_first",
                       "target.what_should_happen", "editor.optional_conditions",
                       "editor.conditions_active", "updateScheduleSummary", "updateEventSummary",
-                      "daySummary", "updateTriggerSelection();}):");
+                      "daySummary", "selectedEntityValues.delete(input.value);updateTriggerSelection();");
             self.assertIn(token, self.source)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
