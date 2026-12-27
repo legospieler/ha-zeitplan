@@ -627,6 +627,23 @@ class FrontendContractTests(unittest.TestCase):
             for key in ("title", "what", "schedule", "automation", "when", "continue"):
                 self.assertTrue(translations.get("wizard", {}).get(key), (locale, key))
 
+    def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "categoryCards", "category_presence", "category_sensor",
+            "category_switch", "category_time", "category_other",
+            "name=\"category\"", "wizard.choose_category_error",
+            "wizard.sensor_threshold", "dialog.dataset.wizardCategory=category",
+            "dialog.dataset.wizardNumeric='true'",
+            "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
+            "cfg[direction]=threshold",
+        ):
+            self.assertIn(token, card)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("category_presence", "category_sensor", "category_switch", "category_time", "category_other"):
+                self.assertTrue(translations.get("wizard", {}).get(key), (locale, key))
+
 if __name__ == "__main__":
     unittest.main()
 
