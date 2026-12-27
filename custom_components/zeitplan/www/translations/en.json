@@ -805,5 +805,8 @@
   "wizard.category_other_hint": "For other state changes and advanced triggers.",
   "wizard.sensor_mode": "What should happen with the sensor?",
   "wizard.sensor_threshold": "Crosses a threshold",
-  "wizard.sensor_state": "Its state changes"
+  "wizard.sensor_state": "Its state changes",
+  "wizard.back": "Back",
+  "wizard.next": "Next",
+  "wizard.step_progress": "Step {current} of {total}"
 }

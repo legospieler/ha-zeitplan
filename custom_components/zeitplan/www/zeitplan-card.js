@@ -820,6 +820,48 @@ class ZeitplanCard extends HTMLElement {
     };
     dialog.showModal();
   }
+  setupGuidedSteps(dialog, sections) {
+    const steps=sections.filter(Boolean);
+    if(steps.length<2)return;
+    const progress=document.createElement('div');
+    progress.className='zp-guided-progress';
+    progress.style.cssText='display:grid;gap:8px;margin:12px 0 16px;color:var(--secondary-text-color);font-size:13px';
+    const progressText=document.createElement('span');
+    const progressTrack=document.createElement('div');
+    progressTrack.className='zp-guided-progress-track';
+    progressTrack.style.cssText='height:5px;overflow:hidden;border-radius:99px;background:var(--divider-color,rgba(127,127,127,.25))';
+    const progressFill=document.createElement('div');
+    progressFill.className='zp-guided-progress-fill';
+    progressFill.style.cssText='height:100%;border-radius:99px;background:var(--primary-color);transition:width .18s ease';
+    progressTrack.append(progressFill);
+    progress.append(progressText,progressTrack);
+    const navigation=document.createElement('div');
+    navigation.className='zp-guided-navigation';
+    navigation.style.cssText='display:flex;justify-content:space-between;gap:10px;margin:14px 0';
+    const back=document.createElement('button');
+    back.type='button';back.className='secondary-action';back.textContent=this.t('wizard.back');
+    const next=document.createElement('button');
+    next.type='button';next.className='primary';next.textContent=this.t('wizard.next');
+    navigation.append(back,next);
+    const title=dialog.querySelector('.editor-title');
+    title?.after(progress);
+    const footer=dialog.querySelector('.editor-actions,.zp-event-footer');
+    if(footer)footer.before(navigation);
+    let active=0;
+    const showStep=index=>{
+      active=Math.max(0,Math.min(steps.length-1,index));
+      steps.forEach((section,i)=>{section.hidden=i!==active;section.style.display=i===active?'':'none';section.dataset.guidedStep=String(i+1);});
+      progressText.textContent=this.t('wizard.step_progress',{current:active+1,total:steps.length});
+      progressFill.style.width=((active+1)/steps.length*100)+'%';
+      back.hidden=active===0;
+      next.hidden=active===steps.length-1;
+      if(footer)footer.style.display=active===steps.length-1?'':'none';
+      if(active===steps.length-1)footer?.scrollIntoView?.({block:'nearest'});
+    };
+    back.onclick=()=>showStep(active-1);
+    next.onclick=()=>showStep(active+1);
+    showStep(0);
+  }
   openEditor(existing) {
     const defaultEntity=this.config.entity||'', domain=defaultEntity.split('.')[0];
     const defaultService=({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
@@ -851,6 +893,7 @@ class ZeitplanCard extends HTMLElement {
        '<section class="editor-section calendar-settings"><h4>'+this.t('editor.step_calendar')+'</h4><label class="advanced-check"><input id="calendarEnabled" type="checkbox"> '+this.t('editor.consider_calendar')+'</label><div id="calendarFields"><select id="calendarEntity"><option value="">'+this.t('editor.select_calendar')+'</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name)+' · '+esc(item.entity_id)+'</option>').join(''))+'</select><label>'+this.t('editor.event_check')+'</label><select id="calendarMatch"><option value="any">'+this.t('editor.any_event')+'</option><option value="title">'+this.t('editor.event_title_contains')+'</option></select><input id="calendarTitle" type="text" placeholder="'+this.t('editor.search_event_title')+'"><label class="advanced-check"><input id="calendarInvert" type="checkbox"> '+this.t('editor.invert_event')+'</label><p class="muted-note">'+this.t('editor.calendar_help')+'</p></div></section>'+       '<section class="editor-section season-settings"><h4>'+this.t('editor.step_season')+'</h4><label class="advanced-check"><input id="seasonEnabled" type="checkbox"> '+this.t('editor.consider_season')+'</label><div id="seasonFields"><label>'+this.t('editor.start')+'</label><select id="seasonStartAnchor">'+this.seasonAnchorOptions(s.season?.start_anchor||"fixed") + '</select><div id="seasonStartPreview" class="muted-note season-anchor-preview" hidden></div><div id="seasonStartDate" class="season-date-fields"><div><label for="seasonStartDay">'+this.t('editor.day')+'</label><input id="seasonStartDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="'+this.t('editor.day_placeholder')+'" value="1"></div><div><label for="seasonStartMonth">'+this.t('editor.month')+'</label><select id="seasonStartMonth" aria-label="'+this.t('editor.month')+'">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i===0?'selected':'')+'>'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="seasonStartOffsetLabel">'+this.t('editor.offset_start')+'</label><input id="seasonStartOffset" type="number" min="-366" max="366" step="1" value="0"><label>'+this.t('editor.end')+'</label><select id="seasonEndAnchor">'+this.seasonAnchorOptions(s.season?.end_anchor||"fixed") + '</select><div id="seasonEndPreview" class="muted-note season-anchor-preview" hidden></div><div id="seasonEndDate" class="season-date-fields"><div><label for="seasonEndDay">'+this.t('editor.day')+'</label><input id="seasonEndDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="'+this.t('editor.day_placeholder')+'" value="31"></div><div><label for="seasonEndMonth">'+this.t('editor.month')+'</label><select id="seasonEndMonth" aria-label="'+this.t('editor.month')+'">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="seasonEndOffsetLabel">'+this.t('editor.offset_end')+'</label><input id="seasonEndOffset" type="number" min="-366" max="366" step="1" value="0"><label class="advanced-check"><input id="seasonInvert" type="checkbox"> '+this.t('editor.invert_season')+'</label><p class="muted-note">'+this.t('editor.season_help')+'</p></div></section></details>'+
 
        '<div class="actions editor-actions"><button id="cancel-edit" class="danger" type="button">'+this.t('common.cancel')+'</button><button id="save" type="button">'+this.t('common.save')+'</button></div>'
+    this.setupGuidedSteps(d,[...d.querySelectorAll(':scope > section.editor-section'),d.querySelector(':scope > details.advanced-conditions')]);
     d.querySelector('#type').value=s.time_type;
     const updateTimeFields=()=>{const fixed=d.querySelector('#type').value==='fixed';d.querySelector('#fixedTimeField').hidden=!fixed;d.querySelector('#sunOffsetField').hidden=fixed;};
     d.querySelector('#type').onchange=updateTimeFields;updateTimeFields();
@@ -2148,6 +2191,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const nameInput=dialog.querySelector('#event-name');
     const nameLabel=nameInput?.previousElementSibling;
     const enabledLabel=dialog.querySelector('#event-enabled')?.closest('label');
+    let triggerSection,weekdaysSection,nameSection;
     if(eventTitle&&actionSection&&conditionsSection&&triggerStart&&nameInput&&nameLabel){
       const triggerNodes=[];
       for(let node=triggerStart;node&&node!==actionSection;){
@@ -2155,12 +2199,12 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         triggerNodes.push(node);
         node=next;
       }
-      const triggerSection=dialog.ownerDocument.createElement('section');
+      triggerSection=dialog.ownerDocument.createElement('section');
       triggerSection.className='editor-section';
       const triggerHeading=dialog.ownerDocument.createElement('h4');
       triggerHeading.textContent=this.t('automation.step_trigger');
       triggerSection.append(triggerHeading,...triggerNodes);
-      const weekdaysSection=dialog.ownerDocument.createElement('section');
+      weekdaysSection=dialog.ownerDocument.createElement('section');
       weekdaysSection.className='editor-section';
       weekdaysSection.id='event-weekdays-section';
       const weekdaysHeading=dialog.ownerDocument.createElement('h4');
@@ -2182,7 +2226,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
       weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.days_every'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.days_weekdays'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.days_weekend'))+'</button></div>');
-      const nameSection=dialog.ownerDocument.createElement('section');
+      nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
       nameHeading.textContent=this.t('automation.step_name');
@@ -2196,6 +2240,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       weekdaysSection.after(nameSection);
       nameSection.after(conditionsSection);
     }
+    this.setupGuidedSteps(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;

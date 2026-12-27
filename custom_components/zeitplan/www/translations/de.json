@@ -805,5 +805,8 @@
   "wizard.category_other_hint": "Für sonstige Zustandsänderungen und erweiterte Auslöser.",
   "wizard.sensor_mode": "Was soll am Sensor passieren?",
   "wizard.sensor_threshold": "Grenzwert über- oder unterschreiten",
-  "wizard.sensor_state": "Zustand ändert sich"
+  "wizard.sensor_state": "Zustand ändert sich",
+  "wizard.back": "Zurück",
+  "wizard.next": "Weiter",
+  "wizard.step_progress": "Schritt {current} von {total}"
 }
