@@ -472,7 +472,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-entity-list"', picker)
         self.assertIn("const floors = new Map()", picker)
         self.assertIn("const areaNames = new Map", picker)
-        self.assertIn("entity-picker-floor", picker)
+        self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room", picker)
         self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
         self.assertIn("if (selected && !matching.includes(selected)) selected = ''", picker)
