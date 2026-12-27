@@ -610,6 +610,23 @@ class FrontendContractTests(unittest.TestCase):
                 self.assertTrue(translations.get(key), (locale, key))
 
 
+    def test_creation_editors_use_one_guided_step_at_a_time(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "setupGuidedSteps(dialog, sections)",
+            "progress.style.cssText",
+            "wizard.step_progress",
+            "section.style.display=i===active?'':'none'",
+            "this.setupGuidedSteps(d,[...d.querySelectorAll(':scope > section.editor-section'),d.querySelector(':scope > details.advanced-conditions')])",
+            "this.setupGuidedSteps(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])",
+        ):
+            self.assertIn(token, card)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("wizard.back", "wizard.next", "wizard.step_progress"):
+                self.assertTrue(translations.get(key), (locale, key))
+
+
     def test_guided_creation_wizard_is_the_new_entry_point(self):
         card = JS.read_text(encoding="utf-8")
         for token in (
