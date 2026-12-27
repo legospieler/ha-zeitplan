@@ -1963,6 +1963,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         weekdaysGrid.append(label);
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
+      weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.quickstart_daily'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.quickstart_weekday'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.quickstart_weekend'))+'</button></div>');
       const nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
@@ -1993,6 +1994,14 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const summary=dialog.querySelector('#event-live-summary');
       if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,days:daySummary,actions:actionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
     };
+    dialog.querySelectorAll('[data-event-days]').forEach(button=>button.onclick=()=>{
+      const preset=button.dataset.eventDays;
+      dialog.querySelectorAll('#event-weekdays input').forEach(input=>{
+        const day=Number(input.value);
+        input.checked=preset==='every'||(preset==='weekdays'&&day<5)||(preset==='weekend'&&day>=5);
+      });
+      updateEventSummary();
+    });
     dialog.querySelectorAll('[data-event-preset]').forEach(button=>button.onclick=()=>{
       type.value=button.dataset.eventPreset;
       type.dispatchEvent(new Event('change',{bubbles:true}));
