@@ -252,7 +252,7 @@ def _entity_catalogue(hass: HomeAssistant, areas: dict[str, str], floors: dict[s
     result = []
     for entry in registry.entities.values():
         state = hass.states.get(entry.entity_id)
-        device = devices[entry.device_id] if entry.device_id and entry.device_id in devices else None
+        device = devices.devices.get(entry.device_id) if entry.device_id else None
         result.append({
             "entity_id": entry.entity_id,
             "name": state.attributes.get("friendly_name", entry.entity_id) if state else entry.entity_id,
