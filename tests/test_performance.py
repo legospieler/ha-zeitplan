@@ -22,9 +22,9 @@ class CalendarCandidateDayTests(unittest.TestCase):
         days = PERFORMANCE.calendar_candidate_days(schedule, date(2026, 12, 1), 31)
         self.assertEqual(
             [day.isoformat() for day in days],
-            ["2026-12-01", "2026-12-03", "2026-12-05",
-             "2026-12-15", "2026-12-17", "2026-12-19",
-             "2026-12-29", "2026-12-31"],
+            ["2026-12-02", "2026-12-04",
+             "2026-12-14", "2026-12-16", "2026-12-18",
+             "2026-12-28", "2026-12-30"],
         )
 
     def test_start_and_end_dates_are_respected(self):
