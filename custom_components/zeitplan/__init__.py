@@ -97,7 +97,7 @@ def _area_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, str
     """Return areas and effective area assignments for entities."""
     areas = area_registry.async_get(hass)
     entities = entity_registry.async_get(hass)
-    devices = device_registry.async_get(hass).devices
+    devices = device_registry.async_get(hass)
     device_areas = {
         device.id: device.area_id
         for device in devices.devices
