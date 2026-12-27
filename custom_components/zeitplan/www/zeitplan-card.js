@@ -961,6 +961,7 @@ class ZeitplanCard extends HTMLElement {
     });
     const triggerType=dialog.querySelector('#event-trigger-type');
     if(triggerType&&!dialog.querySelector('.zp-trigger-kind-picker')){
+      triggerType.previousElementSibling?.classList.add('zp-visually-hidden');
       const picker=document.createElement('div');
       picker.className='zp-trigger-kind-picker';
       picker.setAttribute('role','group');
@@ -984,6 +985,8 @@ class ZeitplanCard extends HTMLElement {
         picker.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.triggerKind===triggerType.value)));
       });
     }
+    const nameInput=dialog.querySelector('#event-name');
+    if(nameInput){nameInput.placeholder=this.t('automation.name');nameInput.previousElementSibling?.classList.add('zp-visually-hidden');}
     const style=document.createElement('style');
     style.textContent=`
       .zp-automation-home-editor .editor-title{padding-bottom:18px;margin-bottom:16px}
@@ -991,11 +994,6 @@ class ZeitplanCard extends HTMLElement {
       .zp-automation-home-editor .editor-title .muted-note{max-width:38ch;font-size:14px}
       .zp-automation-home-editor .zp-home-section{position:relative;padding:18px 0;margin:0;border:0;border-bottom:1px solid var(--zp-border-color);border-radius:0;background:transparent}
       .zp-automation-home-editor .zp-home-section h4{display:flex;align-items:center;gap:9px;margin:0 0 15px;font-size:18px;font-weight:750;letter-spacing:-.025em}
-      .zp-automation-home-editor .zp-home-section[data-home-role="when"] h4:before{content:"①"}
-      .zp-automation-home-editor .zp-home-section[data-home-role="do"] h4:before{content:"②"}
-      .zp-automation-home-editor .zp-home-section[data-home-role="schedule"] h4:before{content:"③"}
-      .zp-automation-home-editor .zp-home-section[data-home-role="name"] h4:before{content:"④"}
-      .zp-automation-home-editor .zp-home-section h4:before{color:var(--zp-primary-color);font-size:15px}
       .zp-automation-home-editor label{margin:14px 0 7px;font-size:13px;font-weight:650}
       .zp-automation-home-editor .zp-trigger-kind-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 16px}
       .zp-automation-home-editor .zp-trigger-kind-picker button{display:flex;align-items:center;gap:10px;min-height:54px;padding:11px 13px;border:1px solid var(--zp-border-color);border-radius:15px;background:var(--zp-card-background);color:var(--zp-text-primary);text-align:left;font-weight:650}
