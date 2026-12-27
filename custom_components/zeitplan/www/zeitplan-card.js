@@ -12,6 +12,7 @@ function openZeitplanEntityPicker(host, dialog, {
   presenceOnly = false,
   presenceAllEntities = false,
   presenceDomains = ['person', 'device_tracker'],
+  allowedDomains = null,
   requiredMessage,
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan entity picker dialog is missing');
@@ -92,6 +93,7 @@ function openZeitplanEntityPicker(host, dialog, {
     const labelMatches = id => !labelId
       || (labelId === '__none__' ? (entityLabels[id] || []).length === 0 : (entityLabels[id] || []).includes(labelId));
     const selectable = allowed.filter(id => groupMatches(id) && labelMatches(id)
+      && (!allowedDomains || allowedDomains.includes(id.split('.')[0]))
       && (!presenceOnly || ['person', 'device_tracker'].includes(id.split('.')[0]))
       && (!presenceOnly || presenceDomains.includes(id.split('.')[0])));
     if (selected && !selectable.includes(selected)) {
@@ -2059,13 +2061,14 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     this.querySelectorAll('[data-delete-automation]').forEach(b=>b.onclick=async()=>{const item=automations.find(x=>x.id===b.dataset.deleteAutomation);if(!item||!confirm(this.t('automation.confirm_delete',{name:item.name})))return;try{await this.ws({type:'zeitplan/automation/delete',automation_id:item.id});await this.refreshAll();}catch(e){alert(this.t('automation.save_error',{error:e.message}));}});
     this.querySelector('#dialog').addEventListener('close',()=>{if(this._pendingRender){this._pendingRender=false;this.refresh();}});
   }
-  openTriggerEntityPicker(parent,entityOptions,selectedValues,triggerType,selectionMode,onUpdate,initialFilters,onFiltersChange){
+  openTriggerEntityPicker(parent,entityOptions,selectedValues,triggerType,selectionMode,onUpdate,initialFilters,onFiltersChange,allowedDomains=null){
     const dialog=parent.querySelector('#entityPicker')||this.querySelector('#entityPicker');
     const presence=triggerType==='presence';
     openZeitplanEntityPicker(this,dialog,{
       current:[...selectedValues][0]||'',
       title:this.t('automation.trigger_entities'),
       presenceOnly:presence,
+      allowedDomains,
       initialFilters:{
         status:initialFilters?.status||'',
         type:initialFilters?.type||'',
@@ -2329,7 +2332,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const show=()=>{const v=type.value,event=dialog.querySelector('#event-presence').value,arrivalAbsence=v==='presence'&&arrivalAbsenceEvents.includes(event);dialog.querySelector('#event-state-fields').hidden=v==='presence';dialog.querySelector('#event-numeric-fields').hidden=true;dialog.querySelector('#event-presence-fields').hidden=v!=='presence';dialog.querySelector('#event-household-people').hidden=!arrivalAbsence;dialog.querySelector('#event-presence-trackers').hidden=!arrivalAbsence;dialog.querySelector('#event-pick-entities').hidden=arrivalAbsence;dialog.querySelector('#event-selected-entities').hidden=arrivalAbsence;dialog.querySelector('#event-zone').hidden=!['enter_zone','leave_zone'].includes(event);const zoneSelect=dialog.querySelector('#event-zone');zoneSelect.multiple=modeSelect.value==='advanced';zoneSelect.size=modeSelect.value==='advanced'?4:1;if(arrivalAbsence){for(const id of [...selectedEntityValues])if(!id.startsWith('person.')&&!id.startsWith('device_tracker.'))selectedEntityValues.delete(id);renderHouseholdPeople();renderPresenceTrackers();}updateTriggerSelection();};
     type.onchange=show;modeSelect.onchange=show;dialog.querySelector('#event-presence').onchange=show;
     dialog.querySelector('#event-attribute').onchange=()=>renderStateFields();
-    dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker(dialog,entityOptions,selectedEntityValues,type.value,modeSelect.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values));
+    dialog.querySelector('#event-pick-entities').onclick=()=>{const category=dialog.dataset.wizardCategory;const allowedDomains=category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']:category==='sensor'?['sensor','binary_sensor']:null;this.openTriggerEntityPicker(dialog,entityOptions,selectedEntityValues,type.value,modeSelect.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values),allowedDomains);};
     dialog.querySelector('#event-add-presence-tracker').onclick=()=>this.openPresenceTrackerPicker(dialog,selectedEntityValues,()=>{renderPresenceTrackers();updateTriggerSelection();},triggerFilterValues);
     show();
     [...dialog.querySelector('#event-zone').options].forEach(option=>option.selected=selectedZoneIds.includes(option.value));
