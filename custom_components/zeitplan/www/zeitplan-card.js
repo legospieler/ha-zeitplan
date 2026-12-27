@@ -72,7 +72,7 @@ function openZeitplanEntityPicker(host, dialog, {
   const entityList = dialog.querySelector('#picker-entity-list');
   const search = dialog.querySelector('#picker-search');
   let selected = current || '';
-  let browseFloor = null, browseArea = null;
+  let browseFloor = null, browseArea = null, browseDevice = null;
   const collapsedRooms = new Set();
   const domainCategory = {
     light: 'light', switch: 'switch', input_boolean: 'switch', cover: 'cover',
@@ -132,10 +132,16 @@ function openZeitplanEntityPicker(host, dialog, {
     // an out-of-view selection visible and prevents accidental loss.
     const floors = new Map();
     const noFloor = {name: host.t('picker.no_floor'), areas: new Map()};
+    const catalogue = new Map((data.entities || []).map(item => [item.entity_id, item]));
     const addEntity = (floorKey, floorName, areaKey, areaName, id) => {
       const bucket = floorKey ? (floors.get(floorKey) || {name: floorName, areas: new Map()}) : noFloor;
-      const room = bucket.areas.get(areaKey) || {name: areaName, entities: []};
-      room.entities.push(id);
+      const room = bucket.areas.get(areaKey) || {name: areaName, devices: new Map()};
+      const meta = catalogue.get(id) || {};
+      const deviceId = meta.device_id || data.entity_devices?.[id]?.device_id || '__entity__:' + id;
+      const deviceName = meta.device_name || data.entity_devices?.[id]?.name || meta.name || states[id]?.attributes?.friendly_name || id;
+      const device = room.devices.get(deviceId) || {name: deviceName, manufacturer: meta.manufacturer || data.entity_devices?.[id]?.manufacturer || '', model: meta.model || data.entity_devices?.[id]?.model || '', entities: []};
+      device.entities.push(id);
+      room.devices.set(deviceId, device);
       bucket.areas.set(areaKey, room);
       if (floorKey) floors.set(floorKey, bucket);
     };
@@ -149,9 +155,10 @@ function openZeitplanEntityPicker(host, dialog, {
     if (noFloor.areas.size) orderedFloors.push(['__no_floor__', noFloor]);
     const currentFloor = browseFloor === null ? null : orderedFloors.find(([id]) => id === browseFloor);
     const currentArea = currentFloor && browseArea !== null ? currentFloor[1].areas.get(browseArea) : null;
+    const currentDevice = currentArea && browseDevice !== null ? currentArea.devices.get(browseDevice) : null;
     const button = (kind, id, label, detail = '') =>
       '<button type="button" class="entity-picker-option entity-picker-nav entity-picker-' + kind + '" data-picker-' + kind + '="' + esc(id) + '">' +
-      '<span>' + esc(label) + '</span>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</button>';
+      '<span>' + esc(label) + '</span>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '<span class="entity-picker-chevron" aria-hidden="true">›</span></button>';
     const entityRows = room => room.entities.sort((a,b) =>
       (states[a].attributes?.friendly_name || a).localeCompare(states[b].attributes?.friendly_name || b, undefined, {sensitivity:'base'}))
       .map(id => {
@@ -172,23 +179,30 @@ function openZeitplanEntityPicker(host, dialog, {
       }).join('');
     let html = '';
     if (browseFloor === null || !currentFloor) {
-      browseFloor = null; browseArea = null;
+      browseFloor = null; browseArea = null; browseDevice = null;
       html = orderedFloors.map(([id, item]) => button('floor', id, item.name,
         item.areas.size + ' ' + host.t('picker.rooms') + ' · ' +
-        [...item.areas.values()].reduce((sum, room) => sum + room.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
+        [...item.areas.values()].reduce((sum, room) => sum + [...room.devices.values()].reduce((count, device) => count + device.entities.length, 0), 0) + ' ' + host.t('picker.entities'))).join('');
     } else if (browseArea === null || !currentArea) {
-      browseArea = null;
+      browseArea = null; browseDevice = null;
       const [floorIdForView, floorForView] = currentFloor;
       html = '<button type="button" class="entity-picker-back" data-picker-back="floor">‹ ' + esc(host.t('picker.back')) + '</button>' +
         '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + '</h4>';
       html += [...floorForView.areas.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}))
         .map(([roomId, room]) => button('area', roomId, room.name,
-          room.entities.length + ' ' + host.t('picker.entities'))).join('');
-    } else {
+          room.devices.size + ' ' + host.t('picker.devices') + ' · ' + [...room.devices.values()].reduce((sum, device) => sum + device.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
+    } else if (browseDevice === null || !currentDevice) {
       const [floorIdForView, floorForView] = currentFloor;
       html = '<button type="button" class="entity-picker-back" data-picker-back="area">‹ ' + esc(host.t('picker.back')) + '</button>' +
         '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + ' › ' + esc(currentArea.name) + '</h4>' +
-        '<div class="entity-picker-room-entities">' + entityRows(currentArea) + '</div>';
+        [...currentArea.devices.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}))
+          .map(([deviceId, device]) => button('device', deviceId, device.name,
+            [device.manufacturer, device.model].filter(Boolean).join(' · ') || device.entities.length + ' ' + host.t('picker.entities'))).join('');
+    } else {
+      const [floorIdForView, floorForView] = currentFloor;
+      html = '<button type="button" class="entity-picker-back" data-picker-back="device">‹ ' + esc(host.t('picker.back')) + '</button>' +
+        '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + ' › ' + esc(currentArea.name) + ' › ' + esc(currentDevice.name) + '</h4>' +
+        '<div class="entity-picker-room-entities">' + entityRows({entities: currentDevice.entities}) + '</div>';
     }
     entityList.innerHTML = html || '<p class="muted-note">' + esc(host.t('picker.no_matching_entities')) + '</p>';
     const selectedSummary = dialog.querySelector('#picker-selected-summary');
@@ -199,16 +213,22 @@ function openZeitplanEntityPicker(host, dialog, {
       selectedSummary.hidden = !selected;
     }
     entityList.querySelectorAll('[data-picker-floor]').forEach(item => item.onclick = () => {
-      browseFloor = item.dataset.pickerFloor; browseArea = null; applyFilters();
+      browseFloor = item.dataset.pickerFloor; browseArea = null; browseDevice = null; applyFilters();
     });
     entityList.querySelectorAll('[data-picker-area]').forEach(item => item.onclick = () => {
-      browseArea = item.dataset.pickerArea; applyFilters();
+      browseArea = item.dataset.pickerArea; browseDevice = null; applyFilters();
     });
     entityList.querySelector('[data-picker-back="floor"]')?.addEventListener('click', () => {
-      browseFloor = null; browseArea = null; applyFilters();
+      browseFloor = null; browseArea = null; browseDevice = null; applyFilters();
     });
     entityList.querySelector('[data-picker-back="area"]')?.addEventListener('click', () => {
-      browseArea = null; applyFilters();
+      browseArea = null; browseDevice = null; applyFilters();
+    });
+    entityList.querySelectorAll('[data-picker-device]').forEach(item => item.onclick = () => {
+      browseDevice = item.dataset.pickerDevice; applyFilters();
+    });
+    entityList.querySelector('[data-picker-back="device"]')?.addEventListener('click', () => {
+      browseDevice = null; applyFilters();
     });
     entityList.querySelectorAll('[data-entity-id]').forEach(item => item.onclick = () => {
       selected = item.dataset.entityId;
@@ -219,8 +239,8 @@ function openZeitplanEntityPicker(host, dialog, {
       });
     });
   };
-  for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; applyFilters(); });
-  search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); });
+  for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
+  search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   dialog.querySelector('#entity-pick-close').onclick = () => dialog.close();
   dialog.querySelector('#picker-confirm').onclick = () => {
     const next = selected || '';

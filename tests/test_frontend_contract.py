@@ -159,9 +159,12 @@ class FrontendContractTests(unittest.TestCase):
             "// Track live card instances", 1
         )[0]
         self.assertIn("const currentArea = currentFloor && browseArea !== null", picker)
+        self.assertIn("const currentDevice = currentArea && browseDevice !== null", picker)
         self.assertIn("} else if (browseArea === null || !currentArea) {", picker)
         self.assertIn("button('area', roomId, room.name", picker)
-        self.assertIn("entityRows(currentArea)", picker)
+        self.assertIn("button('device', deviceId, device.name", picker)
+        self.assertIn("entityRows({entities: currentDevice.entities})", picker)
+        self.assertIn('data-picker-back="device"', picker)
         self.assertIn('data-picker-back="area"', picker)
         self.assertIn('data-picker-back="floor"', picker)
 
@@ -177,6 +180,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("button.onclick=()=>this.openTargetPicker(row)", self.source)
         self.assertIn("data-picker-floor", picker)
         self.assertIn("data-picker-area", picker)
+        self.assertIn("data-picker-device", picker)
+        self.assertIn("device_id", picker)
+        self.assertIn('"device_name"', (JS.parents[1] / "__init__.py").read_text(encoding="utf-8"))
         self.assertNotIn("allowedDomains", picker)
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
@@ -404,7 +410,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-label"', picker)
         self.assertIn("const entityLabels = data.entity_labels || {}", picker)
         self.assertIn("labelMatches(id)", picker)
-        self.assertIn("label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
+        self.assertIn("label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); })", picker)
 
 
     def test_used_entities_card_can_filter_by_assigned_labels(self):
@@ -500,7 +506,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const areaNames = new Map", picker)
         self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room-entities", picker)
-        self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
+        self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); })", picker)
         self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
         self.assertIn("data-picker-floor", picker)
         self.assertIn("data-picker-area", picker)
