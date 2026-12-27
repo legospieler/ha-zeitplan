@@ -769,7 +769,12 @@
   "automation.template_state": "Bei Zustandsänderung",
   "target.what_should_happen": "Was soll passieren?",
   "target.choose_first": "Wähle zuerst ein Gerät oder eine Entität. Danach erscheinen passende Aktionen.",
-  "target.action_parameters": "Erweiterte Parameter als JSON (verfügbare Felder: {fields})",
+  "target.action_parameters": "Aktionsparameter",
+  "target.field_required": "Bitte das Feld „{field}“ ausfüllen.",
+  "target.duration_days": "Tage",
+  "target.duration_hours": "Stunden",
+  "target.duration_minutes": "Minuten",
+  "target.duration_seconds": "Sekunden",
   "target.action_parameters_invalid": "Bitte gültige JSON-Parameter als Objekt eingeben.",
   "editor.no_actions": "Noch keine Aktion ausgewählt",
   "editor.label_actions_count": "{count} Typaktionen"
