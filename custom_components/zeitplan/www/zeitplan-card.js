@@ -67,7 +67,8 @@ function openZeitplanEntityPicker(host, dialog, {
   const entityList = dialog.querySelector('#picker-entity-list');
   const search = dialog.querySelector('#picker-search');
   let selected = current || '';
-  let browseFloor = null, browseArea = null;\n  const collapsedRooms = new Set();
+  let browseFloor = null, browseArea = null;
+  const collapsedRooms = new Set();
   const domainCategory = {
     light: 'light', switch: 'switch', input_boolean: 'switch', cover: 'cover',
     climate: 'climate', fan: 'fan', sensor: 'sensor', binary_sensor: 'sensor',
