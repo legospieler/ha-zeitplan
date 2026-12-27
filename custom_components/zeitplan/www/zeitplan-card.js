@@ -1158,6 +1158,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       Object.entries(services||{}).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
         const service=domain+'.'+name;
         if(seen.has(service)||description?.response?.optional===false)return [];
+        if(domain==='homeassistant'&&['turn_on','turn_off'].includes(name)
+          &&presets.some(item=>item.service===entityDomain+'.'+name))return [];
         const fields=description?.fields||{};
         const entityTarget=description?.target?.entity;
         const entityField=fields.entity_id;
