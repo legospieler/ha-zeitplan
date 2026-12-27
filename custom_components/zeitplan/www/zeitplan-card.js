@@ -1067,7 +1067,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const serviceData=JSON.stringify(t.service_data||{});
     return '<div class="target-edit" data-entity="'+esc(t.entity_id||'')+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><button type="button" class="remove">'+this.t('common.remove')+'</button><ha-entity-picker class="entity" label="'+this.t('entity.target')+'" placeholder="'+this.t('editor.select_entity')+'" show-entity-id></ha-entity-picker><label>'+this.t('editor.action')+'</label><select class="service"></select><div class="value-area"><input class="value" type="number" step="any" value="'+esc(value)+'"></div></div>';
   }
-  targetActions(entityId, includeGeneric = true) {
+  targetActionsPreset(entityId, includeGeneric = true) {
     const domain=(entityId||'').split('.')[0];
     const attrs=this._hass.states[entityId]?.attributes||{};
     const number=(service,label,key,min,max,step,defaultValue)=>({service,label,field:{type:'number',label,key,min,max,step,defaultValue}});
@@ -1132,9 +1132,37 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       ? [plain('homeassistant.turn_on',this.t('action.turn_on')),plain('homeassistant.turn_off',this.t('action.turn_off'))]
       : [];
   }
+  targetActions(entityId, includeGeneric = true) {
+    const domain=(entityId||'').split('.')[0];
+    const presets=this.targetActionsPreset(entityId,includeGeneric);
+    const registered=this._hass?.services?.[domain]||{};
+    const seen=new Set(presets.map(item=>item.service));
+    const extra=Object.entries(registered).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
+      const service=domain+'.'+name;
+      if(seen.has(service))return [];
+      const fields=description?.fields||{};
+      const defaults={};
+      const fieldNames=[];
+      Object.entries(fields).forEach(([key,config])=>{
+        fieldNames.push(key);
+        if(config&&Object.prototype.hasOwnProperty.call(config,'default'))defaults[key]=config.default;
+        else if(config&&Object.prototype.hasOwnProperty.call(config,'example'))defaults[key]=config.example;
+      });
+      const field=Object.keys(fields).length?{
+        type:'json',key:'__service_data',
+        label:this.t('target.action_parameters',{fields:fieldNames.join(', ')}),
+        defaultValue:defaults
+      }:null;
+      return [{service,label:description?.name||name.replaceAll('_',' '),field}];
+    });
+    return [...presets,...extra];
+  }
   actionFieldHtml(field, stored, className='value') {
     let control='';
-    if(field.type==='select'){
+    if(field.type==='json'){
+      const json=JSON.stringify(stored??field.defaultValue??{},null,2);
+      control='<textarea class="'+className+'" rows="4" spellcheck="false">'+esc(json)+'</textarea><small>'+esc(field.label)+'</small>';
+    } else if(field.type==='select'){
       control='<select class="'+className+'">'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(stored)?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select>';
     } else if(field.type==='text'){
       control='<input class="'+className+'" type="text" value="'+esc(stored??'')+'">';
