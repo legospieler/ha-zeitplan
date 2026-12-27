@@ -1986,10 +1986,12 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     const updateEventSummary=()=>{
       const triggerKind=type.value==='presence'?dialog.querySelector('#event-presence').selectedOptions[0]?.textContent||'':this.t('automation.trigger_state');
       const selectedCount=selectedEntityValues.size;
+      const selectedDays=[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>input.parentElement.textContent.trim());
+      const daySummary=selectedDays.length===7?this.t('editor.every_day'):selectedDays.length?selectedDays.join(', '):this.t('editor.no_days');
       const actionCount=dialog.querySelectorAll('#targets > .target-edit').length;
       const conditionCount=Number(dialog.querySelector('#event-presence-enabled')?.checked||false)+Number((dialog.querySelector('#event-vacation')?.value||'none')!=='none')+Number(dialog.querySelector('#event-binary-enabled')?.checked||false)+Number(dialog.querySelector('#event-calendar-enabled')?.checked||false)+Number(dialog.querySelector('#event-season-enabled')?.checked||false);
       const summary=dialog.querySelector('#event-live-summary');
-      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,actions:actionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,days:daySummary,actions:actionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
     };
     dialog.querySelectorAll('[data-event-preset]').forEach(button=>button.onclick=()=>{
       type.value=button.dataset.eventPreset;
