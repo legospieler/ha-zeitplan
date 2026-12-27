@@ -646,9 +646,18 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
         card = JS.read_text(encoding="utf-8")
+        base_start = card.index("class ZeitplanCard extends HTMLElement")
+        base_end = card.index("class ZeitplanAccessCard extends HTMLElement")
+        base_class = card[base_start:base_end]
+        automation_start = card.index("class ZeitplanAutomationsCard extends ZeitplanCard")
+        automation_class = card[automation_start:]
         self.assertIn('<dialog id="event-dialog" class="dialog zp-event-dialog"></dialog>', card)
         self.assertIn("const eventDialog=this.querySelector('#event-dialog')", card)
         self.assertIn("this.openEventEditor();", card)
+        for method in ("openTriggerEntityPicker(", "openPresenceTrackerPicker(", "openEventEditor("):
+            self.assertIn(method, base_class)
+            self.assertNotIn(method, automation_class)
+        self.assertIn("await refreshAllZeitplanCards();", base_class)
 
     def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
         card = JS.read_text(encoding="utf-8")
