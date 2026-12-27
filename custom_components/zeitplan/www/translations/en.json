@@ -791,6 +791,21 @@
     "wizard.event_trigger": "Trigger",
     "wizard.next_hint": "Next, choose devices, actions and optional conditions.",
     "wizard.continue": "Continue",
-    "wizard.choose_type": "Choose a schedule or an automation first."
+    "wizard.choose_type": "Choose a schedule or an automation first.",
+    "choose_category": "What should trigger it?",
+    "choose_category_error": "Please choose a category.",
+    "category_presence": "Presence",
+    "category_presence_hint": "When someone arrives home or leaves.",
+    "category_sensor": "Sensor",
+    "category_sensor_hint": "When a reading crosses a threshold or a sensor state changes.",
+    "category_switch": "A device is switched",
+    "category_switch_hint": "When a light, switch or outlet turns on or off.",
+    "category_time": "Time / event",
+    "category_time_hint": "At a time, sunrise or sunset.",
+    "category_other": "Other states",
+    "category_other_hint": "For other state changes and advanced triggers.",
+    "sensor_mode": "What should happen with the sensor?",
+    "sensor_threshold": "Crosses a threshold",
+    "sensor_state": "Its state changes"
   }
 }
