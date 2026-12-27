@@ -777,5 +777,20 @@
   "target.duration_seconds": "Sekunden",
   "target.action_parameters_invalid": "Bitte gültige JSON-Parameter als Objekt eingeben.",
   "editor.no_actions": "Noch keine Aktion ausgewählt",
-  "editor.label_actions_count": "{count} Typaktionen"
+  "editor.label_actions_count": "{count} Typaktionen",
+  "wizard": {
+    "wizard.title": "Gemeinsam erstellen",
+    "wizard.intro": "Wir führen dich durch die wichtigsten Entscheidungen. Details kannst du später anpassen.",
+    "wizard.what": "Was möchtest du erstellen?",
+    "wizard.schedule": "Zeitplan",
+    "wizard.schedule_hint": "Etwas soll zu einer Uhrzeit oder zum Sonnenaufgang/-untergang passieren.",
+    "wizard.automation": "Automation",
+    "wizard.automation_hint": "Etwas soll passieren, wenn ein Ereignis eintritt.",
+    "wizard.when": "Wann soll es starten?",
+    "wizard.schedule_trigger": "Zeitpunkt",
+    "wizard.event_trigger": "Auslöser",
+    "wizard.next_hint": "Im nächsten Schritt wählst du Geräte, Aktionen und optionale Bedingungen aus.",
+    "wizard.continue": "Weiter",
+    "wizard.choose_type": "Bitte wähle zuerst einen Zeitplan oder eine Automation."
+  }
 }
