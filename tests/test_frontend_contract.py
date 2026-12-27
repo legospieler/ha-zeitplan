@@ -475,7 +475,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room", picker)
         self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
-        self.assertIn("if (selected && !matching.includes(selected)) selected = ''", picker)
+        self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
         self.assertIn("const collapsedRooms = new Set()", picker)
         self.assertIn("data-picker-floor", picker)
         self.assertIn("data-picker-room", picker)
@@ -484,6 +484,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("state.attributes?.unit_of_measurement", picker)
         self.assertIn("const value = String(state.state ?? '')", picker)
         self.assertIn("entity-picker-radio", picker)
+        self.assertIn("areaName.toLocaleLowerCase().includes(term)", picker)
+        self.assertIn("floorName.toLocaleLowerCase().includes(term)", picker)
+        self.assertIn("picker-selected-summary", picker)
+        self.assertIn("aria-pressed", picker)
+        self.assertIn("Keep an existing selection while searching/filtering", picker)
         self.assertIn("entity-picker-icon", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
