@@ -545,12 +545,12 @@ class FrontendContractTests(unittest.TestCase):
                       "data-event-preset=\"state\"", "target.choose_first",
                       "target.what_should_happen", "editor.optional_conditions",
                       "editor.conditions_active", "updateScheduleSummary", "updateEventSummary",
-                      "daySummary", "selectedEntityValues.delete(input.value);updateTriggerSelection();");
+                      "daySummary", "data-event-days", "selectedEntityValues.delete(input.value);updateTriggerSelection();");
             self.assertIn(token, self.source)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
             for key in ("editor.quickstart_daily", "editor.quickstart_sunrise", "editor.optional_conditions",
-                        "editor.conditions_active", "editor.no_conditions", "automation.template_state",
+                        "editor.conditions_active", "editor.no_conditions", "editor.days_every", "editor.days_weekdays", "editor.days_weekend", "automation.template_state",
                         "target.what_should_happen", "target.choose_first"):
                 self.assertTrue(translations.get(key), (locale, key))
 
