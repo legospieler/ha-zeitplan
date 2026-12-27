@@ -769,7 +769,12 @@
   "automation.template_state": "When state changes",
   "target.what_should_happen": "What should happen?",
   "target.choose_first": "Choose a device or entity first. Matching actions will then appear.",
-  "target.action_parameters": "Advanced parameters as JSON (available fields: {fields})",
+  "target.action_parameters": "Action parameters",
+  "target.field_required": "Please fill in “{field}”.",
+  "target.duration_days": "Days",
+  "target.duration_hours": "Hours",
+  "target.duration_minutes": "Minutes",
+  "target.duration_seconds": "Seconds",
   "target.action_parameters_invalid": "Enter valid JSON parameters as an object.",
   "editor.no_actions": "No actions selected yet",
   "editor.label_actions_count": "{count} type-specific actions"
