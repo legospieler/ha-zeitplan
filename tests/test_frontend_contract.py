@@ -637,6 +637,9 @@ class FrontendContractTests(unittest.TestCase):
             "dialog.dataset.wizardNumeric='true'",
             "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
             "cfg[direction]=threshold",
+            "allowedDomains = null",
+            "category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']",
+            "category==='sensor'?['sensor','binary_sensor']",
         ):
             self.assertIn(token, card)
         for locale in ("de", "en"):
