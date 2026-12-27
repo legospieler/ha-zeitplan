@@ -2480,7 +2480,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     dialog.querySelector('#event-close').onclick=()=>dialog.close();dialog.querySelector('#event-cancel').onclick=()=>dialog.close();
     dialog.querySelector('#event-save').onclick=async()=>{
       try{
-        const enteredName=dialog.querySelector('#event-name').value.trim(),kind=type.value==='numeric_state'?'state':type.value,entities=[...selectedEntityValues];
+        const enteredName=dialog.querySelector('#event-name').value.trim(),kind=dialog.dataset.wizardNumeric==='true'?'numeric_state':(type.value==='numeric_state'?'state':type.value),entities=[...selectedEntityValues];
         if(kind==='presence'&&arrivalAbsenceEvents.includes(dialog.querySelector('#event-presence').value)){const people=entities.filter(id=>id.startsWith('person.')),trackers=entities.filter(id=>id.startsWith('device_tracker.'));if(!people.length)throw new Error(this.t('validation.person_required'));entities.splice(0,entities.length,...people,...trackers);}
         if(!entities.length)throw new Error(this.t('automation.choose_entity'));
         if(modeSelect.value!=='advanced'&&kind!=='presence'&&entities.length>1)entities.splice(1);
@@ -2488,6 +2488,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         if(!cfg.weekdays.length)throw new Error(this.t('automation.weekday_required'));
         const triggerEntityState=this._hass.states[entities[0]],autoName=this.t('automation.auto_name')+' '+(triggerEntityState?.attributes?.friendly_name||entities[0]);
         const name=enteredName||autoName;
+        if(kind==='numeric_state'){const threshold=Number(dialog.querySelector('#event-threshold').value);if(!dialog.querySelector('#event-threshold').value.trim()||!Number.isFinite(threshold))throw new Error(this.t('automation.threshold_required'));const direction=dialog.querySelector('#event-direction').value;cfg[direction]=threshold;const hysteresis=Number(dialog.querySelector('#event-hysteresis').value||0);if(hysteresis>0)cfg.hysteresis=hysteresis;}
         if(kind==='state'){const fromControl=dialog.querySelector('#event-from'),toControl=dialog.querySelector('#event-to');const from=fromControl.dataset.selected==='true'?fromControl.dataset.value:'',to=toControl.dataset.selected==='true'?toControl.dataset.value:'';if(!from&&!to)throw new Error(this.t('automation.state_required'));if(from)cfg.from=String(from);if(to)cfg.to=String(to);const attribute=dialog.querySelector('#event-attribute').value;if(attribute)cfg.attribute=attribute;}
         if(kind==='presence'){cfg.event=dialog.querySelector('#event-presence').value;if(['enter_zone','leave_zone'].includes(cfg.event)){const zones=[...dialog.querySelector('#event-zone').selectedOptions].map(option=>option.value);if(!zones.length)throw new Error(this.t('automation.zone_required'));cfg.zone_entity_id=zones[0];cfg.zone_entity_ids=zones;}}
         const actions=[...dialog.querySelectorAll('#targets > .target-edit')].map(row=>{
