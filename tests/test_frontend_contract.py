@@ -561,7 +561,7 @@ class FrontendContractTests(unittest.TestCase):
             "  async refreshAll()", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard()", render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
