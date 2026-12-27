@@ -1948,11 +1948,11 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       weekdaysSection.after(nameSection);
       nameSection.after(conditionsSection);
     }
-    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
     modeSelect.value='simple';
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
     const updateEventSummary=()=>{
