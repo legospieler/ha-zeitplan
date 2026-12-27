@@ -471,7 +471,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("label:localized&&localized!==key?localized", editor)
 
 
-    def test_entity_picker_filters_are_collapsed_and_entities_are_grouped_by_floor_and_room(self):
+    def test_entity_picker_filters_are_collapsed_and_floor_room_navigation_shows_entities_last(self):
         picker = self.source.split("function openZeitplanEntityPicker(", 1)[1].split(
             "const CARD_INSTANCES", 1
         )[0]
@@ -484,13 +484,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const floors = new Map()", picker)
         self.assertIn("const areaNames = new Map", picker)
         self.assertIn("entity-picker-' + kind", picker)
-        self.assertIn("entity-picker-room", picker)
+        self.assertIn("entity-picker-room-entities", picker)
         self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
         self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
-        self.assertIn("const collapsedRooms = new Set()", picker)
         self.assertIn("data-picker-floor", picker)
-        self.assertIn("data-picker-room", picker)
-        self.assertIn("data-picker-back", picker)
+        self.assertIn("data-picker-area", picker)
+        self.assertIn('data-picker-back="floor"', picker)
+        self.assertIn('data-picker-back="area"', picker)
         self.assertIn("data-entity-id", picker)
         self.assertIn("state.attributes?.unit_of_measurement", picker)
         self.assertIn("const value = String(state.state ?? '')", picker)
@@ -501,6 +501,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("aria-pressed", picker)
         self.assertIn("Keep an existing selection while searching/filtering", picker)
         self.assertIn("entity-picker-icon", picker)
+        self.assertIn("browseFloor === null || !currentFloor", picker)
+        self.assertIn("browseArea === null || !currentArea", picker)
+        self.assertIn("entityList.querySelectorAll('[data-picker-area]')", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
         trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
