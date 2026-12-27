@@ -165,6 +165,21 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('data-picker-back="area"', picker)
         self.assertIn('data-picker-back="floor"', picker)
 
+    def test_trigger_and_target_entrypoints_share_the_hierarchical_entity_picker(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("function getZeitplanEntityPickerDialog(host, parent = null)", self.source)
+        self.assertIn("getZeitplanEntityPickerDialog(this,row.closest('dialog'))", self.source)
+        self.assertIn("getZeitplanEntityPickerDialog(this,parent)", self.source)
+        self.assertIn("openZeitplanEntityPicker(this,dialog,{", self.source)
+        self.assertIn("dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker", self.source)
+        self.assertIn("button.onclick=()=>this.openTargetPicker(row)", self.source)
+        self.assertIn("data-picker-floor", picker)
+        self.assertIn("data-picker-area", picker)
+        self.assertNotIn("allowedDomains", picker)
+        self.assertNotIn("wizardCategory;const allowedDomains", self.source)
+
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
@@ -512,10 +527,10 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="event-pick-entities"', automation)
         self.assertIn('id="event-advanced-selection"', automation)
         self.assertIn("openTriggerEntityPicker(dialog", automation)
-        self.assertIn("parent.querySelector('#entityPicker')||this.querySelector('#entityPicker')", trigger_picker)
+        self.assertIn("getZeitplanEntityPickerDialog(this,parent)", trigger_picker)
         self.assertIn("openZeitplanEntityPicker(this,dialog", trigger_picker)
         self.assertIn("dialog.classList.add('entity-picker-dialog')", picker)
-        self.assertIn("const dialog=row.closest('dialog')?.querySelector('#entityPicker')||this.querySelector('#entityPicker')", self.source)
+        self.assertIn("getZeitplanEntityPickerDialog(this,row.closest('dialog'))", self.source)
 
 
     def test_event_automation_editor_exposes_shared_filters_and_simple_advanced_presence(self):
@@ -695,6 +710,9 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
         card = JS.read_text(encoding="utf-8")
+        self.assertNotIn("allowedDomains", card.split("function openZeitplanEntityPicker(", 1)[1].split("const CARD_INSTANCES", 1)[0])
+        self.assertNotIn("category==='switch'?['light','switch'", card)
+        self.assertNotIn("category==='sensor'?['sensor','binary_sensor']", card)
         for token in (
             "categoryCards", "category_presence", "category_sensor",
             "category_switch", "category_time", "category_other",
@@ -710,9 +728,6 @@ class FrontendContractTests(unittest.TestCase):
             "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
             "cfg[direction]=threshold",
             "numericWizard=dialog.dataset.wizardNumeric==='true'",
-            "allowedDomains = null",
-            "category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']",
-            "category==='sensor'?['sensor','binary_sensor']",
             "hidden=!(category==='time'||category==='presence')",
         ):
             self.assertIn(token, card)
