@@ -966,9 +966,13 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
             } else if(preset?.field){
               const control=panel.querySelector('.label-value');
               let value=control?.value;
-              if(preset.field.type==='number')value=Number(value);
-              if(value!==undefined){
-                service_data[preset.field.key]=value;
+              if(preset.field.type==='json'){
+                try{service_data=JSON.parse(value||'{}');}
+                catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
+                if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));
+              } else {
+                if(preset.field.type==='number')value=Number(value);
+                if(value!==undefined)service_data[preset.field.key]=value;
                 value_label=preset.field.label+': '+value;
               }
             }
@@ -980,7 +984,17 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         const action=this.targetActions(entity_id).find(item=>item.service===service);
         if(!action)return null;
         const field=action.field;let service_data={};let value_label=action.label;
-        if(field){const control=row.querySelector('.value');let value=control?.value;if(field.type==='number')value=Number(value);if(['number','select','text'].includes(field.type)){service_data[field.key]=value;value_label=field.label+': '+value;}}
+        if(field){
+          const control=row.querySelector('.value');let value=control?.value;
+          if(field.type==='json'){
+            try{Object.assign(service_data,JSON.parse(value||'{}'));}
+            catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
+            if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));
+          } else {
+            if(field.type==='number')value=Number(value);
+            if(['number','select','text'].includes(field.type)){service_data[field.key]=value;value_label=field.label+': '+value;}
+          }
+        }
         return {entity_id,service,service_data,value_label};
       }).filter(x=>(x&&x.entity_id)||(x&&x.label_id));
       if(!targets.length) throw new Error(this.t('validation.target_required'));
@@ -2310,7 +2324,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
               const preset=this.targetActions(panel.dataset.entity,false).find(item=>item.service===service);
               let service_data={},value_label=preset?.label||service;
               if(mode==='__custom__'){try{service_data=JSON.parse(panel.querySelector('.label-custom-json').value||'{}');}catch(e){throw new Error(this.t('validation.service_data_json',{domain}));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain}));}
-              else if(preset?.field){const control=panel.querySelector('.label-value');let value=control?.value;if(preset.field.type==='number')value=Number(value);if(value!==undefined){service_data[preset.field.key]=value;value_label=preset.field.label+': '+value;}}
+              else if(preset?.field){const control=panel.querySelector('.label-value');let value=control?.value;if(preset.field.type==='json'){try{service_data=JSON.parse(value||'{}');}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));}else{if(preset.field.type==='number')value=Number(value);if(value!==undefined)service_data[preset.field.key]=value;value_label=preset.field.label+': '+value;}}
               label_actions[domain]={service,service_data,value_label};
             });
             return {id:row.dataset.actionId||uid(),type:'service',config:{target:{label_id,service:'homeassistant.turn_on',service_data:{},label_actions},continue_on_error:row.dataset.continueOnError==='true'}};
@@ -2319,7 +2333,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           const service=row.querySelector('.service').value,action=this.targetActions(entity_id).find(item=>item.service===service);
           if(!action)throw new Error(this.t('automation.choose_action_entity'));
           const service_data={},field=action.field;let value_label=action.label;
-          if(field){let value=row.querySelector('.value')?.value;if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}
+          if(field){let value=row.querySelector('.value')?.value;if(field.type==='json'){try{Object.assign(service_data,JSON.parse(value||'{}'));}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));}else{if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}}
           return {id:row.dataset.actionId||uid(),type:'service',config:{target:{entity_id,service,service_data,value_label},continue_on_error:row.dataset.continueOnError==='true'}};
         });
         if(!actions.length)throw new Error(this.t('validation.target_required'));
