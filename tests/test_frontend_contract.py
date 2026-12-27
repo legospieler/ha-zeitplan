@@ -509,7 +509,7 @@ class FrontendContractTests(unittest.TestCase):
     def test_automation_time_schedule_uses_shared_schedule_editor_and_entity_picker(self):
         automation_card = self.source.split("class ZeitplanAutomationsCard", 1)[1]
         render = automation_card.split("renderAutomations()", 1)[1].split(
-            "openTriggerEntityPicker(", 1
+            "  async refreshAll()", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
         self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard()", render)
@@ -517,7 +517,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
-        event_editor = automation_card.split("openEventEditor(item=null)", 1)[1]
+        event_editor = self.source.split("openEventEditor(item=null)", 1)[1]
         self.assertNotIn('id="entityPicker"', event_editor)
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
