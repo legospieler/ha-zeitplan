@@ -512,7 +512,7 @@ class FrontendContractTests(unittest.TestCase):
             "openTriggerEntityPicker(", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openEditor()", render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('schedule')", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
@@ -633,10 +633,11 @@ class FrontendContractTests(unittest.TestCase):
             "categoryCards", "category_presence", "category_sensor",
             "category_switch", "category_time", "category_other",
             "name=\"category\"", "wizard.choose_category_error",
-            "wizard.sensor_threshold", "dialog.dataset.wizardCategory=category",
-            "dialog.dataset.wizardNumeric='true'",
+            "wizard.sensor_threshold", "if(editor)editor.dataset.wizardCategory=category",
+            "editor.dataset.wizardNumeric='true'",
             "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
             "cfg[direction]=threshold",
+            "numericWizard=dialog.dataset.wizardNumeric==='true'",
             "allowedDomains = null",
             "category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']",
             "category==='sensor'?['sensor','binary_sensor']",
