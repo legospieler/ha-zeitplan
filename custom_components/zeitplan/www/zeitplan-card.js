@@ -948,6 +948,85 @@ class ZeitplanCard extends HTMLElement {
     }));
     dialog.showModal();
   }
+  setupAppleHomeAutomationEditor(dialog, sections) {
+    dialog.classList.add('zp-automation-home-editor');
+    const [trigger,actions,days,name,conditions]=sections;
+    const roles=[
+      [trigger,'when'],[actions,'do'],[days,'schedule'],[name,'name'],[conditions,'conditions'],
+    ];
+    roles.forEach(([section,role])=>{
+      if(!section)return;
+      section.dataset.homeRole=role;
+      section.classList.add('zp-home-section');
+    });
+    const triggerType=dialog.querySelector('#event-trigger-type');
+    if(triggerType&&!dialog.querySelector('.zp-trigger-kind-picker')){
+      const picker=document.createElement('div');
+      picker.className='zp-trigger-kind-picker';
+      picker.setAttribute('role','group');
+      picker.setAttribute('aria-label',this.t('automation.trigger_type'));
+      [['state','◉',this.t('automation.trigger_state')],['presence','⌖',this.t('automation.trigger_presence')]].forEach(([value,icon,label])=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.dataset.triggerKind=value;
+        button.innerHTML='<span aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span>';
+        button.setAttribute('aria-pressed',String(triggerType.value===value));
+        button.addEventListener('click',()=>{
+          triggerType.value=value;
+          triggerType.dispatchEvent(new Event('change',{bubbles:true}));
+          picker.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.triggerKind===value)));
+        });
+        picker.append(button);
+      });
+      triggerType.classList.add('zp-visually-hidden');
+      triggerType.insertAdjacentElement('afterend',picker);
+      triggerType.addEventListener('change',()=>{
+        picker.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.triggerKind===triggerType.value)));
+      });
+    }
+    const style=document.createElement('style');
+    style.textContent=`
+      .zp-automation-home-editor .editor-title{padding-bottom:18px;margin-bottom:16px}
+      .zp-automation-home-editor .editor-title h3{font-size:clamp(24px,4vw,30px);letter-spacing:-.045em}
+      .zp-automation-home-editor .editor-title .muted-note{max-width:38ch;font-size:14px}
+      .zp-automation-home-editor .zp-home-section{position:relative;padding:18px 0;margin:0;border:0;border-bottom:1px solid var(--zp-border-color);border-radius:0;background:transparent}
+      .zp-automation-home-editor .zp-home-section h4{display:flex;align-items:center;gap:9px;margin:0 0 15px;font-size:18px;font-weight:750;letter-spacing:-.025em}
+      .zp-automation-home-editor .zp-home-section[data-home-role="when"] h4:before{content:"①"}
+      .zp-automation-home-editor .zp-home-section[data-home-role="do"] h4:before{content:"②"}
+      .zp-automation-home-editor .zp-home-section[data-home-role="schedule"] h4:before{content:"③"}
+      .zp-automation-home-editor .zp-home-section[data-home-role="name"] h4:before{content:"④"}
+      .zp-automation-home-editor .zp-home-section h4:before{color:var(--zp-primary-color);font-size:15px}
+      .zp-automation-home-editor label{margin:14px 0 7px;font-size:13px;font-weight:650}
+      .zp-automation-home-editor .zp-trigger-kind-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 16px}
+      .zp-automation-home-editor .zp-trigger-kind-picker button{display:flex;align-items:center;gap:10px;min-height:54px;padding:11px 13px;border:1px solid var(--zp-border-color);border-radius:15px;background:var(--zp-card-background);color:var(--zp-text-primary);text-align:left;font-weight:650}
+      .zp-automation-home-editor .zp-trigger-kind-picker button[aria-pressed="true"]{border-color:var(--zp-primary-color);background:color-mix(in srgb,var(--zp-primary-color) 12%,var(--zp-card-background));box-shadow:inset 0 0 0 1px var(--zp-primary-color)}
+      .zp-automation-home-editor .zp-trigger-kind-picker button span:first-child{font-size:20px;color:var(--zp-primary-color)}
+      .zp-automation-home-editor .zp-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+      .zp-automation-home-editor #event-pick-entities{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:13px 15px;border-radius:15px;font-weight:650}
+      .zp-automation-home-editor #event-selected-entities{margin:7px 0 0;padding:0;background:transparent}
+      .zp-automation-home-editor .target-edit{padding:14px;margin:10px 0;border-radius:16px}
+      .zp-automation-home-editor #event-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+      .zp-automation-home-editor #event-weekdays label{display:flex;align-items:center;justify-content:center;min-height:43px;margin:0;padding:7px 2px;border:1px solid var(--zp-border-color);border-radius:13px;background:var(--zp-card-background);font-size:12px}
+      .zp-automation-home-editor #event-weekdays label:has(input:checked){border-color:var(--zp-primary-color);background:color-mix(in srgb,var(--zp-primary-color) 14%,var(--zp-card-background))}
+      .zp-automation-home-editor #event-weekdays input{accent-color:var(--zp-primary-color)}
+      .zp-automation-home-editor [data-home-role="conditions"]{padding:0 14px;border:1px solid var(--zp-border-color);border-radius:16px;background:var(--secondary-background-color)}
+      .zp-automation-home-editor [data-home-role="conditions"]>summary{padding:16px 0}
+      .zp-automation-home-editor .zp-automation-presets{margin:10px 0;padding:0;border:0}
+      .zp-automation-home-editor .zp-automation-presets>summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 12px;border-radius:999px;background:var(--secondary-background-color);font-size:13px;font-weight:650;cursor:pointer}
+      .zp-automation-home-editor .zp-automation-preset-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+      .zp-automation-home-editor .zp-automation-preset-list button{min-height:36px;padding:7px 11px;border:1px solid var(--zp-border-color);border-radius:999px;background:var(--zp-card-background);font-size:12px}
+      .zp-automation-home-editor #event-live-summary{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--secondary-background-color);font-size:13px;line-height:1.5}
+      .zp-automation-home-editor .zp-event-footer{position:sticky;bottom:-20px;z-index:3;padding:14px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--zp-card-background) 24%);backdrop-filter:blur(14px)}
+      .zp-automation-home-editor #event-save{min-width:120px}
+      @media(max-width:600px){
+        .zp-automation-home-editor.dialog{padding:22px 18px max(18px,env(safe-area-inset-bottom));}
+        .zp-automation-home-editor #event-weekdays{gap:4px}
+        .zp-automation-home-editor #event-weekdays label{font-size:11px}
+        .zp-automation-home-editor .zp-trigger-kind-picker button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px}
+      }
+    `;
+    dialog.append(style);
+  }
   setupGuidedSteps(dialog, sections) {
     const steps=sections.filter(Boolean);
     if(steps.length<2)return;
@@ -1814,7 +1893,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     // Four numbered steps; the expandable conditions area follows without
     // a number because its own subsections are already numbered.
     const eventTitle=dialog.querySelector('.editor-title');
-    eventTitle?.insertAdjacentHTML('afterend','<div class="zp-quickstart"><b>'+esc(this.t('editor.quickstart'))+'</b><button type="button" data-event-preset="state">'+esc(this.t('automation.template_state'))+'</button><button type="button" data-presence-preset="first_arrival">'+esc(this.t('automation.first_arrival'))+'</button><button type="button" data-presence-preset="any_arrival">'+esc(this.t('automation.any_arrival'))+'</button><button type="button" data-presence-preset="any_departure">'+esc(this.t('automation.any_departure'))+'</button><button type="button" data-presence-preset="last_departure">'+esc(this.t('automation.last_departure'))+'</button></div><div id="event-live-summary" class="zp-live-summary" aria-live="polite"></div>');
+    eventTitle?.insertAdjacentHTML('afterend','<details class="zp-automation-presets"><summary>'+esc(this.t('editor.quickstart'))+'</summary><div class="zp-automation-preset-list"><button type="button" data-event-preset="state">'+esc(this.t('automation.template_state'))+'</button><button type="button" data-presence-preset="first_arrival">'+esc(this.t('automation.first_arrival'))+'</button><button type="button" data-presence-preset="any_arrival">'+esc(this.t('automation.any_arrival'))+'</button><button type="button" data-presence-preset="any_departure">'+esc(this.t('automation.any_departure'))+'</button><button type="button" data-presence-preset="last_departure">'+esc(this.t('automation.last_departure'))+'</button></div></details><div id="event-live-summary" class="zp-live-summary" aria-live="polite"></div>');
     const actionSection=dialog.querySelector('#targets')?.closest('section.editor-section');
     const conditionsSection=dialog.querySelector('#event-conditions');
     const triggerType=dialog.querySelector('#event-trigger-type');
@@ -1871,7 +1950,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       weekdaysSection.after(nameSection);
       nameSection.after(conditionsSection);
     }
-    this.setupGuidedSteps(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     const type=dialog.querySelector('#event-trigger-type'),modeSelect=dialog.querySelector('#event-selection-mode');
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
