@@ -248,11 +248,11 @@ def _register_runtime_cleanup(
 def _entity_catalogue(hass: HomeAssistant, areas: dict[str, str], floors: dict[str, str], labels: dict[str, list[str]] | None = None) -> list[dict[str, Any]]:
     """Build the central catalogue from Home Assistant's entity registry."""
     registry = entity_registry.async_get(hass)
-    devices = device_registry.async_get(hass).devices
+    devices = device_registry.async_get(hass)
     result = []
     for entry in registry.entities.values():
         state = hass.states.get(entry.entity_id)
-        device = devices.get(entry.device_id) if entry.device_id else None
+        device = devices.async_get_device(entry.device_id) if entry.device_id else None
         result.append({
             "entity_id": entry.entity_id,
             "name": state.attributes.get("friendly_name", entry.entity_id) if state else entry.entity_id,
