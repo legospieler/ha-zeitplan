@@ -556,7 +556,7 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_action_picker_includes_all_registered_home_assistant_actions(self):
-        for token in ("targetActionsPreset", "this._hass?.services?.[domain]",
+        for token in ("targetActionsPreset", "const registered=this._hass?.services||{}",
                       "description?.fields", "description?.name", "description?.target", "entity_id", "type:'json'",
                       "target.action_parameters_invalid", "JSON.parse(value||'{}')"):
             self.assertIn(token, JS.read_text(encoding="utf-8"))
@@ -567,7 +567,7 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_action_picker_filters_registered_actions_by_entity_target(self):
-        card = (JS.parents[1] / "zeitplan-card.js").read_text(encoding="utf-8")
+        card = JS.read_text(encoding="utf-8")
         for token in (
             "const registered=this._hass?.services||{}",
             "description?.target?.entity",
