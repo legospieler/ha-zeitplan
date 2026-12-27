@@ -97,7 +97,7 @@ def _area_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, str
     """Return areas and effective area assignments for entities."""
     areas = area_registry.async_get(hass)
     entities = entity_registry.async_get(hass)
-    devices = device_registry.async_get(hass)
+    devices = device_registry.async_get(hass).devices
     device_areas = {
         device.id: device.area_id
         for device in devices.devices
@@ -252,7 +252,7 @@ def _entity_catalogue(hass: HomeAssistant, areas: dict[str, str], floors: dict[s
     result = []
     for entry in registry.entities.values():
         state = hass.states.get(entry.entity_id)
-        device = devices.async_get_device(entry.device_id) if entry.device_id else None
+        device = devices[entry.device_id] if entry.device_id and entry.device_id in devices else None
         result.append({
             "entity_id": entry.entity_id,
             "name": state.attributes.get("friendly_name", entry.entity_id) if state else entry.entity_id,
