@@ -886,6 +886,9 @@ class ZeitplanCard extends HTMLElement {
       '<button type="button" class="zp-wizard-choice" data-create-kind="event"><b>'+esc(this.t('automation.add_event'))+'</b><small>'+esc(this.t('automation.event_section'))+'</small></button>'+
       '</div></section>'+
       '<div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button></div></form>';
+    const wizardStyle=document.createElement('style');
+    wizardStyle.textContent='.zp-wizard-choices{display:grid;gap:10px}.zp-wizard-choice{display:grid;gap:5px;text-align:left;padding:14px;border:1px solid var(--divider-color);border-radius:12px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer}.zp-wizard-choice:focus-visible,.zp-wizard-choice:hover{border-color:var(--primary-color);background:var(--secondary-background-color)}.zp-wizard-choice small{color:var(--secondary-text-color);font-size:12px}';
+    dialog.append(wizardStyle);
     this.append(dialog);
     dialog.querySelectorAll('[data-create-kind]').forEach(button=>button.addEventListener('click',()=>{
       const selected=button.dataset.createKind;
