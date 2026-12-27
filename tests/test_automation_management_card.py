@@ -211,7 +211,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])", editor)
         self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", editor)
         self.assertIn("zp-trigger-kind-picker", self.source)
-        self.assertIn("data-trigger-kind=value", self.source)
+        self.assertIn("button.dataset.triggerKind=value", self.source)
         self.assertIn("zp-automation-presets", editor)
         self.assertIn("event-weekdays", editor)
         self.assertIn("data-home-role", self.source)
