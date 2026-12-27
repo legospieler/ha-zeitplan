@@ -557,7 +557,7 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_action_picker_includes_all_registered_home_assistant_actions(self):
         for token in ("targetActionsPreset", "this._hass?.services?.[domain]",
-                      "description?.fields", "description?.name", "type:'json'",
+                      "description?.fields", "description?.name", "description?.target", "entity_id", "type:'json'",
                       "target.action_parameters_invalid", "JSON.parse(value||'{}')"):
             self.assertIn(token, (JS.parents[1] / "zeitplan-card.js").read_text(encoding="utf-8"))
         for locale in ("de", "en"):
