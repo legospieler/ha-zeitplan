@@ -1155,6 +1155,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const service=domain+'.'+name;
       if(seen.has(service))return [];
       const fields=description?.fields||{};
+      // Only offer actions that can actually target the selected entity.
+      if(!description?.target&&!Object.prototype.hasOwnProperty.call(fields,'entity_id'))return [];
       const defaults={};
       const fieldNames=[];
       Object.entries(fields).forEach(([key,config])=>{
