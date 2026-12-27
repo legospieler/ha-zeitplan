@@ -1963,7 +1963,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         weekdaysGrid.append(label);
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
-      weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.quickstart_daily'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.quickstart_weekday'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.quickstart_weekend'))+'</button></div>');
+      weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.days_every'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.days_weekdays'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.days_weekend'))+'</button></div>');
       const nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
