@@ -302,7 +302,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('class="label-custom-json"', label_editor)
         self.assertNotIn("label-service-json", self.source)
         self.assertIn("this.actionFieldHtml(field,stored)", self.source)
-        self.assertIn("service_data[preset.field.key]=value", save)
+        self.assertIn("this.readActionFieldValues(panel,preset.field,'label-value')", save)
         self.assertIn("JSON.parse(panel.querySelector('.label-custom-json').value||'{}')", save)
 
     
