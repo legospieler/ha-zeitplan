@@ -154,6 +154,17 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.t('access.trackers_all_available')", self.source)
         self.assertIn("this.t('access.use_all_trackers')", self.source)
 
+    def test_entity_picker_drills_down_from_floor_to_room_before_showing_entities(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("const currentArea = currentFloor && browseArea !== null", picker)
+        self.assertIn("} else if (browseArea === null || !currentArea) {", picker)
+        self.assertIn("button('area', roomId, room.name", picker)
+        self.assertIn("entityRows(currentArea)", picker)
+        self.assertIn('data-picker-back="area"', picker)
+        self.assertIn('data-picker-back="floor"', picker)
+
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
@@ -460,7 +471,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("label:localized&&localized!==key?localized", editor)
 
 
-    def test_entity_picker_filters_are_collapsed_and_entities_are_grouped_by_floor_and_room(self):
+    def test_entity_picker_filters_are_collapsed_and_floor_room_navigation_shows_entities_last(self):
         picker = self.source.split("function openZeitplanEntityPicker(", 1)[1].split(
             "const CARD_INSTANCES", 1
         )[0]
@@ -473,13 +484,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const floors = new Map()", picker)
         self.assertIn("const areaNames = new Map", picker)
         self.assertIn("entity-picker-' + kind", picker)
-        self.assertIn("entity-picker-room", picker)
+        self.assertIn("entity-picker-room-entities", picker)
         self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
         self.assertNotIn("if (selected && !matching.includes(selected)) selected = ''", picker)
-        self.assertIn("const collapsedRooms = new Set()", picker)
         self.assertIn("data-picker-floor", picker)
-        self.assertIn("data-picker-room", picker)
-        self.assertIn("data-picker-back", picker)
+        self.assertIn("data-picker-area", picker)
+        self.assertIn('data-picker-back="floor"', picker)
+        self.assertIn('data-picker-back="area"', picker)
         self.assertIn("data-entity-id", picker)
         self.assertIn("state.attributes?.unit_of_measurement", picker)
         self.assertIn("const value = String(state.state ?? '')", picker)
@@ -490,6 +501,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("aria-pressed", picker)
         self.assertIn("Keep an existing selection while searching/filtering", picker)
         self.assertIn("entity-picker-icon", picker)
+        self.assertIn("browseFloor === null || !currentFloor", picker)
+        self.assertIn("browseArea === null || !currentArea", picker)
+        self.assertIn("entityList.querySelectorAll('[data-picker-area]')", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
         trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(

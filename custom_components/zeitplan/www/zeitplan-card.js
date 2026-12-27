@@ -145,45 +145,47 @@ function openZeitplanEntityPicker(host, dialog, {
     const orderedFloors = [...floors.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}));
     if (noFloor.areas.size) orderedFloors.push(['__no_floor__', noFloor]);
     const currentFloor = browseFloor === null ? null : orderedFloors.find(([id]) => id === browseFloor);
+    const currentArea = currentFloor && browseArea !== null ? currentFloor[1].areas.get(browseArea) : null;
     const button = (kind, id, label, detail = '') =>
       '<button type="button" class="entity-picker-option entity-picker-nav entity-picker-' + kind + '" data-picker-' + kind + '="' + esc(id) + '">' +
       '<span>' + esc(label) + '</span>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</button>';
+    const entityRows = room => room.entities.sort((a,b) =>
+      (states[a].attributes?.friendly_name || a).localeCompare(states[b].attributes?.friendly_name || b, undefined, {sensitivity:'base'}))
+      .map(id => {
+        const state = states[id], domain = id.split('.')[0];
+        const name = state.attributes?.friendly_name || id;
+        const unit = state.attributes?.unit_of_measurement || '';
+        const value = String(state.state ?? '');
+        const detail = unit ? value + ' ' + unit : value;
+        const icons = {sensor:'mdi:thermometer', binary_sensor:'mdi:checkbox-marked-circle-outline', light:'mdi:lightbulb-outline',
+          switch:'mdi:toggle-switch-outline', input_boolean:'mdi:toggle-switch-outline', cover:'mdi:blinds-horizontal',
+          climate:'mdi:thermostat', fan:'mdi:fan', media_player:'mdi:play-circle-outline'};
+        const icon = state.attributes?.icon || icons[domain] || 'mdi:bookmark-outline';
+        return '<button type="button" role="option" aria-selected="' + (selected === id) +
+          '" aria-pressed="' + (selected === id) + '" class="entity-picker-option entity-picker-entity ' + (selected === id ? 'selected' : '') +
+          '" data-entity-id="' + esc(id) + '"><ha-icon class="entity-picker-icon" icon="' + esc(icon) +
+          '"></ha-icon><span class="entity-picker-entity-name">' + esc(name) + '</span><small class="entity-picker-state">' +
+          esc(detail) + '</small><span class="entity-picker-radio" aria-hidden="true"></span></button>';
+      }).join('');
     let html = '';
     if (browseFloor === null || !currentFloor) {
       browseFloor = null; browseArea = null;
       html = orderedFloors.map(([id, item]) => button('floor', id, item.name,
         item.areas.size + ' ' + host.t('picker.rooms') + ' · ' +
         [...item.areas.values()].reduce((sum, room) => sum + room.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
-    } else {
+    } else if (browseArea === null || !currentArea) {
+      browseArea = null;
       const [floorIdForView, floorForView] = currentFloor;
       html = '<button type="button" class="entity-picker-back" data-picker-back="floor">‹ ' + esc(host.t('picker.back')) + '</button>' +
         '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + '</h4>';
       html += [...floorForView.areas.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}))
-        .map(([roomId, room]) => {
-          const expanded = !collapsedRooms.has(roomId);
-          const rows = expanded ? room.entities.sort((a,b) =>
-            (states[a].attributes?.friendly_name || a).localeCompare(states[b].attributes?.friendly_name || b, undefined, {sensitivity:'base'}))
-            .map(id => {
-              const state = states[id], domain = id.split('.')[0];
-              const name = state.attributes?.friendly_name || id;
-              const unit = state.attributes?.unit_of_measurement || '';
-              const value = String(state.state ?? '');
-              const detail = unit ? value + ' ' + unit : value;
-              const icons = {sensor:'mdi:thermometer', binary_sensor:'mdi:checkbox-marked-circle-outline', light:'mdi:lightbulb-outline',
-                switch:'mdi:toggle-switch-outline', input_boolean:'mdi:toggle-switch-outline', cover:'mdi:blinds-horizontal',
-                climate:'mdi:thermostat', fan:'mdi:fan', media_player:'mdi:play-circle-outline'};
-              const icon = state.attributes?.icon || icons[domain] || 'mdi:bookmark-outline';
-              return '<button type="button" role="option" aria-selected="' + (selected === id) +
-                '" aria-pressed="' + (selected === id) + '" class="entity-picker-option entity-picker-entity ' + (selected === id ? 'selected' : '') +
-                '" data-entity-id="' + esc(id) + '"><ha-icon class="entity-picker-icon" icon="' + esc(icon) +
-                '"></ha-icon><span class="entity-picker-entity-name">' + esc(name) + '</span><small class="entity-picker-state">' +
-                esc(detail) + '</small><span class="entity-picker-radio" aria-hidden="true"></span></button>';
-            }).join('') : '';
-          return '<section class="entity-picker-room"><button type="button" class="entity-picker-room-title" data-picker-room="' +
-            esc(roomId) + '" aria-expanded="' + String(expanded) + '"><span>' + esc(room.name) +
-            '</span><span class="entity-picker-room-chevron">' + (expanded ? '⌄' : '›') + '</span></button>' +
-            (expanded ? '<div class="entity-picker-room-entities">' + rows + '</div>' : '') + '</section>';
-        }).join('');
+        .map(([roomId, room]) => button('area', roomId, room.name,
+          room.entities.length + ' ' + host.t('picker.entities'))).join('');
+    } else {
+      const [floorIdForView, floorForView] = currentFloor;
+      html = '<button type="button" class="entity-picker-back" data-picker-back="area">‹ ' + esc(host.t('picker.back')) + '</button>' +
+        '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + ' › ' + esc(currentArea.name) + '</h4>' +
+        '<div class="entity-picker-room-entities">' + entityRows(currentArea) + '</div>';
     }
     entityList.innerHTML = html || '<p class="muted-note">' + esc(host.t('picker.no_matching_entities')) + '</p>';
     const selectedSummary = dialog.querySelector('#picker-selected-summary');
