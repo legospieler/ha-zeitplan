@@ -644,6 +644,12 @@ class FrontendContractTests(unittest.TestCase):
             for key in ("title", "what", "schedule", "automation", "when", "continue"):
                 self.assertTrue(translations.get("wizard." + key), (locale, key))
 
+    def test_schedule_card_provides_event_dialog_for_automation_categories(self):
+        card = JS.read_text(encoding="utf-8")
+        self.assertIn('<dialog id="event-dialog" class="dialog zp-event-dialog"></dialog>', card)
+        self.assertIn("const eventDialog=this.querySelector('#event-dialog')", card)
+        self.assertIn("this.openEventEditor();", card)
+
     def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
         card = JS.read_text(encoding="utf-8")
         for token in (
