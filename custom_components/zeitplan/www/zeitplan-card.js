@@ -855,6 +855,7 @@ class ZeitplanCard extends HTMLElement {
       progressFill.style.width=((active+1)/steps.length*100)+'%';
       back.hidden=active===0;
       next.hidden=active===steps.length-1;
+      if(footer)footer.style.display=active===steps.length-1?'':'none';
       if(active===steps.length-1)footer?.scrollIntoView?.({block:'nearest'});
     };
     back.onclick=()=>showStep(active-1);
