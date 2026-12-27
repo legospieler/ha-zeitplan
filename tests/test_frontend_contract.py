@@ -518,7 +518,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
         event_editor = self.source.split("openEventEditor(item=null)", 1)[1]
-        self.assertNotIn('id="entityPicker"', event_editor)
+        self.assertIn("this.querySelector('#entityPicker')", event_editor)
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
