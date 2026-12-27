@@ -819,7 +819,7 @@ class ZeitplanCard extends HTMLElement {
         }else{
           const statePreset=editor?.querySelector('[data-event-preset="state"]');
           if(statePreset)statePreset.click();
-          if(editor&&category==='sensor'&&sensorMode==='numeric'){editor.dataset.wizardNumeric='true';editor.querySelector('#event-direction').value='above';editor.querySelector('#event-threshold').focus();}
+          if(editor&&category==='sensor'&&sensorMode==='numeric'){editor.dataset.wizardNumeric='true';editor.querySelector('#event-state-fields').hidden=true;editor.querySelector('#event-numeric-fields').hidden=false;editor.querySelector('#event-direction').value='above';}
         }
       }
     };
