@@ -736,6 +736,22 @@ class FrontendContractTests(unittest.TestCase):
         ):
             self.assertIn(token, card)
 
+    def test_dashboard_cards_share_in_flight_list_requests(self):
+        self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
+        self.assertIn("function requestZeitplanList(hass)", self.source)
+        self.assertIn("const pending = ZEITPLAN_LIST_REQUESTS.get(hass)", self.source)
+        self.assertIn("if (pending) return pending", self.source)
+        self.assertIn("hass.callWS({type: 'zeitplan/list'})", self.source)
+        self.assertIn("ZEITPLAN_LIST_REQUESTS.delete(hass)", self.source)
+        refresh = self.source.split("  async refresh() {", 1)[1].split("  sortSchedules(", 1)[0]
+        self.assertIn("requestZeitplanList(hass)", refresh)
+        self.assertNotIn("this.ws({type:'zeitplan/list'})", refresh)
+
+    def test_translation_completion_rerenders_existing_data_without_refetching(self):
+        translation_loader = self.source.split("  async loadTranslations(", 1)[1].split("  t(key", 1)[0]
+        self.assertIn("if (this.data) this.render()", translation_loader)
+        self.assertIn("else this.refresh()", translation_loader)
+
 if __name__ == "__main__":
     unittest.main()
 
