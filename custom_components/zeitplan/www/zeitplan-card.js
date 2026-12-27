@@ -2109,12 +2109,13 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         const conditions=buildEventConditions();
         const execution={};if(dialog.querySelector('#event-limit-enabled').checked){const maxRuns=Number(dialog.querySelector('#event-limit-count').value);if(!Number.isInteger(maxRuns)||maxRuns<1||maxRuns>100000)throw new Error(this.t('automation.limit_invalid'));execution.max_runs=maxRuns;execution.period=dialog.querySelector('#event-limit-period').value;}
         const payload={schema_version:1,id:current?.id||uid(),name,type:'event',enabled:dialog.querySelector('#event-enabled').checked,triggers:[{id:trigger.id||uid(),type:kind,config:cfg}],conditions,actions,source:current?.source||{},execution};
-        await this.ws({type:'zeitplan/automation/save',automation:payload});dialog.close();await refreshAllZeitplanCards();
+        await this.ws({type:'zeitplan/automation/save',automation:payload});dialog.close();await this.refreshAll();
       }catch(error){alert(this.t('automation.save_error',{error:error.message}));}
     };
     if(!dialog.open)dialog.showModal();
   }
 
+  async refreshAll(){await refreshAllZeitplanCards();}
 }
 
 
