@@ -190,7 +190,7 @@ function openZeitplanEntityPicker(host, dialog, {
         '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + '</h4>';
       html += [...floorForView.areas.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}))
         .map(([roomId, room]) => button('area', roomId, room.name,
-          room.devices.size + ' Geräte · ' + [...room.devices.values()].reduce((sum, device) => sum + device.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
+          room.devices.size + ' ' + host.t('picker.devices') + ' · ' + [...room.devices.values()].reduce((sum, device) => sum + device.entities.length, 0) + ' ' + host.t('picker.entities'))).join('');
     } else if (browseDevice === null || !currentDevice) {
       const [floorIdForView, floorForView] = currentFloor;
       html = '<button type="button" class="entity-picker-back" data-picker-back="area">‹ ' + esc(host.t('picker.back')) + '</button>' +
