@@ -285,8 +285,8 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_label_action_editor_uses_typed_fields_and_omits_generic_fallback(self):
         actions = self.source.split(
-            "  targetActions(entityId, includeGeneric = true) {", 1
-        )[1].split("  actionFieldHtml", 1)[0]
+            "  targetActionsPreset(entityId, includeGeneric = true) {", 1
+        )[1].split("  targetActions(entityId, includeGeneric = true) {", 1)[0]
         label_editor = self.source.split(
             "  renderLabelActions(row) {", 1
         )[1].split("  renderTargetRow", 1)[0]
@@ -297,12 +297,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("return includeGeneric", actions)
         self.assertIn(": [];", actions)
         self.assertIn("this.targetActions(entityId,false)", label_editor)
-        self.assertIn("this.actionFieldHtml(field,fieldData[field.key]??field.defaultValue,'label-value')", label_editor)
+        self.assertIn("this.actionFieldHtml(field,fieldValue,'label-value')", label_editor)
+        self.assertIn("field.type==='fields'?Object.fromEntries", label_editor)
         self.assertIn("this.bindActionField(presetFields,field,'label-value')", label_editor)
         self.assertIn('class="label-custom-json"', label_editor)
         self.assertNotIn("label-service-json", self.source)
         self.assertIn("this.actionFieldHtml(field,stored)", self.source)
-        self.assertIn("service_data[preset.field.key]=value", save)
+        self.assertIn("this.readActionFieldValues(panel,preset.field,'label-value')", save)
         self.assertIn("JSON.parse(panel.querySelector('.label-custom-json').value||'{}')", save)
 
     
@@ -529,6 +530,85 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("action.config?.entity_id", entities_card)
         self.assertIn("profile?.permissions?.view", entities_card)
         self.assertIn("zeitplan/automation/list", entities_card)
+
+    def test_creation_editors_offer_quickstart_templates_and_live_summaries(self):
+        for token in ("data-schedule-preset", "data-presence-preset", "schedule-summary",
+                      "event-live-summary", "updateScheduleSummary", "updateEventSummary"):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.quickstart", "editor.quickstart_weekday", "editor.quickstart_weekend",
+                        "editor.quickstart_sunset", "editor.summary_schedule", "editor.summary_event"):
+                self.assertTrue(translations.get(key), (locale, key))
+
+    def test_creation_assistant_has_templates_action_guidance_and_optional_conditions(self):
+        for token in ("data-schedule-preset=\"daily\"", "data-schedule-preset=\"sunrise\"",
+                      "data-event-preset=\"state\"", "target.choose_first",
+                      "target.what_should_happen", "editor.optional_conditions",
+                      "editor.conditions_active", "updateScheduleSummary", "updateEventSummary",
+                      "daySummary", "data-event-days", "selectedEntityValues.delete(input.value);updateTriggerSelection();"):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.quickstart_daily", "editor.quickstart_sunrise", "editor.optional_conditions",
+                        "editor.conditions_active", "editor.no_conditions", "editor.days_every", "editor.days_weekdays", "editor.days_weekend", "automation.template_state",
+                        "target.what_should_happen", "target.choose_first"):
+                self.assertTrue(translations.get(key), (locale, key))
+
+
+    def test_action_picker_includes_all_registered_home_assistant_actions(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in ("targetActionsPreset", "const registered=this._hass?.services||{}",
+                      "description?.fields", "description?.name", "description?.target",
+                      "const nativeFields=Object.entries(fields)", "selectorType",
+                      "type:'fields'", "actionSelectorHtml", "readActionFieldValues"):
+            self.assertIn(token, card)
+        self.assertNotIn("type:'json',key:'__service_data'", card)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            self.assertTrue(translations.get("target.field_required"), (locale, "target.field_required"))
+
+
+
+    def test_home_assistant_selectors_render_native_controls_and_serialize_values(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "type==='boolean'", "type==='number'", "type==='select'",
+            "type==='entity'", "type==='time'||type==='date'||type==='datetime'",
+            "type==='color_rgb'", "type==='duration'", "selector.multiple",
+            "item.selectorType==='number'", "item.selectorType==='color_rgb'",
+            "this.readActionFieldValues(row,field)",
+            "this.readActionFieldValues(panel,preset.field,'label-value')",
+        ):
+            self.assertIn(token, card)
+        self.assertIn("data-action-field", card)
+        self.assertIn("data-duration-part", card)
+
+    def test_action_picker_filters_registered_actions_by_entity_target(self):
+        card = JS.read_text(encoding="utf-8")
+        for token in (
+            "const registered=this._hass?.services||{}",
+            "description?.target?.entity",
+            "description?.response?.optional===false",
+            "allowedDomains.includes(entityDomain)",
+            "allowedFieldDomains.includes(entityDomain)",
+            "return [...presets,...extra]",
+        ):
+            self.assertIn(token, card)
+
+    def test_live_summaries_describe_selected_actions(self):
+        for token in (
+            "actionSummary(container)",
+            "this.actionSummary(d)",
+            "this.actionSummary(dialog)",
+            "editor.label_actions_count",
+        ):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.no_actions", "editor.label_actions_count"):
+                self.assertTrue(translations.get(key), (locale, key))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -779,11 +779,12 @@ class ZeitplanCard extends HTMLElement {
     const selectedInterval=Math.max(1,Math.min(52,Number(s.interval_weeks)||1));
      const intervalOptions=Array.from({length:52},(_,i)=>'<option value="'+(i+1)+'" '+(selectedInterval===i+1?'selected':'')+'>'+(i===0?this.t('editor.every_week'):this.t('editor.every_n_weeks',{count:i+1}))+'</option>').join('');
     d.innerHTML='<div class="editor-title"><div><h3>'+(existing?this.t('editor.edit_schedule'):this.t('editor.create_schedule'))+'</h3><p class="muted-note">'+this.t('editor.intro')+'</p></div><button id="cancel" type="button" aria-label="'+this.t('common.close')+'">✕</button></div>'+
+      '<div class="zp-quickstart"><b>'+this.t('editor.quickstart')+'</b><button type="button" data-schedule-preset="weekday">'+this.t('editor.quickstart_weekday')+'</button><button type="button" data-schedule-preset="weekend">'+this.t('editor.quickstart_weekend')+'</button><button type="button" data-schedule-preset="daily">'+this.t('editor.quickstart_daily')+'</button><button type="button" data-schedule-preset="sunrise">'+this.t('editor.quickstart_sunrise')+'</button><button type="button" data-schedule-preset="sunset">'+this.t('editor.quickstart_sunset')+'</button></div><div id="schedule-summary" class="zp-live-summary" aria-live="polite"></div>'+
       '<section class="editor-section"><h4>'+this.t('editor.step_when')+'</h4><div class="grid"><div><label>'+this.t('editor.trigger')+'</label><select id="type"><option value="fixed">'+this.t('editor.at_time')+'</option><option value="sunrise">'+this.t('editor.at_sunrise')+'</option><option value="sunset">'+this.t('editor.at_sunset')+'</option></select></div><div id="fixedTimeField"><label>'+this.t('editor.time')+'</label><input id="time" type="time" value="'+esc(s.time)+'"></div></div><div id="sunOffsetField"><label>'+this.t('editor.sun_offset')+'</label><div class="offset-control"><input id="offset" type="number" min="-120" max="120" step="5" value="'+(s.offset||0)+'"><span>'+this.t('editor.minutes_range')+'</span></div></div></section>'+
       '<section class="editor-section"><h4>'+this.t('editor.step_actions')+'</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action add-target-below">'+'＋ '+this.t('editor.add_action')+'</button></section>'+
 
        '<section class="editor-section"><h4>'+this.t('editor.step_days')+'</h4><div class="repeat-presets"><label><input type="radio" name="repeat" value="weekly" '+(repeatType==='weekly'?'checked':'')+'> '+this.t('editor.selected_days')+'</label><label><input type="radio" name="repeat" value="once" '+(repeatType==='once'?'checked':'')+'> '+this.t('editor.once')+'</label><label><input type="radio" name="repeat" value="annual" '+(repeatType==='annual'?'checked':'')+'> '+this.t('editor.annual')+'</label></div><div id="customDays" class="checks">'+this.weekdayLabels().map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(days.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div><div id="intervalWeeksField"><label>'+this.t('editor.repeat')+'</label><select id="intervalWeeks">'+intervalOptions+'</select></div><div id="onceDateField"><label>'+this.t('editor.execute_on')+'</label><input id="onceDate" type="date" value="'+esc(s.start_date)+'"><label>'+this.t('editor.once_season_day')+'</label><select id="onceSeasonDay">'+onceSeasonOptions+'</select><p class="muted-note">'+this.t('editor.once_season_help')+'</p></div><div id="annualModeField"><label>'+this.t('editor.annual_date_type')+'</label><select id="annualMode"><option value="fixed" '+(annualMode==='fixed'?'selected':'')+'>'+this.t('editor.annual_fixed_date')+'</option><option value="season" '+(annualMode==='season'?'selected':'')+'>'+this.t('editor.annual_season_calendar')+'</option></select></div><div id="annualFixedField"><label>'+this.t('editor.annual_fixed_date')+'</label><input id="annualFixedDate" type="date" value="'+esc(annualDateInput)+'"><p class="muted-note">'+this.t('editor.annual_fixed_help')+'</p></div><div id="annualSeasonField"><label>'+this.t('editor.annual_season_day')+'</label><select id="annualSeasonDay">'+annualSeasonOptions+'</select><p class="muted-note">'+this.t('editor.annual_season_help')+'</p></div><div id="recurringValidityFields" class="grid"><div><label>'+this.t('editor.valid_from')+'</label><input id="start" type="date" value="'+esc(s.start_date)+'"></div><div><label>'+this.t('editor.ends_on_optional')+'</label><input id="end" type="date" value="'+esc(s.end_date||'')+'"></div></div></section>'+
-       '<section class="editor-section"><h4>'+this.t('editor.step_name')+'</h4><label>'+this.t('editor.schedule_name')+'</label><input id="name" value="'+esc(s.name)+'"></section>'+       '<details class="advanced-conditions" '+(s.condition||s.season?'open':'')+'><summary><h4>'+this.t('editor.advanced_conditions')+'</h4></summary>'+       '<section class="editor-section"><h4>'+this.t('editor.step_presence')+'</h4><label class="advanced-check"><input id="presenceEnabled" type="checkbox"> '+this.t('editor.consider_presence')+'</label><div id="presenceFields"><p class="muted-note">'+this.t('editor.presence_explanation')+'</p><label>'+this.t('editor.execute_when')+'</label><select id="presenceMode"><option value="none">'+this.t('editor.presence_any')+'</option><option value="any_home">'+this.t('editor.presence_any_home')+'</option><option value="all_home">'+this.t('editor.presence_all_home')+'</option><option value="none_home">'+this.t('editor.presence_none_home')+'</option><option value="advanced">'+this.t('editor.presence_advanced')+'</option>'+'</select><div id="presencePeople"><label>'+this.t('editor.which_people')+'</label><input id="presenceSearch" type="search" placeholder="'+this.t('editor.search_person')+'"><div id="presencePersonList" class="presence-person-list"></div><p class="muted-note">'+this.t('editor.ha_people_only')+'</p></div><div id="presenceAdvanced" hidden><label>'+this.t('editor.custom_person_device_conditions')+'</label><div id="presenceAdvancedRows"></div><button id="addPresenceRow" type="button" class="secondary-action">'+'＋ '+this.t('editor.add_condition')+'</button><p class="muted-note">'+this.t('editor.presence_advanced_help')+'</p></div></div></section>'+
+       '<section class="editor-section"><h4>'+this.t('editor.step_name')+'</h4><label>'+this.t('editor.schedule_name')+'</label><input id="name" value="'+esc(s.name)+'"></section>'+       '<details class="advanced-conditions" '+(s.condition||s.season?'open':'')+'><summary><h4>'+this.t('editor.optional_conditions')+'</h4></summary>'+       '<section class="editor-section"><h4>'+this.t('editor.step_presence')+'</h4><label class="advanced-check"><input id="presenceEnabled" type="checkbox"> '+this.t('editor.consider_presence')+'</label><div id="presenceFields"><p class="muted-note">'+this.t('editor.presence_explanation')+'</p><label>'+this.t('editor.execute_when')+'</label><select id="presenceMode"><option value="none">'+this.t('editor.presence_any')+'</option><option value="any_home">'+this.t('editor.presence_any_home')+'</option><option value="all_home">'+this.t('editor.presence_all_home')+'</option><option value="none_home">'+this.t('editor.presence_none_home')+'</option><option value="advanced">'+this.t('editor.presence_advanced')+'</option>'+'</select><div id="presencePeople"><label>'+this.t('editor.which_people')+'</label><input id="presenceSearch" type="search" placeholder="'+this.t('editor.search_person')+'"><div id="presencePersonList" class="presence-person-list"></div><p class="muted-note">'+this.t('editor.ha_people_only')+'</p></div><div id="presenceAdvanced" hidden><label>'+this.t('editor.custom_person_device_conditions')+'</label><div id="presenceAdvancedRows"></div><button id="addPresenceRow" type="button" class="secondary-action">'+'＋ '+this.t('editor.add_condition')+'</button><p class="muted-note">'+this.t('editor.presence_advanced_help')+'</p></div></div></section>'+
        '<section class="editor-section"><h4>'+this.t('editor.step_vacation')+'</h4><label>'+this.t('editor.vacation_condition')+'</label><select id="vacationMode"><option value="none">'+this.t('editor.no_vacation_condition')+'</option><option value="during">'+this.t('editor.only_during_vacation')+'</option><option value="outside">'+this.t('editor.only_outside_vacation')+'</option></select><p class="muted-note">'+this.t('editor.vacation_help')+'</p></section>'+
        '<section class="editor-section"><h4>'+this.t('editor.step_binary')+'</h4><label class="advanced-check"><input id="binaryEnabled" type="checkbox"> '+this.t('editor.consider_binary')+'</label><div id="binaryFields"><select id="binaryEntity"><option value="">'+this.t('editor.select_condition_entity')+'</option>'+((this.data?.all_entities||[]).filter(id=>['input_boolean','binary_sensor'].includes(id.split('.')[0])).map(id=>'<option value="'+esc(id)+'">'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join(''))+'</select><label>'+this.t('editor.execute_when')+'</label><select id="binaryWhen"><option value="on">'+this.t('editor.entity_is_on')+'</option><option value="off">'+this.t('editor.entity_is_not_on')+'</option></select><p class="muted-note">'+this.t('editor.binary_help')+'</p></div></section>'+
        '<section class="editor-section calendar-settings"><h4>'+this.t('editor.step_calendar')+'</h4><label class="advanced-check"><input id="calendarEnabled" type="checkbox"> '+this.t('editor.consider_calendar')+'</label><div id="calendarFields"><select id="calendarEntity"><option value="">'+this.t('editor.select_calendar')+'</option>'+((this.data?.calendar_entities||[]).map(item=>'<option value="'+esc(item.entity_id)+'">'+esc(item.name)+' · '+esc(item.entity_id)+'</option>').join(''))+'</select><label>'+this.t('editor.event_check')+'</label><select id="calendarMatch"><option value="any">'+this.t('editor.any_event')+'</option><option value="title">'+this.t('editor.event_title_contains')+'</option></select><input id="calendarTitle" type="text" placeholder="'+this.t('editor.search_event_title')+'"><label class="advanced-check"><input id="calendarInvert" type="checkbox"> '+this.t('editor.invert_event')+'</label><p class="muted-note">'+this.t('editor.calendar_help')+'</p></div></section>'+       '<section class="editor-section season-settings"><h4>'+this.t('editor.step_season')+'</h4><label class="advanced-check"><input id="seasonEnabled" type="checkbox"> '+this.t('editor.consider_season')+'</label><div id="seasonFields"><label>'+this.t('editor.start')+'</label><select id="seasonStartAnchor">'+this.seasonAnchorOptions(s.season?.start_anchor||"fixed") + '</select><div id="seasonStartPreview" class="muted-note season-anchor-preview" hidden></div><div id="seasonStartDate" class="season-date-fields"><div><label for="seasonStartDay">'+this.t('editor.day')+'</label><input id="seasonStartDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="'+this.t('editor.day_placeholder')+'" value="1"></div><div><label for="seasonStartMonth">'+this.t('editor.month')+'</label><select id="seasonStartMonth" aria-label="'+this.t('editor.month')+'">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i===0?'selected':'')+'>'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="seasonStartOffsetLabel">'+this.t('editor.offset_start')+'</label><input id="seasonStartOffset" type="number" min="-366" max="366" step="1" value="0"><label>'+this.t('editor.end')+'</label><select id="seasonEndAnchor">'+this.seasonAnchorOptions(s.season?.end_anchor||"fixed") + '</select><div id="seasonEndPreview" class="muted-note season-anchor-preview" hidden></div><div id="seasonEndDate" class="season-date-fields"><div><label for="seasonEndDay">'+this.t('editor.day')+'</label><input id="seasonEndDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="'+this.t('editor.day_placeholder')+'" value="31"></div><div><label for="seasonEndMonth">'+this.t('editor.month')+'</label><select id="seasonEndMonth" aria-label="'+this.t('editor.month')+'">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2024,i,1).toLocaleDateString(this.getLocale(),{month:'long'})+'</option>').join('')+'</select></div></div><label id="seasonEndOffsetLabel">'+this.t('editor.offset_end')+'</label><input id="seasonEndOffset" type="number" min="-366" max="366" step="1" value="0"><label class="advanced-check"><input id="seasonInvert" type="checkbox"> '+this.t('editor.invert_season')+'</label><p class="muted-note">'+this.t('editor.season_help')+'</p></div></section></details>'+
@@ -916,6 +917,30 @@ class ZeitplanCard extends HTMLElement {
     presenceMode.onchange=updatePresenceFields;updatePresenceFields();
 d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets(d);this.updateSuggestedScheduleName(d);};
     this.bindTargets(d);
+    const updateScheduleSummary=()=>{
+      const type=d.querySelector('#type')?.value||'fixed';
+      const time=type==='fixed'?d.querySelector('#time')?.value||'07:00':this.t(type==='sunrise'?'editor.at_sunrise':'editor.at_sunset');
+      const repeat=d.querySelector('[name="repeat"]:checked')?.value||'weekly';
+      const selectedDays=[...d.querySelectorAll('[data-day]:checked')].map(input=>input.parentElement.textContent.trim());
+      const targetCount=d.querySelectorAll('#targets > .target-edit').length;
+      const conditionCount=Number(d.querySelector('#presenceEnabled')?.checked||false)+Number((d.querySelector('#vacationMode')?.value||'none')!=='none')+Number(d.querySelector('#binaryEnabled')?.checked||false)+Number(d.querySelector('#calendarEnabled')?.checked||false)+Number(d.querySelector('#seasonEnabled')?.checked||false);
+      const summary=d.querySelector('#schedule-summary');
+      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.annual'),targets:targetCount,actionSummary:this.actionSummary(d),conditions:conditionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+    };
+    d.querySelectorAll('[data-schedule-preset]').forEach(button=>button.onclick=()=>{
+      const preset=button.dataset.schedulePreset;
+      d.querySelector('[name="repeat"][value="weekly"]').checked=true;
+      d.querySelectorAll('[data-day]').forEach(input=>input.checked=preset==='daily'||preset==='sunrise'||preset==='sunset'?[0,1,2,3,4,5,6].includes(Number(input.dataset.day)):preset==='weekday'?[0,1,2,3,4].includes(Number(input.dataset.day)):[5,6].includes(Number(input.dataset.day)));
+      if(preset==='sunset'||preset==='sunrise'){d.querySelector('#type').value=preset;}
+      else {d.querySelector('#type').value='fixed';d.querySelector('#time').value=preset==='weekend'?'09:00':preset==='daily'?'08:00':'07:00';}
+      d.querySelector('#type').dispatchEvent(new Event('change',{bubbles:true}));
+      d.querySelector('[name="repeat"][value="weekly"]').dispatchEvent(new Event('change',{bubbles:true}));
+      updateScheduleSummary();
+    });
+    d.addEventListener('change',updateScheduleSummary);
+    d.addEventListener('input',updateScheduleSummary);
+    d.addEventListener('click',updateScheduleSummary);
+    updateScheduleSummary();
     const nameInput=d.querySelector('#name');
     nameInput.dataset.manuallyEdited='false';
     nameInput.oninput=()=>{nameInput.dataset.manuallyEdited='true';};
@@ -939,13 +964,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
               catch(e){throw new Error(this.t('validation.service_data_json',{domain}));}
               if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain}));
             } else if(preset?.field){
-              const control=panel.querySelector('.label-value');
-              let value=control?.value;
-              if(preset.field.type==='number')value=Number(value);
-              if(value!==undefined){
-                service_data[preset.field.key]=value;
-                value_label=preset.field.label+': '+value;
-              }
+              Object.assign(service_data,this.readActionFieldValues(panel,preset.field,'label-value'));
+              if(preset.field.type!=='fields'&&preset.field.type!=='json')value_label=preset.field.label+': '+Object.values(service_data).join(', ');
             }
             label_actions[domain]={service,service_data,value_label};
           });
@@ -955,7 +975,11 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         const action=this.targetActions(entity_id).find(item=>item.service===service);
         if(!action)return null;
         const field=action.field;let service_data={};let value_label=action.label;
-        if(field){const control=row.querySelector('.value');let value=control?.value;if(field.type==='number')value=Number(value);if(['number','select','text'].includes(field.type)){service_data[field.key]=value;value_label=field.label+': '+value;}}
+        if(field){
+          Object.assign(service_data,this.readActionFieldValues(row,field));
+          if(field.type==='fields')value_label=action.label;
+          else if(field.type!=='json')value_label=field.label+': '+Object.values(service_data).join(', ');
+        }
         return {entity_id,service,service_data,value_label};
       }).filter(x=>(x&&x.entity_id)||(x&&x.label_id));
       if(!targets.length) throw new Error(this.t('validation.target_required'));
@@ -1042,7 +1066,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const serviceData=JSON.stringify(t.service_data||{});
     return '<div class="target-edit" data-entity="'+esc(t.entity_id||'')+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><button type="button" class="remove">'+this.t('common.remove')+'</button><ha-entity-picker class="entity" label="'+this.t('entity.target')+'" placeholder="'+this.t('editor.select_entity')+'" show-entity-id></ha-entity-picker><label>'+this.t('editor.action')+'</label><select class="service"></select><div class="value-area"><input class="value" type="number" step="any" value="'+esc(value)+'"></div></div>';
   }
-  targetActions(entityId, includeGeneric = true) {
+  targetActionsPreset(entityId, includeGeneric = true) {
     const domain=(entityId||'').split('.')[0];
     const attrs=this._hass.states[entityId]?.attributes||{};
     const number=(service,label,key,min,max,step,defaultValue)=>({service,label,field:{type:'number',label,key,min,max,step,defaultValue}});
@@ -1107,9 +1131,135 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       ? [plain('homeassistant.turn_on',this.t('action.turn_on')),plain('homeassistant.turn_off',this.t('action.turn_off'))]
       : [];
   }
-  actionFieldHtml(field, stored, className='value') {
+  targetActions(entityId, includeGeneric = true) {
+    const entityDomain=(entityId||'').split('.')[0];
+    const registered=this._hass?.services||{};
+    const presets=this.targetActionsPreset(entityId,includeGeneric).filter(item=>{
+      const [domain,name]=item.service.split('.',2);
+      return Boolean(registered[domain]?.[name]);
+    });
+    const seen=new Set(presets.map(item=>item.service));
+    const extra=Object.entries(registered).sort(([a],[b])=>a.localeCompare(b)).flatMap(([domain,services])=>
+      Object.entries(services||{}).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
+        const service=domain+'.'+name;
+        if(seen.has(service)||description?.response?.optional===false)return [];
+        if(domain==='homeassistant'&&['turn_on','turn_off'].includes(name)
+          &&presets.some(item=>item.service===entityDomain+'.'+name))return [];
+        const fields=description?.fields||{};
+        const entityTarget=description?.target?.entity;
+        const entityField=fields.entity_id;
+        // A device-only/area-only action cannot safely be executed against one entity.
+        if(!entityTarget&&!entityField)return [];
+        const targetDomains=entityTarget?.domain;
+        const allowedDomains=Array.isArray(targetDomains)?targetDomains:targetDomains?[targetDomains]:[];
+        if(allowedDomains.length&&!allowedDomains.includes(entityDomain))return [];
+        const fieldDomains=entityField?.selector?.entity?.domain;
+        const allowedFieldDomains=Array.isArray(fieldDomains)?fieldDomains:fieldDomains?[fieldDomains]:[];
+        if(!entityTarget&&allowedFieldDomains.length&&!allowedFieldDomains.includes(entityDomain))return [];
+        const nativeFields=Object.entries(fields).filter(([key])=>!['entity_id','device_id','area_id','floor_id','label_id','target'].includes(key)).map(([key,config])=>{
+          const selector=config?.selector||{};
+          const selectorType=Object.keys(selector)[0]||'text';
+          const options=selector.select?.options||[];
+          return {
+            key,label:config?.name||key.replaceAll('_',' '),required:config?.required===true,
+            selectorType,selector:selector[selectorType]||{},options,
+            defaultValue:Object.prototype.hasOwnProperty.call(config||{},'default')?config.default:
+              Object.prototype.hasOwnProperty.call(config||{},'example')?config.example:undefined,
+            description:config?.description||''
+          };
+        });
+        const field=nativeFields.length?{type:'fields',fields:nativeFields}:null;
+        return [{service,label:description?.name||name.replaceAll('_',' '),field}];
+      })
+    );
+    return [...presets,...extra];
+  }
+  actionSummary(container) {
+    const rows=[...container.querySelectorAll('#targets > .target-edit')];
+    if(!rows.length)return this.t('editor.no_actions');
+    return rows.map(row=>{
+      const labelId=row.dataset.labelId||'';
+      if(labelId){
+        const label=(this.data?.labels||[]).find(item=>item.label_id===labelId);
+        const configured=[...row.querySelectorAll('.label-domain-action')].filter(panel=>
+          panel.querySelector('.label-domain-service')?.value!=='__none__'
+        ).length;
+        return (label?.name||labelId)+': '+this.t('editor.label_actions_count',{count:configured});
+      }
+      const entityId=row.dataset.entity||'';
+      const name=entityId?this.stateName(entityId):this.t('target.choose');
+      const service=row.querySelector('.service')?.value||'';
+      const action=entityId?this.targetActions(entityId).find(item=>item.service===service):null;
+      const field=action?.field;
+      const control=row.querySelector('.value');
+      let value='';
+      if(field&&field.type!=='json'&&field.type!=='fields'&&control?.value!==undefined&&control.value!==''){
+        value=' ('+control.value+(field.key==='temperature'?' °C':field.key==='brightness_pct'||field.key==='position'||field.key==='percentage'?' %':'')+')';
+      } else if(field?.type==='fields'){
+        const values=this.readActionFieldValues(row,field);
+        const first=Object.values(values)[0];
+        if(first!==undefined)value=' ('+String(Array.isArray(first)?first.join(', '):first)+')';
+      }
+      return name+': '+(action?.label||service||this.t('target.choose_first'))+value;
+    }).join('; ');
+  }
+  actionSelectorHtml(field, stored, className='value') {
+    const selector=field.selector||{},type=field.selectorType||'text',value=stored??field.defaultValue??'';
+    const common=' class="'+className+'" data-action-field="'+esc(field.key)+'" data-action-type="'+esc(type)+'"';
     let control='';
-    if(field.type==='select'){
+    if(type==='boolean'){
+      control='<input'+common+' type="checkbox" '+(value===true?'checked':'')+'>';
+    } else if(type==='number'){
+      const min=selector.min,max=selector.max,step=selector.step??1,mode=selector.mode||'box';
+      if(mode==='slider'&&Number.isFinite(Number(min))&&Number.isFinite(Number(max))){
+        control='<div class="range-value"><input'+common+' type="range" min="'+esc(min)+'" max="'+esc(max)+'" step="'+esc(step)+'" value="'+esc(value!==''?value:min)+'"><output>'+esc(value!==''?value:min)+'</output></div>';
+      } else {
+        control='<input'+common+' type="number" '+(min!==undefined?'min="'+esc(min)+'"':'')+' '+(max!==undefined?'max="'+esc(max)+'"':'')+' step="'+esc(step)+'" value="'+esc(value)+'">';
+      }
+    } else if(type==='select'){
+      const options=(field.options||selector.options||[]).map(option=>{
+        const optionValue=typeof option==='object'?option.value:option;
+        const label=typeof option==='object'?(option.label||option.name||option.value):option;
+        return '<option value="'+esc(optionValue)+'" '+((Array.isArray(value)?value.includes(optionValue):String(optionValue)===String(value))?'selected':'')+'>'+esc(label)+'</option>';
+      }).join('');
+      control='<select'+common+(selector.multiple?' multiple':'')+'>'+options+'</select>';
+    } else if(type==='entity'){
+      const domains=selector.domain?(Array.isArray(selector.domain)?selector.domain:[selector.domain]):[];
+      const entities=(this.data?.all_entities||[]).filter(id=>!domains.length||domains.includes(id.split('.')[0]));
+      const selected=Array.isArray(value)?value:[value].filter(Boolean);
+      control='<select'+common+(selector.multiple?' multiple':'')+'>'+entities.map(id=>'<option value="'+esc(id)+'" '+(selected.includes(id)?'selected':'')+'>'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join('')+'</select>';
+    } else if(type==='time'||type==='date'||type==='datetime'){
+      control='<input'+common+' type="'+(type==='datetime'?'datetime-local':type)+'" value="'+esc(value)+'">';
+    } else if(type==='text'){
+      const textType=['email','url','password','number'].includes(selector.type)?selector.type:'text';
+      const textValue=Array.isArray(value)?value.join('\\n'):value;
+      control=selector.multiple||selector.multiline
+        ?'<textarea'+common+' rows="3">'+esc(textValue)+'</textarea>'
+        :'<input'+common+' type="'+textType+'" value="'+esc(textValue)+'" '+(selector.suffix?'data-suffix="'+esc(selector.suffix)+'"':'')+'>';
+    } else if(type==='duration'){
+      const parts=[['days','target.duration_days'],['hours','target.duration_hours'],['minutes','target.duration_minutes'],['seconds','target.duration_seconds']];
+      const duration=value&&typeof value==='object'?value:{};
+      control='<div class="duration-fields">'+parts.map(([part,labelKey])=>'<label>'+esc(this.t(labelKey))+'<input'+common+' data-duration-part="'+part+'" type="number" min="0" max="999" step="1" value="'+esc(duration[part]??0)+'"></label>').join('')+'</div>';
+    } else if(type==='color_rgb'){
+      const rgb=Array.isArray(value)?value:[255,255,255];
+      const hex='#'+rgb.map(part=>Math.max(0,Math.min(255,Number(part)||0)).toString(16).padStart(2,'0')).join('');
+      control='<input'+common+' type="color" value="'+hex+'">';
+    } else if(type==='duration'){
+      control='<input'+common+' type="text" placeholder="HH:MM:SS" value="'+esc(typeof value==='object'?JSON.stringify(value):value)+'">';
+    } else {
+      control='<input'+common+' type="text" value="'+esc(value)+'">';
+    }
+    const required=field.required?' <span aria-hidden="true">*</span>':'';
+    const description=field.description?'<small class="muted-note">'+esc(field.description)+'</small>':'';
+    return '<div class="action-field"><label>'+esc(field.label)+required+'</label>'+control+description+'</div>';
+  }
+  actionFieldHtml(field, stored, className='value') {
+    if(field.type==='fields')return field.fields.map(item=>this.actionSelectorHtml(item,stored?.[item.key],className)).join('');
+    let control='';
+    if(field.type==='json'){
+      const json=JSON.stringify(stored??field.defaultValue??{},null,2);
+      control='<textarea class="'+className+'" rows="4" spellcheck="false">'+esc(json)+'</textarea><small>'+esc(field.label)+'</small>';
+    } else if(field.type==='select'){
       control='<select class="'+className+'">'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(option)===String(stored)?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select>';
     } else if(field.type==='text'){
       control='<input class="'+className+'" type="text" value="'+esc(stored??'')+'">';
@@ -1124,12 +1274,44 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     }
     return '<label>'+esc(field.label)+'</label>'+control;
   }
+  readActionFieldValues(container, field, className='value') {
+    if(field.type!=='fields'){
+      const control=container.querySelector('.'+className);
+      let value=control?.value;
+      if(field.type==='number'&&value!==undefined)value=Number(value);
+      if(field.type==='json'){
+        try{const parsed=JSON.parse(value||'{}');if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error('invalid');return parsed;}
+        catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
+      }
+      return value===undefined?{}:{[field.key]:value};
+    }
+    const result={};
+    field.fields.forEach(item=>{
+      const control=[...container.querySelectorAll('[data-action-field]')].find(input=>input.dataset.actionField===item.key);
+      if(!control)return;
+      let value;
+      if(item.selectorType==='duration'){
+        value={};
+        container.querySelectorAll('[data-duration-part]').forEach(input=>{value[input.dataset.durationPart]=Number(input.value||0);});
+      } else if(control.type==='checkbox')value=control.checked;
+      else if(control instanceof HTMLSelectElement&&control.multiple)value=[...control.selectedOptions].map(option=>option.value);
+      else if(item.selectorType==='text'&&item.selector?.multiple&&control.tagName==='TEXTAREA')value=control.value.split('\\n').map(part=>part.trim()).filter(Boolean);
+      else value=control.value;
+      if(item.required&&(value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length)))throw new Error(this.t('target.field_required',{field:item.label}));
+      if(value===''&&!item.required)return;
+      if(item.selectorType==='number')value=Number(value);
+      if(item.selectorType==='color_rgb'&&typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))value=value.slice(1).match(/.{2}/g).map(part=>parseInt(part,16));
+      result[item.key]=value;
+    });
+    return result;
+  }
   bindActionField(container, field, className='value') {
-    const range=container.querySelector('input[type="range"]');
-    if(!range)return;
-    const output=range.parentElement.querySelector('output');
-    const update=()=>{output.textContent=range.value+(field.key==='volume_level'?'':field.key==='temperature'?' °C':field.key==='brightness_pct'||field.key==='position'||field.key==='percentage'?' %':'');};
-    range.addEventListener('input',update);update();
+    const ranges=container.querySelectorAll('input[type="range"]');
+    ranges.forEach(range=>{
+      const output=range.parentElement.querySelector('output');
+      const update=()=>{output.textContent=range.value;};
+      range.addEventListener('input',update);update();
+    });
   }
   renderLabelActions(row) {
     const container=row.querySelector('.label-actions');
@@ -1192,8 +1374,9 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
           return;
         }
         const field=action?.field;
-        const fieldData=reset?(field?{[field.key]:field.defaultValue}:{}):storedData;
-        presetFields.innerHTML=field?this.actionFieldHtml(field,fieldData[field.key]??field.defaultValue,'label-value'):'';
+        const fieldData=reset?(field?(field.type==='fields'?Object.fromEntries(field.fields.filter(item=>item.defaultValue!==undefined).map(item=>[item.key,item.defaultValue])):{[field.key]:field.defaultValue}):{}):storedData;
+        const fieldValue=field?.type==='fields'?fieldData:fieldData[field?.key]??field?.defaultValue;
+        presetFields.innerHTML=field?this.actionFieldHtml(field,fieldValue,'label-value'):'';
         if(field)this.bindActionField(presetFields,field,'label-value');
       };
       select.onchange=()=>update(true);
@@ -1208,6 +1391,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     if(row.dataset.labelId){
       serviceSelect.hidden=true;
       actionArea.hidden=true;
+      row.querySelector('.action-choice-label')?.setAttribute('hidden','');
       valueArea.hidden=true;
       this.renderLabelActions(row);
       return;
@@ -1217,6 +1401,14 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     valueArea.hidden=false;
     const labelActions=row.querySelector('.label-actions');
     if(labelActions){labelActions.hidden=true;labelActions.innerHTML='';}
+    if(!entity){
+      actionArea.innerHTML='<p class="muted-note">'+this.t('target.choose_first')+'</p>';
+      row.querySelector('.action-choice-label')?.setAttribute('hidden','');
+      valueArea.innerHTML='';
+      serviceSelect.disabled=true;
+      return;
+    }
+    row.querySelector('.action-choice-label')?.removeAttribute('hidden');
     const actions=this.targetActions(entity);
     const previous=preferredService||serviceSelect.value;
     serviceSelect.innerHTML=actions.map(action=>'<option value="'+esc(action.service)+'">'+esc(action.label)+'</option>').join('');
@@ -1231,10 +1423,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     serviceSelect.value=selected.service;
     actionArea.innerHTML=actions.length>1?actions.map(action=>'<button type="button" class="action-choice-button '+(action.service===selected.service?'selected':'')+'" data-service="'+esc(action.service)+'">'+esc(action.label.replace(' · Helligkeit','').replace(' einstellen',''))+'</button>').join(''):'';
     actionArea.querySelectorAll('button').forEach(button=>button.onclick=()=>{
-      const current={};
-      const currentControl=valueArea.querySelector('.value');
       const currentAction=actions.find(action=>action.service===serviceSelect.value);
-      if(currentControl&&currentAction?.field)current[currentAction.field.key]=currentControl.value;
+      const current=currentAction?.field?this.readActionFieldValues(valueArea,currentAction.field):{};
       this.renderTargetRow(row,button.dataset.service,current);
       this.updateSuggestedScheduleName();
     });
@@ -1306,7 +1496,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const isAdmin=!!(this.data?.access_profile?.admin||this.data?.access_profile?.unrestricted);
     const kindOptions='<option value="entity" '+(!labelId?'selected':'')+'>'+this.t('target.kind_entity')+'</option>'+(isAdmin?'<option value="label" '+(labelId?'selected':'')+'>'+this.t('target.kind_label')+'</option>':'');
     const labelName=(this.data?.labels||[]).find(item=>item.label_id===labelId)?.name||labelId;
-    return '<div class="target-edit" data-entity="'+esc(entity)+'" data-label-id="'+esc(labelId)+'" data-label-actions="'+esc(labelActions)+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><div class="target-edit-head"><button type="button" class="remove" aria-label="'+this.t('target.action_remove')+'">'+this.t('common.remove')+'</button><b class="target-number">'+this.t('target.action')+'</b></div><label>'+this.t('target.kind')+'</label><select class="target-kind">'+kindOptions+'</select><button type="button" class="entity-pick" '+(labelId?'hidden':'')+'>'+(entity?esc(this.stateName(entity))+' · '+esc(entity):this.t('target.choose'))+'</button><select class="label-pick" '+(labelId?'':'hidden')+'>'+labelOptions+'</select><div class="action-choice"></div><select class="service" hidden></select><div class="value-area"></div><div class="label-actions" hidden></div></div>';
+    return '<div class="target-edit" data-entity="'+esc(entity)+'" data-label-id="'+esc(labelId)+'" data-label-actions="'+esc(labelActions)+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><div class="target-edit-head"><button type="button" class="remove" aria-label="'+this.t('target.action_remove')+'">'+this.t('common.remove')+'</button><b class="target-number">'+this.t('target.action')+'</b></div><label>'+this.t('target.kind')+'</label><select class="target-kind">'+kindOptions+'</select><button type="button" class="entity-pick" '+(labelId?'hidden':'')+'>'+(entity?esc(this.stateName(entity))+' · '+esc(entity):this.t('target.choose'))+'</button><select class="label-pick" '+(labelId?'':'hidden')+'>'+labelOptions+'</select><div class="action-choice-label" hidden>'+this.t('target.what_should_happen')+'</div><div class="action-choice"></div><select class="service" hidden></select><div class="value-area"></div><div class="label-actions" hidden></div></div>';
   }
 }
 
@@ -1888,6 +2078,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     // Four numbered steps; the expandable conditions area follows without
     // a number because its own subsections are already numbered.
     const eventTitle=dialog.querySelector('.editor-title');
+    eventTitle?.insertAdjacentHTML('afterend','<div class="zp-quickstart"><b>'+esc(this.t('editor.quickstart'))+'</b><button type="button" data-event-preset="state">'+esc(this.t('automation.template_state'))+'</button><button type="button" data-presence-preset="first_arrival">'+esc(this.t('automation.first_arrival'))+'</button><button type="button" data-presence-preset="any_arrival">'+esc(this.t('automation.any_arrival'))+'</button><button type="button" data-presence-preset="any_departure">'+esc(this.t('automation.any_departure'))+'</button><button type="button" data-presence-preset="last_departure">'+esc(this.t('automation.last_departure'))+'</button></div><div id="event-live-summary" class="zp-live-summary" aria-live="polite"></div>');
     const actionSection=dialog.querySelector('#targets')?.closest('section.editor-section');
     const conditionsSection=dialog.querySelector('#event-conditions');
     const triggerType=dialog.querySelector('#event-trigger-type');
@@ -1928,6 +2119,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
         weekdaysGrid.append(label);
       });
       weekdaysSection.append(weekdaysHeading,weekdaysGrid);
+      weekdaysSection.insertAdjacentHTML('beforeend','<div class="zp-quickstart"><button type="button" data-event-days="every">'+esc(this.t('editor.days_every'))+'</button><button type="button" data-event-days="weekdays">'+esc(this.t('editor.days_weekdays'))+'</button><button type="button" data-event-days="weekend">'+esc(this.t('editor.days_weekend'))+'</button></div>');
       const nameSection=dialog.ownerDocument.createElement('section');
       nameSection.className='editor-section';
       const nameHeading=dialog.ownerDocument.createElement('h4');
@@ -1935,7 +2127,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       nameSection.append(nameHeading,nameLabel,nameInput);
       if(enabledLabel)nameSection.append(enabledLabel);
       actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-      conditionsSection.querySelector('summary h4').textContent=this.t('automation.conditions');
+      conditionsSection.querySelector('summary h4').textContent=this.t('editor.optional_conditions');
       eventTitle.after(triggerSection);
       triggerSection.after(actionSection);
       actionSection.after(weekdaysSection);
@@ -1948,7 +2140,41 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     modeSelect.value='simple';
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
+    const updateEventSummary=()=>{
+      const triggerKind=type.value==='presence'?dialog.querySelector('#event-presence').selectedOptions[0]?.textContent||'':this.t('automation.trigger_state');
+      const selectedCount=selectedEntityValues.size;
+      const selectedDays=[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>input.parentElement.textContent.trim());
+      const daySummary=selectedDays.length===7?this.t('editor.every_day'):selectedDays.length?selectedDays.join(', '):this.t('editor.no_days');
+      const actionCount=dialog.querySelectorAll('#targets > .target-edit').length;
+      const conditionCount=Number(dialog.querySelector('#event-presence-enabled')?.checked||false)+Number((dialog.querySelector('#event-vacation')?.value||'none')!=='none')+Number(dialog.querySelector('#event-binary-enabled')?.checked||false)+Number(dialog.querySelector('#event-calendar-enabled')?.checked||false)+Number(dialog.querySelector('#event-season-enabled')?.checked||false);
+      const summary=dialog.querySelector('#event-live-summary');
+      if(summary)summary.textContent=this.t('editor.summary_event',{trigger:triggerKind,entities:selectedCount,days:daySummary,actions:actionCount,actionSummary:this.actionSummary(dialog),conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+    };
+    dialog.querySelectorAll('[data-event-days]').forEach(button=>button.onclick=()=>{
+      const preset=button.dataset.eventDays;
+      dialog.querySelectorAll('#event-weekdays input').forEach(input=>{
+        const day=Number(input.value);
+        input.checked=preset==='every'||(preset==='weekdays'&&day<5)||(preset==='weekend'&&day>=5);
+      });
+      updateEventSummary();
+    });
+    dialog.querySelectorAll('[data-event-preset]').forEach(button=>button.onclick=()=>{
+      type.value=button.dataset.eventPreset;
+      type.dispatchEvent(new Event('change',{bubbles:true}));
+      updateEventSummary();
+    });
+    dialog.querySelectorAll('[data-presence-preset]').forEach(button=>button.onclick=()=>{
+      type.value='presence';
+      dialog.querySelector('#event-presence').value=button.dataset.presencePreset;
+      type.dispatchEvent(new Event('change',{bubbles:true}));
+      dialog.querySelector('#event-presence').dispatchEvent(new Event('change',{bubbles:true}));
+      updateEventSummary();
+    });
+    dialog.addEventListener('change',updateEventSummary);
+    dialog.addEventListener('input',updateEventSummary);
+    dialog.addEventListener('click',updateEventSummary);
     const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
+    updateEventSummary();
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
       const declaredOptions=[attrs.options,attrs.state_options,attrs.states].find(options=>Array.isArray(options)&&options.length>0);
@@ -2030,9 +2256,10 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1&&values[0].startsWith('sensor.');
       dialog.querySelector('#event-pick-entities').textContent=showSensorNames?selectedNames.join(', '):this.t('automation.trigger_entities')+' ('+values.length+')';
       renderStateFields();
+      updateEventSummary();
     };
     const arrivalAbsenceEvents=['arrival','departure','any_arrival','any_departure','first_arrival','last_departure'];
-    const renderHouseholdPeople=()=>{const term=(dialog.querySelector('#event-household-search').value||'').trim().toLocaleLowerCase(this.getLocale());const people=(this.data?.location_entities||[]).filter(item=>item.domain==='person').filter(item=>((item.name||item.entity_id)+' '+item.entity_id).toLocaleLowerCase(this.getLocale()).includes(term)).sort((a,b)=>(a.name||a.entity_id).localeCompare(b.name||b.entity_id,this.getLocale()));const list=dialog.querySelector('#event-household-list');list.innerHTML=people.length?people.map(item=>'<label class="presence-person"><input type="checkbox" class="event-household-person" value="'+esc(item.entity_id)+'" '+(selectedEntityValues.has(item.entity_id)?'checked':'')+'><span>'+esc(item.name||item.entity_id)+'</span><small>'+esc(item.entity_id)+'</small></label>').join(''):'<p class="muted-note">'+esc(this.t('editor.ha_people_only'))+'</p>';list.querySelectorAll('.event-household-person').forEach(input=>input.onchange=()=>{if(input.checked)selectedEntityValues.add(input.value);else selectedEntityValues.delete(input.value);});};
+    const renderHouseholdPeople=()=>{const term=(dialog.querySelector('#event-household-search').value||'').trim().toLocaleLowerCase(this.getLocale());const people=(this.data?.location_entities||[]).filter(item=>item.domain==='person').filter(item=>((item.name||item.entity_id)+' '+item.entity_id).toLocaleLowerCase(this.getLocale()).includes(term)).sort((a,b)=>(a.name||a.entity_id).localeCompare(b.name||b.entity_id,this.getLocale()));const list=dialog.querySelector('#event-household-list');list.innerHTML=people.length?people.map(item=>'<label class="presence-person"><input type="checkbox" class="event-household-person" value="'+esc(item.entity_id)+'" '+(selectedEntityValues.has(item.entity_id)?'checked':'')+'><span>'+esc(item.name||item.entity_id)+'</span><small>'+esc(item.entity_id)+'</small></label>').join(''):'<p class="muted-note">'+esc(this.t('editor.ha_people_only'))+'</p>';list.querySelectorAll('.event-household-person').forEach(input=>input.onchange=()=>{if(input.checked)selectedEntityValues.add(input.value);else selectedEntityValues.delete(input.value);updateTriggerSelection();});};
     const renderPresenceTrackers=()=>{const trackers=(this.data?.location_entities||[]).filter(item=>item.domain==='device_tracker').sort((a,b)=>(a.name||a.entity_id).localeCompare(b.name||b.entity_id,this.getLocale()));const list=dialog.querySelector('#event-presence-tracker-list');list.innerHTML=trackers.length?trackers.map(item=>'<label class="presence-person"><input type="checkbox" class="event-presence-tracker" value="'+esc(item.entity_id)+'" '+(selectedEntityValues.has(item.entity_id)?'checked':'')+'><span>'+esc(item.name||item.entity_id)+'</span><small>'+esc(item.entity_id)+'</small></label>').join(''):'<p class="muted-note">'+esc(this.t('automation.no_trackers'))+'</p>';list.querySelectorAll('.event-presence-tracker').forEach(input=>input.onchange=()=>{if(input.checked)selectedEntityValues.add(input.value);else selectedEntityValues.delete(input.value);updateTriggerSelection();});const definedIds=new Set(trackers.map(item=>item.entity_id));const extras=[...selectedEntityValues].filter(id=>id.startsWith('device_tracker.')&&!definedIds.has(id)).map(id=>entityOptions.find(option=>option.id===id)||{id,name:id});const extraList=dialog.querySelector('#event-presence-extra-trackers');extraList.innerHTML=extras.length?'<p class="muted-note"><strong>'+esc(this.t('automation.selected_extra_trackers'))+'</strong></p>'+extras.map(item=>'<label class="presence-person"><input type="checkbox" class="event-presence-extra-tracker" value="'+esc(item.id)+'" checked><span>'+esc(item.name||item.id)+'</span><small>'+esc(item.id)+'</small></label>').join(''):'';extraList.querySelectorAll('.event-presence-extra-tracker').forEach(input=>input.onchange=()=>{if(input.checked)selectedEntityValues.add(input.value);else selectedEntityValues.delete(input.value);updateTriggerSelection();});};
     dialog.querySelector('#event-household-search').oninput=()=>{renderHouseholdPeople();renderPresenceTrackers();};
     const show=()=>{const v=type.value,event=dialog.querySelector('#event-presence').value,arrivalAbsence=v==='presence'&&arrivalAbsenceEvents.includes(event);dialog.querySelector('#event-state-fields').hidden=v==='presence';dialog.querySelector('#event-numeric-fields').hidden=true;dialog.querySelector('#event-presence-fields').hidden=v!=='presence';dialog.querySelector('#event-household-people').hidden=!arrivalAbsence;dialog.querySelector('#event-presence-trackers').hidden=!arrivalAbsence;dialog.querySelector('#event-pick-entities').hidden=arrivalAbsence;dialog.querySelector('#event-selected-entities').hidden=arrivalAbsence;dialog.querySelector('#event-zone').hidden=!['enter_zone','leave_zone'].includes(event);const zoneSelect=dialog.querySelector('#event-zone');zoneSelect.multiple=modeSelect.value==='advanced';zoneSelect.size=modeSelect.value==='advanced'?4:1;if(arrivalAbsence){for(const id of [...selectedEntityValues])if(!id.startsWith('person.')&&!id.startsWith('device_tracker.'))selectedEntityValues.delete(id);renderHouseholdPeople();renderPresenceTrackers();}updateTriggerSelection();};
@@ -2211,7 +2438,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
               const preset=this.targetActions(panel.dataset.entity,false).find(item=>item.service===service);
               let service_data={},value_label=preset?.label||service;
               if(mode==='__custom__'){try{service_data=JSON.parse(panel.querySelector('.label-custom-json').value||'{}');}catch(e){throw new Error(this.t('validation.service_data_json',{domain}));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain}));}
-              else if(preset?.field){const control=panel.querySelector('.label-value');let value=control?.value;if(preset.field.type==='number')value=Number(value);if(value!==undefined){service_data[preset.field.key]=value;value_label=preset.field.label+': '+value;}}
+              else if(preset?.field){Object.assign(service_data,this.readActionFieldValues(panel,preset.field,'label-value'));if(preset.field.type!=='fields'&&preset.field.type!=='json')value_label=preset.field.label+': '+Object.values(service_data).join(', ');}
               label_actions[domain]={service,service_data,value_label};
             });
             return {id:row.dataset.actionId||uid(),type:'service',config:{target:{label_id,service:'homeassistant.turn_on',service_data:{},label_actions},continue_on_error:row.dataset.continueOnError==='true'}};
@@ -2220,7 +2447,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           const service=row.querySelector('.service').value,action=this.targetActions(entity_id).find(item=>item.service===service);
           if(!action)throw new Error(this.t('automation.choose_action_entity'));
           const service_data={},field=action.field;let value_label=action.label;
-          if(field){let value=row.querySelector('.value')?.value;if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}
+          if(field){Object.assign(service_data,this.readActionFieldValues(row,field));if(field.type!=='fields'&&field.type!=='json')value_label=field.label+': '+Object.values(service_data).join(', ');}
           return {id:row.dataset.actionId||uid(),type:'service',config:{target:{entity_id,service,service_data,value_label},continue_on_error:row.dataset.continueOnError==='true'}};
         });
         if(!actions.length)throw new Error(this.t('validation.target_required'));
