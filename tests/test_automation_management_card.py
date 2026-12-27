@@ -204,6 +204,21 @@ class AutomationManagementCardTests(unittest.TestCase):
             self.assertTrue(en[key].strip())
 
 
+    def test_automation_creator_uses_inline_apple_home_flow_without_five_step_wizard(self):
+        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])", editor)
+        self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", editor)
+        self.assertIn("zp-trigger-kind-picker", self.source)
+        self.assertIn("data-trigger-kind=value", self.source)
+        self.assertIn("zp-automation-presets", editor)
+        self.assertIn("event-weekdays", editor)
+        self.assertIn("data-home-role", self.source)
+        # Keep the existing shared entity picker and service-action editor.
+        self.assertIn("this.openTriggerEntityPicker(dialog,selectedEntityValues", editor)
+        self.assertIn("this.targetEditor(", editor)
+
     def test_schedule_and_event_editors_use_apple_home_inspired_responsive_surface(self):
         schedule = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
         event = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
