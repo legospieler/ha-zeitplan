@@ -1220,7 +1220,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const options=(field.options||selector.options||[]).map(option=>{
         const optionValue=typeof option==='object'?option.value:option;
         const label=typeof option==='object'?(option.label||option.name||option.value):option;
-        return '<option value="'+esc(optionValue)+'" '+(Array.isArray(value)?value.includes(optionValue):String(optionValue)===String(value)?'selected':'')+'>'+esc(label)+'</option>';
+        return '<option value="'+esc(optionValue)+'" '+((Array.isArray(value)?value.includes(optionValue):String(optionValue)===String(value))?'selected':'')+'>'+esc(label)+'</option>';
       }).join('');
       control='<select'+common+(selector.multiple?' multiple':'')+'>'+options+'</select>';
     } else if(type==='entity'){
@@ -1232,9 +1232,14 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       control='<input'+common+' type="'+(type==='datetime'?'datetime-local':type)+'" value="'+esc(value)+'">';
     } else if(type==='text'){
       const textType=['email','url','password','number'].includes(selector.type)?selector.type:'text';
-      control=selector.multiline
-        ?'<textarea'+common+' rows="3">'+esc(value)+'</textarea>'
-        :'<input'+common+' type="'+textType+'" '+(selector.multiple?'multiple':'')+' value="'+esc(value)+'" '+(selector.suffix?'data-suffix="'+esc(selector.suffix)+'"':'')+'>';
+      const textValue=Array.isArray(value)?value.join('\\n'):value;
+      control=selector.multiple||selector.multiline
+        ?'<textarea'+common+' rows="3">'+esc(textValue)+'</textarea>'
+        :'<input'+common+' type="'+textType+'" value="'+esc(textValue)+'" '+(selector.suffix?'data-suffix="'+esc(selector.suffix)+'"':'')+'>';
+    } else if(type==='duration'){
+      const parts=['days','hours','minutes','seconds'];
+      const duration=value&&typeof value==='object'?value:{};
+      control='<div class="duration-fields">'+parts.map(part=>'<label>'+esc(this.t('target.duration_'+part))+'<input'+common+' data-duration-part="'+part+'" type="number" min="0" max="999" step="1" value="'+esc(duration[part]??0)+'"></label>').join('')+'</div>';
     } else if(type==='color_rgb'){
       const rgb=Array.isArray(value)?value:[255,255,255];
       const hex='#'+rgb.map(part=>Math.max(0,Math.min(255,Number(part)||0)).toString(16).padStart(2,'0')).join('');
@@ -1285,8 +1290,12 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const control=[...container.querySelectorAll('[data-action-field]')].find(input=>input.dataset.actionField===item.key);
       if(!control)return;
       let value;
-      if(control.type==='checkbox')value=control.checked;
+      if(item.selectorType==='duration'){
+        value={};
+        container.querySelectorAll('[data-duration-part]').forEach(input=>{value[input.dataset.durationPart]=Number(input.value||0);});
+      } else if(control.type==='checkbox')value=control.checked;
       else if(control instanceof HTMLSelectElement&&control.multiple)value=[...control.selectedOptions].map(option=>option.value);
+      else if(item.selectorType==='text'&&item.selector?.multiple&&control.tagName==='TEXTAREA')value=control.value.split('\\n').map(part=>part.trim()).filter(Boolean);
       else value=control.value;
       if(item.required&&(value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length)))throw new Error(this.t('target.field_required',{field:item.label}));
       if(value===''&&!item.required)return;
