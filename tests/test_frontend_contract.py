@@ -378,7 +378,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-label"', picker)
         self.assertIn("const entityLabels = data.entity_labels || {}", picker)
         self.assertIn("labelMatches(id)", picker)
-        self.assertIn("label]) control.addEventListener('change', applyFilters)", picker)
+        self.assertIn("label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
 
 
     def test_used_entities_card_can_filter_by_assigned_labels(self):
@@ -472,10 +472,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="picker-entity-list"', picker)
         self.assertIn("const floors = new Map()", picker)
         self.assertIn("const areaNames = new Map", picker)
-        self.assertIn("entity-picker-floor", picker)
+        self.assertIn("entity-picker-' + kind", picker)
         self.assertIn("entity-picker-room", picker)
-        self.assertIn("search.addEventListener('input', applyFilters)", picker)
+        self.assertIn("search.addEventListener('input', () => { browseFloor = null; browseArea = null; applyFilters(); })", picker)
         self.assertIn("if (selected && !matching.includes(selected)) selected = ''", picker)
+        self.assertIn("const collapsedRooms = new Set()", picker)
+        self.assertIn("data-picker-floor", picker)
+        self.assertIn("data-picker-room", picker)
+        self.assertIn("data-picker-back", picker)
+        self.assertIn("data-entity-id", picker)
+        self.assertIn("state.attributes?.unit_of_measurement", picker)
+        self.assertIn("const value = String(state.state ?? '')", picker)
+        self.assertIn("entity-picker-radio", picker)
+        self.assertIn("entity-picker-icon", picker)
 
         automation = self.source.split("openEventEditor(item=null)", 1)[1]
         trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
