@@ -446,9 +446,6 @@ class FrontendContractTests(unittest.TestCase):
 
 
     def test_filter_labels_are_translated_in_cards_picker_and_card_editor(self):
-        self.assertNotIn("allowedDomains", card.split("function openZeitplanEntityPicker(", 1)[1].split("const CARD_INSTANCES", 1)[0])
-        self.assertNotIn("category==='switch'?['light','switch'", card)
-        self.assertNotIn("category==='sensor'?['sensor','binary_sensor']", card)
         for locale in ("de", "en"):
             translations = json.loads(
                 (JS.parents[0] / "translations" / f"{locale}.json").read_text(encoding="utf-8")
@@ -713,6 +710,9 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
         card = JS.read_text(encoding="utf-8")
+        self.assertNotIn("allowedDomains", card.split("function openZeitplanEntityPicker(", 1)[1].split("const CARD_INSTANCES", 1)[0])
+        self.assertNotIn("category==='switch'?['light','switch'", card)
+        self.assertNotIn("category==='sensor'?['sensor','binary_sensor']", card)
         for token in (
             "categoryCards", "category_presence", "category_sensor",
             "category_switch", "category_time", "category_other",
