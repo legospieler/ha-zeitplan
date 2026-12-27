@@ -565,6 +565,33 @@ class FrontendContractTests(unittest.TestCase):
             self.assertTrue(translations.get("target.action_parameters"), (locale, "target.action_parameters"))
             self.assertTrue(translations.get("target.action_parameters_invalid"), (locale, "target.action_parameters_invalid"))
 
+
+    def test_action_picker_filters_registered_actions_by_entity_target(self):
+        card = (JS.parents[1] / "zeitplan-card.js").read_text(encoding="utf-8")
+        for token in (
+            "const registered=this._hass?.services||{}",
+            "description?.target?.entity",
+            "description?.response?.optional===false",
+            "allowedDomains.includes(entityDomain)",
+            "allowedFieldDomains.includes(entityDomain)",
+            "return [...presets,...extra]",
+        ):
+            self.assertIn(token, card)
+
+    def test_live_summaries_describe_selected_actions(self):
+        for token in (
+            "actionSummary(container)",
+            "this.actionSummary(d)",
+            "this.actionSummary(dialog)",
+            "editor.label_actions_count",
+        ):
+            self.assertIn(token, self.source)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            for key in ("editor.no_actions", "editor.label_actions_count"):
+                self.assertTrue(translations.get(key), (locale, key))
+
+
 if __name__ == "__main__":
     unittest.main()
 
