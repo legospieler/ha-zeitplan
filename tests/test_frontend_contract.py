@@ -512,7 +512,7 @@ class FrontendContractTests(unittest.TestCase):
             "openTriggerEntityPicker(", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('schedule')", render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard()", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
@@ -613,11 +613,11 @@ class FrontendContractTests(unittest.TestCase):
     def test_guided_creation_wizard_is_the_new_entry_point(self):
         card = JS.read_text(encoding="utf-8")
         for token in (
-            "openCreationWizard(defaultKind=null)",
-            "wizard.title", "wizard.schedule_hint", "wizard.automation_hint",
+            "openCreationWizard()",
+            "wizard.title",
             "wizard.schedule_trigger", "wizard.event_trigger",
-            "this.openCreationWizard('schedule')",
-            "this.openCreationWizard('automation')",
+            "this.openCreationWizard()",
+            "this.openCreationWizard()",
             "data-presence-preset",
             "id='creation-wizard'",
         ):
@@ -633,6 +633,8 @@ class FrontendContractTests(unittest.TestCase):
             "categoryCards", "category_presence", "category_sensor",
             "category_switch", "category_time", "category_other",
             "name=\"category\"", "wizard.choose_category_error",
+            "dialog.querySelector('input[name=\"category\"]:checked')",
+            "dialog.querySelector('#wizard-schedule-trigger').hidden=category!=='time'",
             "wizard.sensor_threshold", "if(editor)editor.dataset.wizardCategory=category",
             "editor.dataset.wizardNumeric='true'",
             "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
@@ -641,6 +643,7 @@ class FrontendContractTests(unittest.TestCase):
             "allowedDomains = null",
             "category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']",
             "category==='sensor'?['sensor','binary_sensor']",
+            "hidden=!(category==='time'||category==='presence')",
         ):
             self.assertIn(token, card)
         for locale in ("de", "en"):
