@@ -896,50 +896,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         events = []
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
-            # Weekly schedules can only occur on configured weekdays and in
-            # matching interval weeks. Filter those dates before calling
-            # due_for_day(), which also performs the more expensive season and
-            # solar calculations. Keep include_excluded=True so excluded dates
-            # remain visible in the calendar exactly as before.
-            repeat_type = schedule.get("repeat_type", "weekly")
-            if repeat_type == "weekly":
-                try:
-                    schedule_start = date.fromisoformat(schedule["start_date"])
-                    schedule_end = date.fromisoformat(schedule["end_date"]) if schedule.get("end_date") else None
-                    weekdays = {int(value) for value in schedule.get("weekdays", [])}
-                    interval = int(schedule.get("interval_weeks", 1))
-                    anchor_monday = schedule_start - timedelta(days=schedule_start.weekday())
-                    candidate_offsets = (
-                        offset for offset in range(days_back + days_forward + 1)
-                        if (
-                            (day := start.date() + timedelta(days=offset)) >= schedule_start
-                            and (schedule_end is None or day <= schedule_end)
-                            and day.weekday() in weekdays
-                            and ((day - anchor_monday).days // 7) % interval == 0
-                        )
-                    )
-                except (KeyError, TypeError, ValueError, ZeroDivisionError):
-                    # Invalid legacy data follows the original safe validation path.
-                    candidate_offsets = iter(range(days_back + days_forward + 1))
-            else:
-                # One-time and annual schedules retain the existing date scan;
-                # their special date semantics stay centralized in due_for_day().
-                candidate_offsets = iter(range(days_back + days_forward + 1))
-            for offset in candidate_offsets:
-                day = start.date() + timedelta(days=offset)
+            from .performance import calendar_candidate_days
+
+            candidate_days = calendar_candidate_days(
+                schedule, start.date(), days_back + days_forward + 1
+            )
+            for day in candidate_days:
                 due = engine.due_for_day(schedule, day, include_excluded=True)
                 if due is not None and start <= due <= end:
                     due_key = due.isoformat()
                     events.append({
-                        "schedule_id": schedule["id"], "name": schedule["name"],
-                        "at": due_key, "enabled": schedule.get("enabled", True),
-                        "targets": schedule["targets"], "condition": schedule.get("condition"),
-                        "time_type": schedule.get("time_type", "fixed"),
-                        "offset": schedule.get("offset", 0),
-                        "excluded": day.isoformat() in schedule.get("excluded_dates", []),
-                        "execution_log": history_by_occurrence.get((schedule["id"], due_key), []),
-                        "deleted": False,
-                    })
+
 
         # A deleted series no longer produces occurrences. Reconstruct only its
         # past, actually logged occurrences; no future dates are fabricated.
