@@ -820,6 +820,43 @@ class ZeitplanCard extends HTMLElement {
     };
     dialog.showModal();
   }
+  setupGuidedSteps(dialog, sections) {
+    const steps=sections.filter(Boolean);
+    if(steps.length<2)return;
+    const progress=document.createElement('div');
+    progress.className='zp-guided-progress';
+    const progressText=document.createElement('span');
+    const progressTrack=document.createElement('div');
+    progressTrack.className='zp-guided-progress-track';
+    const progressFill=document.createElement('div');
+    progressFill.className='zp-guided-progress-fill';
+    progressTrack.append(progressFill);
+    progress.append(progressText,progressTrack);
+    const navigation=document.createElement('div');
+    navigation.className='zp-guided-navigation';
+    const back=document.createElement('button');
+    back.type='button';back.className='secondary-action';back.textContent=this.t('wizard.back');
+    const next=document.createElement('button');
+    next.type='button';next.className='primary';next.textContent=this.t('wizard.next');
+    navigation.append(back,next);
+    const title=dialog.querySelector('.editor-title');
+    title?.after(progress);
+    const footer=dialog.querySelector('.editor-actions,.zp-event-footer');
+    if(footer)footer.before(navigation);
+    let active=0;
+    const showStep=index=>{
+      active=Math.max(0,Math.min(steps.length-1,index));
+      steps.forEach((section,i)=>{section.hidden=i!==active;section.dataset.guidedStep=String(i+1);});
+      progressText.textContent=this.t('wizard.step_progress',{current:active+1,total:steps.length});
+      progressFill.style.width=((active+1)/steps.length*100)+'%';
+      back.hidden=active===0;
+      next.hidden=active===steps.length-1;
+      if(active===steps.length-1)footer?.scrollIntoView?.({block:'nearest'});
+    };
+    back.onclick=()=>showStep(active-1);
+    next.onclick=()=>showStep(active+1);
+    showStep(0);
+  }
   openEditor(existing) {
     const defaultEntity=this.config.entity||'', domain=defaultEntity.split('.')[0];
     const defaultService=({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
