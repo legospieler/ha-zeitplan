@@ -964,17 +964,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
               catch(e){throw new Error(this.t('validation.service_data_json',{domain}));}
               if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain}));
             } else if(preset?.field){
-              const control=panel.querySelector('.label-value');
-              let value=control?.value;
-              if(preset.field.type==='json'){
-                try{service_data=JSON.parse(value||'{}');}
-                catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
-                if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));
-              } else {
-                if(preset.field.type==='number')value=Number(value);
-                if(value!==undefined)service_data[preset.field.key]=value;
-                value_label=preset.field.label+': '+value;
-              }
+              Object.assign(service_data,this.readActionFieldValues(panel,preset.field,'label-value'));
+              if(preset.field.type!=='fields'&&preset.field.type!=='json')value_label=preset.field.label+': '+Object.values(service_data).join(', ');
             }
             label_actions[domain]={service,service_data,value_label};
           });
@@ -985,15 +976,9 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         if(!action)return null;
         const field=action.field;let service_data={};let value_label=action.label;
         if(field){
-          const control=row.querySelector('.value');let value=control?.value;
-          if(field.type==='json'){
-            try{service_data=JSON.parse(value||'{}');}
-            catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
-            if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));
-          } else {
-            if(field.type==='number')value=Number(value);
-            if(['number','select','text'].includes(field.type)){service_data[field.key]=value;value_label=field.label+': '+value;}
-          }
+          Object.assign(service_data,this.readActionFieldValues(row,field));
+          if(field.type==='fields')value_label=action.label;
+          else if(field.type!=='json')value_label=field.label+': '+Object.values(service_data).join(', ');
         }
         return {entity_id,service,service_data,value_label};
       }).filter(x=>(x&&x.entity_id)||(x&&x.label_id));
@@ -1171,18 +1156,19 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         const fieldDomains=entityField?.selector?.entity?.domain;
         const allowedFieldDomains=Array.isArray(fieldDomains)?fieldDomains:fieldDomains?[fieldDomains]:[];
         if(!entityTarget&&allowedFieldDomains.length&&!allowedFieldDomains.includes(entityDomain))return [];
-        const defaults={};
-        const fieldNames=[];
-        Object.entries(fields).forEach(([key,config])=>{
-          fieldNames.push(key);
-          if(config&&Object.prototype.hasOwnProperty.call(config,'default'))defaults[key]=config.default;
-          else if(config&&Object.prototype.hasOwnProperty.call(config,'example'))defaults[key]=config.example;
+        const nativeFields=Object.entries(fields).filter(([key])=>!['entity_id','device_id','area_id','floor_id','label_id','target'].includes(key)).map(([key,config])=>{
+          const selector=config?.selector||{};
+          const selectorType=Object.keys(selector)[0]||'text';
+          const options=selector.select?.options||[];
+          return {
+            key,label:config?.name||key.replaceAll('_',' '),required:config?.required===true,
+            selectorType,selector:selector[selectorType]||{},options,
+            defaultValue:Object.prototype.hasOwnProperty.call(config||{},'default')?config.default:
+              Object.prototype.hasOwnProperty.call(config||{},'example')?config.example:undefined,
+            description:config?.description||''
+          };
         });
-        const field=Object.keys(fields).length?{
-          type:'json',key:'__service_data',
-          label:this.t('target.action_parameters',{fields:fieldNames.join(', ')}),
-          defaultValue:defaults
-        }:null;
+        const field=nativeFields.length?{type:'fields',fields:nativeFields}:null;
         return [{service,label:description?.name||name.replaceAll('_',' '),field}];
       })
     );
@@ -1207,13 +1193,63 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const field=action?.field;
       const control=row.querySelector('.value');
       let value='';
-      if(field&&field.type!=='json'&&control?.value!==undefined&&control.value!==''){
+      if(field&&field.type!=='json'&&field.type!=='fields'&&control?.value!==undefined&&control.value!==''){
         value=' ('+control.value+(field.key==='temperature'?' °C':field.key==='brightness_pct'||field.key==='position'||field.key==='percentage'?' %':'')+')';
+      } else if(field?.type==='fields'){
+        const values=this.readActionFieldValues(row,field);
+        const first=Object.values(values)[0];
+        if(first!==undefined)value=' ('+String(Array.isArray(first)?first.join(', '):first)+')';
       }
       return name+': '+(action?.label||service||this.t('target.choose_first'))+value;
     }).join('; ');
   }
+  actionSelectorHtml(field, stored, className='value') {
+    const selector=field.selector||{},type=field.selectorType||'text',value=stored??field.defaultValue??'';
+    const common=' class="'+className+'" data-action-field="'+esc(field.key)+'" data-action-type="'+esc(type)+'"';
+    let control='';
+    if(type==='boolean'){
+      control='<input'+common+' type="checkbox" '+(value===true?'checked':'')+'>';
+    } else if(type==='number'){
+      const min=selector.min,max=selector.max,step=selector.step??1,mode=selector.mode||'box';
+      if(mode==='slider'&&Number.isFinite(Number(min))&&Number.isFinite(Number(max))){
+        control='<div class="range-value"><input'+common+' type="range" min="'+esc(min)+'" max="'+esc(max)+'" step="'+esc(step)+'" value="'+esc(value!==''?value:min)+'"><output>'+esc(value!==''?value:min)+'</output></div>';
+      } else {
+        control='<input'+common+' type="number" '+(min!==undefined?'min="'+esc(min)+'"':'')+' '+(max!==undefined?'max="'+esc(max)+'"':'')+' step="'+esc(step)+'" value="'+esc(value)+'">';
+      }
+    } else if(type==='select'){
+      const options=(field.options||selector.options||[]).map(option=>{
+        const optionValue=typeof option==='object'?option.value:option;
+        const label=typeof option==='object'?(option.label||option.name||option.value):option;
+        return '<option value="'+esc(optionValue)+'" '+(Array.isArray(value)?value.includes(optionValue):String(optionValue)===String(value)?'selected':'')+'>'+esc(label)+'</option>';
+      }).join('');
+      control='<select'+common+(selector.multiple?' multiple':'')+'>'+options+'</select>';
+    } else if(type==='entity'){
+      const domains=selector.domain?(Array.isArray(selector.domain)?selector.domain:[selector.domain]):[];
+      const entities=(this.data?.all_entities||[]).filter(id=>!domains.length||domains.includes(id.split('.')[0]));
+      const selected=Array.isArray(value)?value:[value].filter(Boolean);
+      control='<select'+common+(selector.multiple?' multiple':'')+'>'+entities.map(id=>'<option value="'+esc(id)+'" '+(selected.includes(id)?'selected':'')+'>'+esc(this.stateName(id))+' · '+esc(id)+'</option>').join('')+'</select>';
+    } else if(type==='time'||type==='date'||type==='datetime'){
+      control='<input'+common+' type="'+(type==='datetime'?'datetime-local':type)+'" value="'+esc(value)+'">';
+    } else if(type==='text'){
+      const textType=['email','url','password','number'].includes(selector.type)?selector.type:'text';
+      control=selector.multiline
+        ?'<textarea'+common+' rows="3">'+esc(value)+'</textarea>'
+        :'<input'+common+' type="'+textType+'" '+(selector.multiple?'multiple':'')+' value="'+esc(value)+'" '+(selector.suffix?'data-suffix="'+esc(selector.suffix)+'"':'')+'>';
+    } else if(type==='color_rgb'){
+      const rgb=Array.isArray(value)?value:[255,255,255];
+      const hex='#'+rgb.map(part=>Math.max(0,Math.min(255,Number(part)||0)).toString(16).padStart(2,'0')).join('');
+      control='<input'+common+' type="color" value="'+hex+'">';
+    } else if(type==='duration'){
+      control='<input'+common+' type="text" placeholder="HH:MM:SS" value="'+esc(typeof value==='object'?JSON.stringify(value):value)+'">';
+    } else {
+      control='<input'+common+' type="text" value="'+esc(value)+'">';
+    }
+    const required=field.required?' <span aria-hidden="true">*</span>':'';
+    const description=field.description?'<small class="muted-note">'+esc(field.description)+'</small>':'';
+    return '<div class="action-field"><label>'+esc(field.label)+required+'</label>'+control+description+'</div>';
+  }
   actionFieldHtml(field, stored, className='value') {
+    if(field.type==='fields')return field.fields.map(item=>this.actionSelectorHtml(item,stored?.[item.key],className)).join('');
     let control='';
     if(field.type==='json'){
       const json=JSON.stringify(stored??field.defaultValue??{},null,2);
@@ -1233,12 +1269,40 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     }
     return '<label>'+esc(field.label)+'</label>'+control;
   }
+  readActionFieldValues(container, field, className='value') {
+    if(field.type!=='fields'){
+      const control=container.querySelector('.'+className);
+      let value=control?.value;
+      if(field.type==='number'&&value!==undefined)value=Number(value);
+      if(field.type==='json'){
+        try{const parsed=JSON.parse(value||'{}');if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error('invalid');return parsed;}
+        catch(e){throw new Error(this.t('target.action_parameters_invalid'));}
+      }
+      return value===undefined?{}:{[field.key]:value};
+    }
+    const result={};
+    field.fields.forEach(item=>{
+      const control=[...container.querySelectorAll('[data-action-field]')].find(input=>input.dataset.actionField===item.key);
+      if(!control)return;
+      let value;
+      if(control.type==='checkbox')value=control.checked;
+      else if(control instanceof HTMLSelectElement&&control.multiple)value=[...control.selectedOptions].map(option=>option.value);
+      else value=control.value;
+      if(item.required&&(value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length)))throw new Error(this.t('target.field_required',{field:item.label}));
+      if(value===''&&!item.required)return;
+      if(item.selectorType==='number')value=Number(value);
+      if(item.selectorType==='color_rgb'&&typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))value=value.slice(1).match(/.{2}/g).map(part=>parseInt(part,16));
+      result[item.key]=value;
+    });
+    return result;
+  }
   bindActionField(container, field, className='value') {
-    const range=container.querySelector('input[type="range"]');
-    if(!range)return;
-    const output=range.parentElement.querySelector('output');
-    const update=()=>{output.textContent=range.value+(field.key==='volume_level'?'':field.key==='temperature'?' °C':field.key==='brightness_pct'||field.key==='position'||field.key==='percentage'?' %':'');};
-    range.addEventListener('input',update);update();
+    const ranges=container.querySelectorAll('input[type="range"]');
+    ranges.forEach(range=>{
+      const output=range.parentElement.querySelector('output');
+      const update=()=>{output.textContent=range.value;};
+      range.addEventListener('input',update);update();
+    });
   }
   renderLabelActions(row) {
     const container=row.querySelector('.label-actions');
@@ -1349,10 +1413,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     serviceSelect.value=selected.service;
     actionArea.innerHTML=actions.length>1?actions.map(action=>'<button type="button" class="action-choice-button '+(action.service===selected.service?'selected':'')+'" data-service="'+esc(action.service)+'">'+esc(action.label.replace(' · Helligkeit','').replace(' einstellen',''))+'</button>').join(''):'';
     actionArea.querySelectorAll('button').forEach(button=>button.onclick=()=>{
-      const current={};
-      const currentControl=valueArea.querySelector('.value');
       const currentAction=actions.find(action=>action.service===serviceSelect.value);
-      if(currentControl&&currentAction?.field)current[currentAction.field.key]=currentControl.value;
+      const current=currentAction?.field?this.readActionFieldValues(valueArea,currentAction.field):{};
       this.renderTargetRow(row,button.dataset.service,current);
       this.updateSuggestedScheduleName();
     });
@@ -2366,7 +2428,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
               const preset=this.targetActions(panel.dataset.entity,false).find(item=>item.service===service);
               let service_data={},value_label=preset?.label||service;
               if(mode==='__custom__'){try{service_data=JSON.parse(panel.querySelector('.label-custom-json').value||'{}');}catch(e){throw new Error(this.t('validation.service_data_json',{domain}));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain}));}
-              else if(preset?.field){const control=panel.querySelector('.label-value');let value=control?.value;if(preset.field.type==='json'){try{service_data=JSON.parse(value||'{}');}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('target.action_parameters_invalid'));}else{if(preset.field.type==='number')value=Number(value);if(value!==undefined)service_data[preset.field.key]=value;value_label=preset.field.label+': '+value;}}
+              else if(preset?.field){Object.assign(service_data,this.readActionFieldValues(panel,preset.field,'label-value'));if(preset.field.type!=='fields'&&preset.field.type!=='json')value_label=preset.field.label+': '+Object.values(service_data).join(', ');}
               label_actions[domain]={service,service_data,value_label};
             });
             return {id:row.dataset.actionId||uid(),type:'service',config:{target:{label_id,service:'homeassistant.turn_on',service_data:{},label_actions},continue_on_error:row.dataset.continueOnError==='true'}};
@@ -2375,7 +2437,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
           const service=row.querySelector('.service').value,action=this.targetActions(entity_id).find(item=>item.service===service);
           if(!action)throw new Error(this.t('automation.choose_action_entity'));
           const service_data={},field=action.field;let value_label=action.label;
-          if(field){let value=row.querySelector('.value')?.value;if(field.type==='json'){try{const parsed=JSON.parse(value||'{}');if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw new Error('invalid');Object.assign(service_data,parsed);}catch(e){throw new Error(this.t('target.action_parameters_invalid'));}}else{if(field.type==='number')value=Number(value);if(value!==undefined){service_data[field.key]=value;value_label=field.label+': '+value;}}}
+          if(field){Object.assign(service_data,this.readActionFieldValues(row,field));if(field.type!=='fields'&&field.type!=='json')value_label=field.label+': '+Object.values(service_data).join(', ');}
           return {id:row.dataset.actionId||uid(),type:'service',config:{target:{entity_id,service,service_data,value_label},continue_on_error:row.dataset.continueOnError==='true'}};
         });
         if(!actions.length)throw new Error(this.t('validation.target_required'));
