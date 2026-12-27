@@ -143,7 +143,7 @@ class AutomationManagementCardTests(unittest.TestCase):
                 self.assertIn(token, editor)
 
     def test_event_actions_reuse_schedule_target_editor_and_all_picker_filters(self):
-        section = self.source.split("class ZeitPlanAutomationsCard", 1)[1] if "class ZeitPlanAutomationsCard" in self.source else self.source.split("class ZeitplanAutomationsCard", 1)[1]
+        section = self.source.split("class ZeitplanCard extends HTMLElement", 1)[1].split("class ZeitplanAccessCard", 1)[0]
         for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):
             self.assertIn(token, section)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', section)
