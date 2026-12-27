@@ -754,13 +754,13 @@
   "editor.quickstart_weekday": "Werktags · 07:00",
   "editor.quickstart_weekend": "Wochenende · 09:00",
   "editor.quickstart_sunset": "Bei Sonnenuntergang",
-  "editor.summary_schedule": "{targets} Aktionen · {days} · {time} · {conditionText}",
+  "editor.summary_schedule": "{targets} Aktionen: {actionSummary} · {days} · {time} · {conditionText}",
   "editor.every_day": "Jeden Tag",
   "editor.no_days": "Keine Wochentage gewählt",
   "editor.days_every": "Alle Tage",
   "editor.days_weekdays": "Werktage",
   "editor.days_weekend": "Wochenende",
-  "editor.summary_event": "Auslöser: {trigger} · {entities} Entitäten · {days} · {actions} Aktionen · {conditionText}",
+  "editor.summary_event": "Auslöser: {trigger} · {entities} Entitäten · {days} · {actions} Aktionen: {actionSummary} · {conditionText}",
   "editor.quickstart_daily": "Täglich · 08:00",
   "editor.quickstart_sunrise": "Bei Sonnenaufgang",
   "editor.optional_conditions": "Optionale Bedingungen",
@@ -769,6 +769,8 @@
   "automation.template_state": "Bei Zustandsänderung",
   "target.what_should_happen": "Was soll passieren?",
   "target.choose_first": "Wähle zuerst ein Gerät oder eine Entität. Danach erscheinen passende Aktionen.",
-  "target.action_parameters": "Parameter als JSON (verfügbare Felder: {fields})",
-  "target.action_parameters_invalid": "Bitte gültige JSON-Parameter als Objekt eingeben."
+  "target.action_parameters": "Erweiterte Parameter als JSON (verfügbare Felder: {fields})",
+  "target.action_parameters_invalid": "Bitte gültige JSON-Parameter als Objekt eingeben.",
+  "editor.no_actions": "Noch keine Aktion ausgewählt",
+  "editor.label_actions_count": "{count} Typaktionen"
 }
