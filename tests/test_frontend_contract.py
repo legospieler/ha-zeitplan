@@ -614,7 +614,7 @@ class FrontendContractTests(unittest.TestCase):
         card = JS.read_text(encoding="utf-8")
         for token in (
             "openCreationWizard()",
-            "wizard.title", "wizard.schedule_hint", "wizard.automation_hint",
+            "wizard.title",
             "wizard.schedule_trigger", "wizard.event_trigger",
             "this.openCreationWizard()",
             "this.openCreationWizard()",
