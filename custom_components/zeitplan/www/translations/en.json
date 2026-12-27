@@ -777,5 +777,20 @@
   "target.duration_seconds": "Seconds",
   "target.action_parameters_invalid": "Enter valid JSON parameters as an object.",
   "editor.no_actions": "No actions selected yet",
-  "editor.label_actions_count": "{count} type-specific actions"
+  "editor.label_actions_count": "{count} type-specific actions",
+  "wizard": {
+    "wizard.title": "Create with guidance",
+    "wizard.intro": "We'll guide you through the main choices. You can adjust the details later.",
+    "wizard.what": "What would you like to create?",
+    "wizard.schedule": "Schedule",
+    "wizard.schedule_hint": "Run something at a time, sunrise or sunset.",
+    "wizard.automation": "Automation",
+    "wizard.automation_hint": "Run something when an event happens.",
+    "wizard.when": "When should it start?",
+    "wizard.schedule_trigger": "Time",
+    "wizard.event_trigger": "Trigger",
+    "wizard.next_hint": "Next, choose devices, actions and optional conditions.",
+    "wizard.continue": "Continue",
+    "wizard.choose_type": "Choose a schedule or an automation first."
+  }
 }
