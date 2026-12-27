@@ -641,6 +641,7 @@ class FrontendContractTests(unittest.TestCase):
             "allowedDomains = null",
             "category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']",
             "category==='sensor'?['sensor','binary_sensor']",
+            "hidden=!(selected==='schedule'||(selected==='automation'&&(category==='time'||category==='presence')))",
         ):
             self.assertIn(token, card)
         for locale in ("de", "en"):
