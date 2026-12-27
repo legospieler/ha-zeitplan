@@ -35,7 +35,7 @@ def load_device_lookup():
 
 
 class DeviceRegistryLookupTests(unittest.TestCase):
-    def test_resolves_existing_devices_and_skips_removed_devices(self):
+    def test_resolves_existing_and_skips_removed_devices(self):
         existing = SimpleNamespace(id="device-1", area_id="area-1")
         calls = []
 
@@ -60,5 +60,8 @@ class DeviceRegistryLookupTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual(load_device_lookup()(hass, set()), {})
+        self.assertEqual(
+            load_device_lookup()(hass, set()),
+            {},
+        )
         self.assertEqual(calls, [])
