@@ -787,7 +787,7 @@ class ZeitplanCard extends HTMLElement {
       const hintKey=categoryCards.find(item=>item[0]===category)?.[3];
       dialog.querySelector('#wizard-category-hint').textContent=hintKey?this.t(hintKey):'';
     };
-    dialog.querySelectorAll('input[name="kind"],input[name="category"],select[name="sensor-mode"]').forEach(input=>input.addEventListener('change',update));
+    dialog.querySelectorAll('input[name="category"],select[name="sensor-mode"]').forEach(input=>input.addEventListener('change',update));
     update();
     dialog.querySelector('#wizard-continue').onclick=()=>{
       const category=dialog.querySelector('input[name="category"]:checked')?.value||'';
