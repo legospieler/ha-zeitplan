@@ -93,14 +93,26 @@ def _register_frontend_module(hass: HomeAssistant, domain_data: dict[str, Any]) 
     domain_data["frontend_module_registered"] = True
 
 
+def _device_entries_by_id(hass: HomeAssistant, device_ids: set[str]) -> dict[str, Any]:
+    """Resolve referenced devices through the supported registry lookup API."""
+    registry = device_registry.async_get(hass)
+    return {
+        device_id: device
+        for device_id in device_ids
+        if (device := registry.async_get(device_id, include_child_devices=False)) is not None
+    }
+
+
 def _area_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, str]]:
     """Return areas and effective area assignments for entities."""
     areas = area_registry.async_get(hass)
     entities = entity_registry.async_get(hass)
-    devices = device_registry.async_get(hass)
+    device_entries = _device_entries_by_id(
+        hass, {entry.device_id for entry in entities.entities.values() if entry.device_id}
+    )
     device_areas = {
-        device.id: device.area_id
-        for device in devices.devices
+        device_id: device.area_id
+        for device_id, device in device_entries.items()
         if device.area_id
     }
     entity_areas: dict[str, str] = {}
@@ -121,10 +133,12 @@ def _floor_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, st
     floors = floor_registry.async_get(hass)
     areas = area_registry.async_get(hass)
     entities = entity_registry.async_get(hass)
-    devices = device_registry.async_get(hass)
+    device_entries = _device_entries_by_id(
+        hass, {entry.device_id for entry in entities.entities.values() if entry.device_id}
+    )
     device_areas = {
-        device.id: device.area_id
-        for device in devices.devices
+        device_id: device.area_id
+        for device_id, device in device_entries.items()
         if device.area_id
     }
     area_floors = {
@@ -248,7 +262,9 @@ def _register_runtime_cleanup(
 def _entity_catalogue(hass: HomeAssistant, areas: dict[str, str], floors: dict[str, str], labels: dict[str, list[str]] | None = None) -> list[dict[str, Any]]:
     """Build the central catalogue from Home Assistant's entity registry."""
     registry = entity_registry.async_get(hass)
-    registry_devices = device_registry.async_get(hass).devices
+    registry_devices = _device_entries_by_id(
+        hass, {entry.device_id for entry in registry.entities.values() if entry.device_id}
+    )
     result = []
     for entry in registry.entities.values():
         state = hass.states.get(entry.entity_id)
