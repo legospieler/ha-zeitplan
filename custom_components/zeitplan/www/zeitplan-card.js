@@ -67,7 +67,7 @@ function openZeitplanEntityPicker(host, dialog, {
   const entityList = dialog.querySelector('#picker-entity-list');
   const search = dialog.querySelector('#picker-search');
   let selected = current || '';
-  let browseFloor = null, browseArea = null;
+  let browseFloor = null, browseArea = null;\n  const collapsedRooms = new Set();
   const domainCategory = {
     light: 'light', switch: 'switch', input_boolean: 'switch', cover: 'cover',
     climate: 'climate', fan: 'fan', sensor: 'sensor', binary_sensor: 'sensor',
@@ -153,7 +153,7 @@ function openZeitplanEntityPicker(host, dialog, {
         '<h4 class="entity-picker-breadcrumb">' + esc(floorForView.name) + '</h4>';
       html += [...floorForView.areas.entries()].sort((a,b) => a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}))
         .map(([roomId, room]) => {
-          const expanded = browseArea !== '__collapsed__' && (browseArea === null || browseArea === roomId);
+          const expanded = !collapsedRooms.has(roomId);
           const rows = expanded ? room.entities.sort((a,b) =>
             (states[a].attributes?.friendly_name || a).localeCompare(states[b].attributes?.friendly_name || b, undefined, {sensitivity:'base'}))
             .map(id => {
