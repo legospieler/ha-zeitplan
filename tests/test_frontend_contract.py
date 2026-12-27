@@ -509,7 +509,7 @@ class FrontendContractTests(unittest.TestCase):
     def test_automation_time_schedule_uses_shared_schedule_editor_and_entity_picker(self):
         automation_card = self.source.split("class ZeitplanAutomationsCard", 1)[1]
         render = automation_card.split("renderAutomations()", 1)[1].split(
-            "openTriggerEntityPicker(", 1
+            "  async refreshAll()", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
         self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard()", render)
@@ -517,8 +517,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
-        event_editor = automation_card.split("openEventEditor(item=null)", 1)[1]
-        self.assertNotIn('id="entityPicker"', event_editor)
+        event_editor = self.source.split("openEventEditor(item=null)", 1)[1]
+        self.assertIn("this.openTriggerEntityPicker(", event_editor)
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
 
@@ -646,9 +646,18 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
         card = JS.read_text(encoding="utf-8")
+        base_start = card.index("class ZeitplanCard extends HTMLElement")
+        base_end = card.index("class ZeitplanAccessCard extends HTMLElement")
+        base_class = card[base_start:base_end]
+        automation_start = card.index("class ZeitplanAutomationsCard extends ZeitplanCard")
+        automation_class = card[automation_start:]
         self.assertIn('<dialog id="event-dialog" class="dialog zp-event-dialog"></dialog>', card)
         self.assertIn("const eventDialog=this.querySelector('#event-dialog')", card)
         self.assertIn("this.openEventEditor();", card)
+        for method in ("  openTriggerEntityPicker(", "  openPresenceTrackerPicker(", "  openEventEditor("):
+            self.assertIn(method, base_class)
+            self.assertNotIn(method, automation_class)
+        self.assertIn("await refreshAllZeitplanCards();", base_class)
 
     def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
         card = JS.read_text(encoding="utf-8")
