@@ -561,7 +561,7 @@ class FrontendContractTests(unittest.TestCase):
             "  async refreshAll()", 1
         )[0]
         self.assertIn('id="automation-add-time"', render)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard()", render)
+        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
@@ -679,18 +679,24 @@ class FrontendContractTests(unittest.TestCase):
     def test_guided_creation_wizard_is_the_new_entry_point(self):
         card = JS.read_text(encoding="utf-8")
         for token in (
-            "openCreationWizard()",
+            "openCreationWizard(kind=null)",
             "wizard.title",
-            "wizard.schedule_trigger", "wizard.event_trigger",
+            'data-create-kind="time"',
+            'data-create-kind="event"',
             "this.openCreationWizard()",
-            "this.openCreationWizard()",
-            "data-presence-preset",
+            "this.openCreationWizard('time')",
+            "this.openCreationWizard('event')",
+            "this.openEditor();",
+            "this.openEventEditor();",
             "id='creation-wizard'",
+            "weekdays:[0,1,2,3,4,5,6]",
         ):
             self.assertIn(token, card)
+        self.assertNotIn("wizard-category-section", card)
+        self.assertNotIn("const categoryCards=[", card)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("title", "what", "schedule", "automation", "when", "continue"):
+            for key in ("title", "intro", "when", "continue"):
                 self.assertTrue(translations.get("wizard." + key), (locale, key))
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
@@ -708,33 +714,21 @@ class FrontendContractTests(unittest.TestCase):
             self.assertNotIn(method, automation_class)
         self.assertIn("await refreshAllZeitplanCards();", base_class)
 
-    def test_creation_wizard_splits_automation_categories_and_sensor_thresholds(self):
+    def test_legacy_creation_categories_are_removed_from_unified_wizard(self):
         card = JS.read_text(encoding="utf-8")
-        self.assertNotIn("allowedDomains", card.split("function openZeitplanEntityPicker(", 1)[1].split("const CARD_INSTANCES", 1)[0])
-        self.assertNotIn("category==='switch'?['light','switch'", card)
-        self.assertNotIn("category==='sensor'?['sensor','binary_sensor']", card)
+        self.assertNotIn("categoryCards", card)
+        self.assertNotIn("wizard-category-section", card)
+        self.assertNotIn("wizard-sensor-mode", card)
+        self.assertNotIn("wizard.choose_category_error", card)
         for token in (
-            "categoryCards", "category_presence", "category_sensor",
-            "category_switch", "category_time", "category_other",
-            "name=\"category\"", "wizard.choose_category_error",
-            "dialog.querySelector('input[name=\"category\"]:checked')",
-            "dialog.querySelector('#wizard-schedule-trigger').hidden=category!=='time'",
-            "wizard.sensor_threshold", "editor.dataset.wizardCategory=category",
-            "triggerType.value=category==='presence'?'presence':'state'",
-            "triggerType.hidden=true",
-            "button.hidden=category!=='presence'",
-            "button.hidden=category==='presence'",
-            "editor.dataset.wizardNumeric='true'",
-            "kind=dialog.dataset.wizardNumeric==='true'?'numeric_state'",
-            "cfg[direction]=threshold",
-            "numericWizard=dialog.dataset.wizardNumeric==='true'",
-            "hidden=!(category==='time'||category==='presence')",
+            "openCreationWizard(kind=null)",
+            "data-create-kind",
+            "if(kind==='time') { this.openEditor(); return; }",
+            "if(kind==='event') { this.openEventEditor(); return; }",
+            "this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')",
+            "this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard('event')",
         ):
             self.assertIn(token, card)
-        for locale in ("de", "en"):
-            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("category_presence", "category_sensor", "category_switch", "category_time", "category_other"):
-                self.assertTrue(translations.get("wizard." + key), (locale, key))
 
 if __name__ == "__main__":
     unittest.main()
