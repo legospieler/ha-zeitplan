@@ -165,6 +165,21 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('data-picker-back="area"', picker)
         self.assertIn('data-picker-back="floor"', picker)
 
+    def test_trigger_and_target_entrypoints_share_the_hierarchical_entity_picker(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("function getZeitplanEntityPickerDialog(host, parent = null)", self.source)
+        self.assertIn("getZeitplanEntityPickerDialog(this,row.closest('dialog'))", self.source)
+        self.assertIn("getZeitplanEntityPickerDialog(this,parent)", self.source)
+        self.assertIn("openZeitplanEntityPicker(this,dialog,{", self.source)
+        self.assertIn("dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker", self.source)
+        self.assertIn("button.onclick=()=>this.openTargetPicker(row)", self.source)
+        self.assertIn("data-picker-floor", picker)
+        self.assertIn("data-picker-area", picker)
+        self.assertNotIn("allowedDomains", picker)
+        self.assertNotIn("wizardCategory;const allowedDomains", self.source)
+
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
