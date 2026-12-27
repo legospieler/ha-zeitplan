@@ -248,13 +248,19 @@ def _register_runtime_cleanup(
 def _entity_catalogue(hass: HomeAssistant, areas: dict[str, str], floors: dict[str, str], labels: dict[str, list[str]] | None = None) -> list[dict[str, Any]]:
     """Build the central catalogue from Home Assistant's entity registry."""
     registry = entity_registry.async_get(hass)
+    devices = device_registry.async_get(hass).devices
     result = []
     for entry in registry.entities.values():
         state = hass.states.get(entry.entity_id)
+        device = devices.get(entry.device_id) if entry.device_id else None
         result.append({
             "entity_id": entry.entity_id,
             "name": state.attributes.get("friendly_name", entry.entity_id) if state else entry.entity_id,
             "domain": entry.domain,
+            "device_id": entry.device_id,
+            "device_name": (device.name_by_user or device.name) if device else None,
+            "manufacturer": device.manufacturer if device else None,
+            "model": device.model if device else None,
             "area_id": areas.get(entry.entity_id),
             "floor_id": floors.get(entry.entity_id),
             "labels": (labels or {}).get(entry.entity_id, []),
@@ -1163,6 +1169,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ],
             "entity_areas": {key: value for key, value in entity_areas.items() if key in allowed_set},
             "entity_floors": {key: value for key, value in entity_floors.items() if key in allowed_set},
+            "entities": [
+                item for item in _entity_catalogue(hass, entity_areas, entity_floors, entity_labels)
+                if item["entity_id"] in allowed_set
+            ],
             "location_entities": _location_entities(hass, visible_trackers, allowed_set),
             "calendar_entities": [
                 {"entity_id": state.entity_id, "name": state.attributes.get("friendly_name", state.entity_id)}
