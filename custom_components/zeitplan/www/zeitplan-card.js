@@ -3,6 +3,11 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const DAYS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 const CARD_HOST_SELECTOR = ':is(zeitplan-roles-card,zeitplan-groups-card,zeitplan-season-card,zeitplan-entities-card,zeitplan-calendar-card,zeitplan-schedules-card,zeitplan-history-card,zeitplan-automations-card)';
 
+// Resolve the same picker dialog for every editor, including nested automation dialogs.
+function getZeitplanEntityPickerDialog(host, parent = null) {
+  return parent?.querySelector('#entityPicker') || host.querySelector('#entityPicker');
+}
+
 // Shared ZeitPlan entity picker used by target editors and automation triggers.
 function openZeitplanEntityPicker(host, dialog, {
   current = '',
@@ -12,7 +17,6 @@ function openZeitplanEntityPicker(host, dialog, {
   presenceOnly = false,
   presenceAllEntities = false,
   presenceDomains = ['person', 'device_tracker'],
-  allowedDomains = null,
   requiredMessage,
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan entity picker dialog is missing');
@@ -99,7 +103,6 @@ function openZeitplanEntityPicker(host, dialog, {
     const labelMatches = id => !labelId
       || (labelId === '__none__' ? (entityLabels[id] || []).length === 0 : (entityLabels[id] || []).includes(labelId));
     const selectable = allowed.filter(id => groupMatches(id) && labelMatches(id)
-      && (!allowedDomains || allowedDomains.includes(id.split('.')[0]))
       && (!presenceOnly || ['person', 'device_tracker'].includes(id.split('.')[0]))
       && (!presenceOnly || presenceDomains.includes(id.split('.')[0])));
     const unavailable = ['unknown', 'unavailable', 'none', ''];
@@ -1717,9 +1720,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     container.querySelectorAll('.target-edit .target-number').forEach((item,index)=>item.textContent=this.t('editor.action_number',{number:index+1}));
   }
   openTargetPicker(row){
-    const dialog=row.closest('dialog')?.querySelector('#entityPicker')||this.querySelector('#entityPicker');
+    const dialog=getZeitplanEntityPickerDialog(this,row.closest('dialog'));
     openZeitplanEntityPicker(this,dialog,{
       current:row.dataset.entity||'',
+      title:this.t('target.choose'),
       onSelect:next=>{
         row.dataset.entity=next;
         row.querySelector('.entity-pick').textContent=this.stateName(next)+' · '+next;
@@ -1739,14 +1743,13 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const labelName=(this.data?.labels||[]).find(item=>item.label_id===labelId)?.name||labelId;
     return '<div class="target-edit" data-entity="'+esc(entity)+'" data-label-id="'+esc(labelId)+'" data-label-actions="'+esc(labelActions)+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><div class="target-edit-head"><button type="button" class="remove" aria-label="'+this.t('target.action_remove')+'">'+this.t('common.remove')+'</button><b class="target-number">'+this.t('target.action')+'</b></div><label>'+this.t('target.kind')+'</label><select class="target-kind">'+kindOptions+'</select><button type="button" class="entity-pick" '+(labelId?'hidden':'')+'>'+(entity?esc(this.stateName(entity))+' · '+esc(entity):this.t('target.choose'))+'</button><select class="label-pick" '+(labelId?'':'hidden')+'>'+labelOptions+'</select><div class="action-choice-label" hidden>'+this.t('target.what_should_happen')+'</div><div class="action-choice"></div><select class="service" hidden></select><div class="value-area"></div><div class="label-actions" hidden></div></div>';
   }
-  openTriggerEntityPicker(parent,entityOptions,selectedValues,triggerType,selectionMode,onUpdate,initialFilters,onFiltersChange,allowedDomains=null){
-    const dialog=parent.querySelector('#entityPicker')||this.querySelector('#entityPicker');
+  openTriggerEntityPicker(parent,selectedValues,triggerType,onUpdate,initialFilters,onFiltersChange){
+    const dialog=getZeitplanEntityPickerDialog(this,parent);
     const presence=triggerType==='presence';
     openZeitplanEntityPicker(this,dialog,{
       current:[...selectedValues][0]||'',
       title:this.t('automation.trigger_entities'),
       presenceOnly:presence,
-      allowedDomains,
       initialFilters:{
         status:initialFilters?.status||'',
         type:initialFilters?.type||'',
@@ -1768,7 +1771,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     });
   }
   openPresenceTrackerPicker(parent,selectedValues,onUpdate,initialFilters={}) {
-    const dialog=parent.querySelector('#entityPicker')||this.querySelector('#entityPicker');
+    const dialog=getZeitplanEntityPickerDialog(this,parent);
     openZeitplanEntityPicker(this,dialog,{
       title:this.t('automation.add_tracker'),
       presenceOnly:true,
@@ -2012,7 +2015,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const show=()=>{const v=type.value,event=dialog.querySelector('#event-presence').value,numericWizard=dialog.dataset.wizardNumeric==='true',arrivalAbsence=v==='presence'&&arrivalAbsenceEvents.includes(event);dialog.querySelector('#event-state-fields').hidden=v==='presence'||numericWizard;dialog.querySelector('#event-numeric-fields').hidden=!numericWizard;dialog.querySelector('#event-presence-fields').hidden=v!=='presence';dialog.querySelector('#event-household-people').hidden=!arrivalAbsence;dialog.querySelector('#event-presence-trackers').hidden=!arrivalAbsence;dialog.querySelector('#event-pick-entities').hidden=arrivalAbsence;dialog.querySelector('#event-selected-entities').hidden=arrivalAbsence;dialog.querySelector('#event-zone').hidden=!['enter_zone','leave_zone'].includes(event);const zoneSelect=dialog.querySelector('#event-zone');zoneSelect.multiple=modeSelect.value==='advanced';zoneSelect.size=modeSelect.value==='advanced'?4:1;if(arrivalAbsence){for(const id of [...selectedEntityValues])if(!id.startsWith('person.')&&!id.startsWith('device_tracker.'))selectedEntityValues.delete(id);renderHouseholdPeople();renderPresenceTrackers();}updateTriggerSelection();};
     type.onchange=show;modeSelect.onchange=show;dialog.querySelector('#event-presence').onchange=show;
     dialog.querySelector('#event-attribute').onchange=()=>renderStateFields();
-    dialog.querySelector('#event-pick-entities').onclick=()=>{const category=dialog.dataset.wizardCategory;const allowedDomains=category==='switch'?['light','switch','input_boolean','cover','climate','fan','media_player']:category==='sensor'?['sensor','binary_sensor']:null;this.openTriggerEntityPicker(dialog,entityOptions,selectedEntityValues,type.value,modeSelect.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values),allowedDomains);};
+    dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker(dialog,selectedEntityValues,type.value,updateTriggerSelection,triggerFilterValues,values=>Object.assign(triggerFilterValues,values));
     dialog.querySelector('#event-add-presence-tracker').onclick=()=>this.openPresenceTrackerPicker(dialog,selectedEntityValues,()=>{renderPresenceTrackers();updateTriggerSelection();},triggerFilterValues);
     show();
     [...dialog.querySelector('#event-zone').options].forEach(option=>option.selected=selectedZoneIds.includes(option.value));
