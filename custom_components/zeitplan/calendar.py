@@ -25,6 +25,13 @@ def _utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+def _calendar_boundary(value: datetime | date) -> datetime:
+    """Normalize native HA calendar date/datetime boundaries for comparisons."""
+    if isinstance(value, datetime):
+        return dt_util.as_local(value)
+    return datetime.combine(value, datetime.min.time(), tzinfo=dt_util.now().tzinfo)
+
+
 def _local_datetime(value: Any) -> datetime | None:
     """Parse a stored timestamp and normalize it to Home Assistant local time."""
     if isinstance(value, datetime):
@@ -493,14 +500,7 @@ class ZeitplanCalendar(CalendarEntity):
                     f"{period_start.isoformat()}:{period_end.isoformat()}"
                 ),
             ))
-        return sorted(
-            events,
-            key=lambda item: (
-                item.start_datetime_local
-                if isinstance(item.start_datetime_local, datetime)
-                else datetime.combine(item.start_datetime_local, datetime.min.time(), tzinfo=dt_util.now().tzinfo)
-            ),
-        )
+        return sorted(events, key=lambda item: _utc(_calendar_boundary(item.start)))
 
     async def _async_refresh_event_state(self) -> None:
         """Refresh next-event state from calculated armed intervals."""
@@ -677,7 +677,7 @@ class ZeitplanCalendar(CalendarEntity):
         else:
             events = self._calendar_events(now - timedelta(days=1), now + timedelta(days=400))
         return next(
-            (event for event in events if _utc(event.end_datetime_local) > _utc(now)),
+            (event for event in events if _utc(_calendar_boundary(event.end)) > _utc(now)),
             None,
         )
 
