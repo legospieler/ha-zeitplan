@@ -1407,7 +1407,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
             }
             label_actions[domain]={service,service_data,value_label};
           });
-          return {label_id,service:'homeassistant.turn_on',service_data:{},label_actions,value_label:this.t('target.label_actions')};
+          let excluded_entity_ids=[];try{excluded_entity_ids=JSON.parse(row.dataset.excludedEntityIds||'[]');}catch(_error){} return {label_id,service:'homeassistant.turn_on',service_data:{},label_actions,excluded_entity_ids,value_label:this.t('target.label_actions')};
         }
         const service=row.querySelector('.service').value;
         const action=this.targetActions(entity_id).find(item=>item.service===service);
