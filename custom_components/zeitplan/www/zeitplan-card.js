@@ -915,11 +915,9 @@ class ZeitplanCard extends HTMLElement {
     return '<option value="fixed" '+(selected==='fixed'?'selected':'')+'>'+this.t('editor.fixed_date_annual')+'</option>'+options.map(item=>{const enabled=item.calendar==='custom'||(item.calendar==='christian'&&settings.christian_enabled)||(item.calendar==='islamic'&&settings.islamic_enabled)||(item.calendar==='german'&&settings.german_enabled);return '<option value="'+esc(item.id)+'" '+(selected===item.id?'selected':'')+'>'+esc(item.name)+(!enabled?' · '+this.t('editor.calendar_disabled'):'')+'</option>';}).join('');
   }
   weekdayLabels() { return ['mon','tue','wed','thu','fri','sat','sun'].map(day => this.t('weekday.'+day)); }
-  openCreationWizard(kind=null) {
-    // The automation overview already knows which creation path was requested.
-    // The main ZeitPlan card starts with the only meaningful choice: time or event.
-    if(kind==='time') { this.openEditor(); return; }
-    if(kind==='event') { this.openEventEditor(); return; }
+  openCreationWizard() {
+    // All creation entry points use the same chooser. The user selects the
+    // kind first; the corresponding editor is opened only after that choice.
     const previous=this.querySelector('#creation-wizard');
     if(previous)previous.remove();
     const dialog=document.createElement('dialog');
@@ -929,10 +927,10 @@ class ZeitplanCard extends HTMLElement {
       '<div class="editor-title"><div><h3>'+esc(this.t('wizard.title'))+'</h3>'+
       '<p class="muted-note">'+esc(this.t('wizard.intro'))+'</p></div>'+
       '<button value="cancel" aria-label="'+esc(this.t('common.close'))+'">✕</button></div>'+
-      '<section class="editor-section"><h4>'+esc(this.t('wizard.when'))+'</h4>'+
+      '<section class="editor-section"><h4>'+esc(this.t('wizard.what'))+'</h4>'+
       '<div class="zp-wizard-choices">'+
-      '<button type="button" class="zp-wizard-choice" data-create-kind="time"><b>'+esc(this.t('automation.add_time'))+'</b><small>'+esc(this.t('automation.time_section'))+'</small></button>'+
-      '<button type="button" class="zp-wizard-choice" data-create-kind="event"><b>'+esc(this.t('automation.add_event'))+'</b><small>'+esc(this.t('automation.event_section'))+'</small></button>'+
+      '<button type="button" class="zp-wizard-choice" data-create-kind="schedule"><b>'+esc(this.t('wizard.schedule'))+'</b><small>'+esc(this.t('wizard.schedule_hint'))+'</small></button>'+
+      '<button type="button" class="zp-wizard-choice" data-create-kind="automation"><b>'+esc(this.t('wizard.automation'))+'</b><small>'+esc(this.t('wizard.automation_hint'))+'</small></button>'+
       '</div></section>'+
       '<div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button></div></form>';
     const wizardStyle=document.createElement('style');
@@ -943,8 +941,8 @@ class ZeitplanCard extends HTMLElement {
       const selected=button.dataset.createKind;
       dialog.close();
       dialog.remove();
-      if(selected==='time')this.openEditor();
-      else this.openEventEditor();
+      if(selected==='schedule')this.openEditor();
+      else if(selected==='automation')this.openEventEditor();
     }));
     dialog.showModal();
   }
@@ -2762,13 +2760,12 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
       const detail=trigger.type==='state'?(c.entity_id+' · '+(c.from||'*')+' → '+(c.to||'*')):trigger.type==='numeric_state'?(c.entity_id+' · '+(c.above!==undefined?'>'+c.above:'<'+c.below)):trigger.type==='presence'?(c.entity_id+' · '+c.event):trigger.type;
       return '<article class="zp-automation-row"><div><b>'+esc(item.name)+'</b><small>'+esc(labels[trigger.type]||trigger.type)+' · '+esc(detail)+' · '+esc(item.enabled?this.t('status.active'):this.t('status.disabled'))+'</small></div><div class="zp-automation-actions"><button data-edit-automation="'+esc(item.id)+'">'+esc(this.t('automation.edit'))+'</button><button class="danger" data-delete-automation="'+esc(item.id)+'">'+esc(this.t('automation.delete'))+'</button></div></article>';
     }).join('');
-    this.innerHTML='<ha-card><header class="zp-automation-head"><div><h2>'+esc(this.config?.title||this.t('automation.title'))+'</h2><p>'+esc(this.t('automation.description'))+'</p></div><button id="automation-reload">'+esc(this.t('automation.reload'))+'</button></header><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.time_section'))+'</h3><button class="primary" id="automation-add-time">＋ '+esc(this.t('automation.add_time'))+'</button></div>'+(scheduleRows||'<p class="muted">'+esc(this.t('automation.empty_time'))+'</p>')+'</section><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.event_section'))+'</h3><button class="primary" id="automation-add-event">＋ '+esc(this.t('automation.add_event'))+'</button></div>'+(eventRows||'<p class="muted">'+esc(this.t('automation.empty_event'))+'</p>')+'</section><dialog id="dialog" class="dialog"></dialog><dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog><dialog id="event-dialog" class="dialog zp-event-dialog"></dialog></ha-card>';
+    this.innerHTML='<ha-card><header class="zp-automation-head"><div><h2>'+esc(this.config?.title||this.t('automation.title'))+'</h2><p>'+esc(this.t('automation.description'))+'</p></div><div class="zp-automation-actions"><button id="automation-reload">'+esc(this.t('automation.reload'))+'</button><button class="primary" id="automation-create">＋ '+esc(this.t('wizard.title'))+'</button></div></header><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.time_section'))+'</h3></div>'+(scheduleRows||'<p class="muted">'+esc(this.t('automation.empty_time'))+'</p>')+'</section><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.event_section'))+'</h3></div>'+(eventRows||'<p class="muted">'+esc(this.t('automation.empty_event'))+'</p>')+'</section><dialog id="dialog" class="dialog"></dialog><dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog><dialog id="event-dialog" class="dialog zp-event-dialog"></dialog></ha-card>';
     const style=document.createElement('style');
     style.textContent=(":host .zp-creation-wizard{width:min(520px,calc(100vw - 24px));border:1px solid var(--zp-border-color);border-radius:16px;padding:0;color:var(--primary-text-color);background:var(--card-background-color)}:host .zp-wizard-content{padding:18px}:host .zp-wizard-choices{display:grid;gap:10px}:host .zp-wizard-choices label{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--zp-border-color);border-radius:12px;cursor:pointer}:host .zp-wizard-choices label:has(input:checked){border-color:var(--primary-color);background:var(--secondary-background-color)}:host .zp-wizard-choices span{display:grid;gap:4px}:host .zp-wizard-choices small{color:var(--secondary-text-color)}:host .zp-wizard-category-list{display:grid;gap:8px}:host .zp-wizard-category{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--zp-border-color);border-radius:12px;cursor:pointer}:host .zp-wizard-category:has(input:checked){border-color:var(--primary-color);background:var(--secondary-background-color)}:host .zp-wizard-category>span:last-child{display:grid;gap:3px}:host .zp-wizard-category small{color:var(--secondary-text-color)}:host .zp-wizard-category-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:var(--secondary-background-color);font-size:21px}:host #wizard-schedule-trigger,:host #wizard-event-trigger{display:grid;gap:10px}:host .zp-creation-wizard .zp-event-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}"+CARD_STYLES+CARD_DESIGN_SYSTEM+':host .zp-automation-head,:host .zp-automation-section-head,:host .zp-automation-row,:host .zp-automation-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}:host .zp-automation-head{padding:18px var(--zp-space);border-bottom:1px solid var(--zp-border-color)}:host .zp-automation-head h2{margin:0;font-size:19px}:host .zp-automation-head p{margin:5px 0 0;color:var(--zp-text-secondary);font-size:13px}:host .zp-automation-section{padding:14px var(--zp-space);border-bottom:1px solid var(--zp-border-color)}:host .zp-automation-section-head{margin-bottom:10px}:host .zp-automation-section-head h3{margin:0;font-size:15px}:host .zp-automation-row{padding:11px 0;border-top:1px solid var(--zp-border-color)}:host .zp-automation-row>div:first-child{display:grid;gap:4px;min-width:0}:host .zp-automation-row small{color:var(--zp-text-secondary);font-size:12px;overflow-wrap:anywhere}:host .zp-automation-actions{justify-content:flex-end;flex-wrap:wrap}:host .zp-event-dialog{width:min(640px,calc(100vw - 24px))}:host .zp-event-dialog label{display:block;margin:12px 0 5px;font-size:12px;font-weight:600;color:var(--zp-text-secondary)}:host .zp-event-dialog input,:host .zp-event-dialog select,:host .zp-event-dialog textarea{box-sizing:border-box;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--zp-border-color);border-radius:9px;background:var(--zp-card-background);color:var(--zp-text-primary)}:host .zp-event-dialog .zp-event-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}:host .zp-event-dialog .zp-event-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}:host .zp-event-dialog .target-edit{display:grid;gap:7px;padding:12px;margin:9px 0;border:1px solid var(--zp-border-color);border-radius:10px}:host .zp-event-dialog .target-edit-head,:host .zp-event-dialog .zp-action-order{display:flex;align-items:center;justify-content:space-between;gap:6px}:host .zp-event-dialog .zp-action-order button{min-width:32px;padding:4px}@media(max-width:520px){:host .zp-automation-row{align-items:flex-start;flex-direction:column}:host .zp-event-dialog .zp-event-grid{grid-template-columns:1fr}}').replaceAll(':host([',CARD_HOST_SELECTOR+'[').replaceAll(':host',CARD_HOST_SELECTOR);
     this.append(style);
     this.querySelector('#automation-reload').onclick=()=>this.refresh();
-    this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time');
-    this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard('event');
+    this.querySelector('#automation-create').onclick=()=>this.openCreationWizard();
     this.querySelectorAll('[data-edit-schedule]').forEach(b=>b.onclick=()=>this.openEditor(schedules.find(x=>x.id===b.dataset.editSchedule)));
     this.querySelectorAll('[data-edit-automation]').forEach(b=>b.onclick=()=>this.openEventEditor(automations.find(x=>x.id===b.dataset.editAutomation)));
     this.querySelectorAll('[data-delete-automation]').forEach(b=>b.onclick=async()=>{const item=automations.find(x=>x.id===b.dataset.deleteAutomation);if(!item||!confirm(this.t('automation.confirm_delete',{name:item.name})))return;try{await this.ws({type:'zeitplan/automation/delete',automation_id:item.id});await this.refreshAll();}catch(e){alert(this.t('automation.save_error',{error:e.message}));}});
