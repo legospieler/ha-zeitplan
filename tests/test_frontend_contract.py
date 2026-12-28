@@ -210,6 +210,18 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
 
+    def test_device_sensor_trigger_picker_reuses_target_tree(self):
+        picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openPresenceTrackerPicker(", 1
+        )[0]
+        self.assertIn("includeReadOnly = false", picker)
+        self.assertIn("if (includeReadOnly) return true", picker)
+        self.assertIn("includeReadOnly:true", trigger_picker)
+        self.assertIn("openZeitplanActionEntityPicker(this,dialog", trigger_picker)
+
 
     def test_execution_log_error_and_conflict_statuses_are_red(self):
         self.assertIn('class="history-status', self.source)
@@ -730,7 +742,12 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("renderEntityTriggerConfigs()", editor)
         self.assertIn("readEntityTriggerConfigs()", editor)
         self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
-        self.assertIn("multiple:!presence", self.source)
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openPresenceTrackerPicker(", 1
+        )[0]
+        self.assertIn("multiple:true", trigger_picker)
+        self.assertIn("includeReadOnly:true", trigger_picker)
+        self.assertIn("summaryMode:'names'", trigger_picker)
         self.assertIn('value="equal"', editor)
         self.assertIn("data-trigger-hysteresis-enabled", editor)
 

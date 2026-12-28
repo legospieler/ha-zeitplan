@@ -19,6 +19,7 @@ function openZeitplanEntityPicker(host, dialog, {
   presenceOnly = false,
   presenceAllEntities = false,
   presenceDomains = ['person', 'device_tracker'],
+  includeUngrouped = false,
   requiredMessage,
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan entity picker dialog is missing');
@@ -99,7 +100,7 @@ function openZeitplanEntityPicker(host, dialog, {
     const entityLabels = data.entity_labels || {};
     const domains = categories.find(item => item[0] === category.value)?.[2] || [];
     const groupMatches = id => !groupId
-      ? (presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
+      ? (includeUngrouped || presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
       : groupId === '__none__' ? (entityGroups[id] || []).length === 0
       : (entityGroups[id] || []).includes(groupId);
     const labelMatches = id => !labelId
@@ -117,6 +118,7 @@ function openZeitplanEntityPicker(host, dialog, {
       if (statusValue === 'available' && unavailable.includes(String(state.state || ''))) return false;
       if (statusValue === 'unavailable' && !unavailable.includes(String(state.state || ''))) return false;
       if (['zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+      if (domains.length && !domains.includes(domain)) return false;
       if (!presenceOnly && ['person', 'device_tracker'].includes(domain)) return false;
       if (areaId === '__none__' && data.entity_areas?.[id]) return false;
       if (areaId && areaId !== '__none__' && data.entity_areas?.[id] !== areaId) return false;
@@ -279,6 +281,9 @@ function openZeitplanActionEntityPicker(host, dialog, {
   multiple = false,
   title,
   onSelect,
+  includeReadOnly = false,
+  excludeDomains = [],
+  summaryMode = 'count',
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan action entity picker dialog is missing');
   const data = host.data || {};
@@ -288,7 +293,9 @@ function openZeitplanActionEntityPicker(host, dialog, {
     const state = states[id];
     if (!state) return false;
     const domain = id.split('.', 1)[0];
-    if (['sensor', 'binary_sensor', 'person', 'device_tracker', 'zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+    if (excludeDomains.includes(domain)) return false;
+    if (!includeReadOnly && ['sensor', 'binary_sensor', 'person', 'device_tracker', 'zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+    if (includeReadOnly) return true;
     try {
       return typeof host.targetActions === 'function' && host.targetActions(id).length > 0;
     } catch (_error) {
@@ -362,7 +369,9 @@ function openZeitplanActionEntityPicker(host, dialog, {
   const summary = dialog.querySelector('#zp-action-picker-summary');
   const updateSummary = () => {
     summary.textContent = multiple
-      ? host.t('target.exclusions_selected', {count:selected.size})
+      ? (summaryMode === 'names'
+        ? [...selected].map(id => states[id]?.attributes?.friendly_name || id).join(', ')
+        : host.t('target.exclusions_selected', {count:selected.size}))
       : (selected.size ? host.t('picker.selected_entity') + ': ' + (states[[...selected][0]]?.attributes?.friendly_name || [...selected][0]) : '');
     tree.querySelectorAll('.zp-action-tree-entity').forEach(row => row.classList.toggle('selected', selected.has(row.dataset.entityId)));
   };
@@ -2043,28 +2052,45 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
   openTriggerEntityPicker(parent,selectedValues,triggerType,onUpdate,initialFilters,onFiltersChange){
     const dialog=getZeitplanEntityPickerDialog(this,parent);
     const presence=triggerType==='presence';
-    openZeitplanEntityPicker(this,dialog,{
-      current:[...selectedValues][0]||'',
+    if(presence){
+      openZeitplanEntityPicker(this,dialog,{
+        current:[...selectedValues][0]||'',
+        currentValues:[...selectedValues],
+        multiple:false,
+        title:this.t('automation.trigger_entities'),
+        presenceOnly:true,
+        initialFilters:{
+          status:initialFilters?.status||'',
+          type:initialFilters?.type||'',
+          area:initialFilters?.area||'',
+          floor:initialFilters?.floor||'',
+          group:initialFilters?.group||'',
+          label:initialFilters?.label||'',
+        },
+        requiredMessage:this.t('automation.choose_entity'),
+        onSelect:(entity,filters)=>{
+          selectedValues.clear();
+          (Array.isArray(entity)?entity:[entity]).forEach(id=>selectedValues.add(id));
+          onFiltersChange({
+            status:filters.status,type:filters.type,area:filters.area,
+            floor:filters.floor,group:filters.group,label:filters.label,
+          });
+          onUpdate();
+        },
+      });
+      return;
+    }
+    openZeitplanActionEntityPicker(this,dialog,{
       currentValues:[...selectedValues],
-      multiple:!presence,
+      multiple:true,
       title:this.t('automation.trigger_entities'),
-      presenceOnly:presence,
-      initialFilters:{
-        status:initialFilters?.status||'',
-        type:initialFilters?.type||'',
-        area:initialFilters?.area||'',
-        floor:initialFilters?.floor||'',
-        group:initialFilters?.group||'',
-        label:initialFilters?.label||'',
-      },
-      requiredMessage:this.t('automation.choose_entity'),
-      onSelect:(entity,filters)=>{
+      includeReadOnly:true,
+      summaryMode:'names',
+      excludeDomains:['person','device_tracker','zone','sun','persistent_notification'],
+      onSelect:entities=>{
         selectedValues.clear();
-        (Array.isArray(entity)?entity:[entity]).forEach(id=>selectedValues.add(id));
-        onFiltersChange({
-          status:filters.status,type:filters.type,area:filters.area,
-          floor:filters.floor,group:filters.group,label:filters.label,
-        });
+        entities.forEach(id=>selectedValues.add(id));
+        onFiltersChange({status:'',type:'',area:'',floor:'',group:'',label:''});
         onUpdate();
       },
     });
