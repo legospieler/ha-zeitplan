@@ -689,7 +689,7 @@ class FrontendContractTests(unittest.TestCase):
         end = card.index("  setupAppleHomeAutomationEditor", start)
         wizard = card[start:end]
         for kind in ("time", "presence", "device", "sensor"):
-            self.assertIn(f'data-create-kind="{kind}"', wizard)
+            self.assertIn(f"['{kind}'", wizard)
         for token in (
             "this.openCreationWizard()",
             "this.openEditor()",
@@ -729,7 +729,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("data-create-kind=\"schedule\"", wizard)
         self.assertNotIn("data-create-kind=\"automation\"", wizard)
         for kind in ("time", "presence", "device", "sensor"):
-            self.assertIn(f'data-create-kind="{kind}"', wizard)
+            self.assertIn(f"['{kind}'", wizard)
         self.assertIn("id=\"automation-create\"", card)
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", card)
 
@@ -775,7 +775,7 @@ if __name__ == "__main__":
         end = self.source.index("  setupAppleHomeAutomationEditor", start)
         wizard = self.source[start:end]
         for kind in ("time", "presence", "device", "sensor"):
-            self.assertIn(f'data-create-kind="{kind}"', wizard)
+            self.assertIn(f"['{kind}'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
