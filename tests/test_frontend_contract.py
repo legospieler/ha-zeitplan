@@ -744,7 +744,7 @@ class FrontendContractTests(unittest.TestCase):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
-        self.assertIn("id=\"event-entity-configs\"", editor)
+        self.assertIn('id="event-entity-configs"', editor)
         self.assertIn("renderEntityTriggerConfigs()", editor)
         self.assertIn("readEntityTriggerConfigs()", editor)
         self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
@@ -754,27 +754,33 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("multiple:true", trigger_picker)
         self.assertIn("includeReadOnly:true", trigger_picker)
         self.assertIn("summaryMode:'names'", trigger_picker)
-        self.assertIn('value="equal"', editor)
-        self.assertIn("data-rule-hysteresis-enabled", editor)
 
-    def test_entity_trigger_editor_supports_multiple_domain_aware_rules(self):
+    def test_entity_trigger_editor_uses_home_assistant_native_controls(self):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         for token in (
             "Array.isArray(entityTriggerConfigs[id])",
             "triggerAttributeOptions",
-            "data-add-trigger-rule",
-            "data-remove-trigger-rule",
-            "attribute_changed",
-            "data-rule-numeric-attribute",
+            "ha-control-switch",
+            "ha-control-slider",
+            "data-trigger-state",
+            "data-trigger-brightness-enabled",
+            "data-trigger-numeric-enabled",
+            "data-trigger-attribute-enabled",
+            "data-trigger-custom-enabled",
             "readEntityTriggerConfigs",
-            "rules.push(config)",
+            "rules.push({type:'state'",
+            "rules.push({type:'numeric_state'",
+            "trigger_control_hint",
         ):
             self.assertIn(token, editor)
+        self.assertNotIn("data-add-trigger-rule", editor)
+        self.assertNotIn("data-rule-kind", editor)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("trigger_attribute_changed", "add_trigger_rule", "trigger_rule_required"):
+            for key in ("trigger_state_controls", "trigger_when_on", "trigger_brightness",
+                        "trigger_watch_value", "trigger_control_hint"):
                 self.assertTrue(translations.get("automation." + key), (locale, key))
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):

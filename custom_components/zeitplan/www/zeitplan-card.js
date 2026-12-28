@@ -2348,14 +2348,15 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     });
     const triggerAttributeOptions=(state,numericOnly=false)=>{
       const attrs=state?.attributes||{};
-      return Object.entries(attrs).filter(([,value])=>!numericOnly||(typeof value==='number'&&Number.isFinite(value))).map(([key])=>key);
+      return Object.entries(attrs).filter(([key,value])=>!['friendly_name','icon','entity_picture','supported_features','supported_color_modes','device_class','unit_of_measurement','attribution','assumed_state','restored'].includes(key)
+        &&(!numericOnly||(typeof value==='number'&&Number.isFinite(value)))).map(([key])=>key);
     };
     const renderEntityTriggerConfigs=()=>{
       const container=dialog.querySelector('#event-entity-configs');
       if(!container)return;
       if(!dialog.querySelector('#zp-trigger-config-style')){
         const style=dialog.ownerDocument.createElement('style');style.id='zp-trigger-config-style';
-        style.textContent='.zp-trigger-entity-configs{display:grid;gap:12px;margin-top:12px}.zp-trigger-entity-config{border:1px solid var(--divider-color);border-radius:12px;padding:12px;display:grid;gap:10px}.zp-trigger-entity-heading{display:grid;gap:2px}.zp-trigger-entity-heading small{color:var(--secondary-text-color);font-size:11px}.zp-trigger-rule{border:1px solid var(--divider-color);border-radius:10px;padding:10px;display:grid;gap:8px}.zp-trigger-rule-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.zp-trigger-rule .zp-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.zp-trigger-rule-remove{padding:4px 8px}.zp-trigger-add-rule{justify-self:start}';
+        style.textContent='.zp-trigger-entity-configs{display:grid;gap:14px;margin-top:12px}.zp-trigger-entity-config{border:1px solid var(--divider-color);border-radius:16px;padding:14px;display:grid;gap:12px}.zp-trigger-entity-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.zp-trigger-entity-heading>div{display:grid;gap:3px}.zp-trigger-entity-heading small{color:var(--secondary-text-color);font-size:11px}.zp-trigger-current-state{font-size:12px;color:var(--secondary-text-color);white-space:nowrap}.zp-trigger-control{display:grid;gap:9px;padding:12px;border-radius:12px;background:var(--secondary-background-color)}.zp-trigger-control-title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}.zp-trigger-control-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.zp-trigger-control-row label{margin:0}.zp-trigger-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.zp-trigger-control ha-slider{width:100%;display:block}.zp-trigger-control[hidden]{display:none}';
         dialog.append(style);
       }
       const ids=[...selectedEntityValues];
@@ -2371,66 +2372,134 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         entityTriggerConfigs[id]=[config];
       });
       Object.keys(entityTriggerConfigs).forEach(id=>{if(!selectedEntityValues.has(id))delete entityTriggerConfigs[id];});
-      const ruleHtml=(id,rule,index)=>{
-        const state=this._hass.states[id],attributes=triggerAttributeOptions(state),numericAttributes=triggerAttributeOptions(state,true);
-        const kind=rule.type||'state',numeric=kind==='numeric_state',attributeChanged=kind==='attribute_changed'||(kind==='state'&&rule.changed===true);
-        const domain=id.split('.')[0],rawState=state?.state;
-        const canNumeric=numericAttributes.length>0||['sensor','number','input_number','counter'].includes(domain)||(rawState!==undefined&&rawState!==null&&rawState!==''&&!['unknown','unavailable'].includes(String(rawState))&&Number.isFinite(Number(rawState)));
-        const canAttribute=attributes.length>0||attributeChanged;
-        const direction=rule.above!==undefined?'above':rule.below!==undefined?'below':rule.equal!==undefined?'equal':'above';
-        const threshold=rule[direction]??'';
-        const attrOptions=(options,selected)=>'<option value="">'+esc(this.t('automation.entity_state'))+'</option>'+options.map(key=>'<option value="'+esc(key)+'" '+(selected===key?'selected':'')+'>'+esc(key)+'</option>').join('');
-        const preset=rule.from==='off'&&rule.to==='on'||!rule.from&&rule.to==='on'?'on':rule.from==='on'&&rule.to==='off'||!rule.from&&rule.to==='off'?'off':'custom';
-        const stateOptions='<option value="on" '+(preset==='on'?'selected':'')+'>'+esc(this.t('automation.friendly_turn_on'))+'</option><option value="off" '+(preset==='off'?'selected':'')+'>'+esc(this.t('automation.friendly_turn_off'))+'</option><option value="custom" '+(preset==='custom'?'selected':'')+'>'+esc(this.t('automation.friendly_custom_state'))+'</option>';
-        return '<section class="zp-trigger-rule" data-trigger-rule="'+index+'"><div class="zp-trigger-rule-head"><b>'+esc(this.t('automation.trigger_rule_title'))+'</b><button type="button" class="secondary-action zp-trigger-rule-remove" data-remove-trigger-rule>'+esc(this.t('common.remove'))+'</button></div><label>'+esc(this.t('automation.when_should_happen'))+'</label><select data-rule-kind><option value="state" '+(kind==='state'?'selected':'')+'>'+esc(this.t('automation.friendly_state'))+'</option>'+(canAttribute?'<option value="attribute_changed" '+(attributeChanged?'selected':'')+'>'+esc(this.t('automation.friendly_attribute'))+'</option>':'')+(canNumeric?'<option value="numeric_state" '+(numeric?'selected':'')+'>'+esc(this.t('automation.friendly_value'))+'</option>':'')+'</select><div data-rule-state-fields '+(kind!=='state'?'hidden':'')+'><label>'+esc(this.t('automation.friendly_state_change'))+'</label><select data-rule-state-preset>'+stateOptions+'</select><div data-rule-custom-state '+(preset!=='custom'?'hidden':'')+'><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input data-rule-from value="'+esc(rule.from??'')+'" placeholder="'+esc(this.t('automation.no_state_filter'))+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input data-rule-to value="'+esc(rule.to??'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"></div></div></div></div><div data-rule-attribute-fields '+(!attributeChanged?'hidden':'')+'><label>'+esc(this.t('automation.friendly_property'))+'</label><select data-rule-attribute>'+attrOptions(attributes,rule.attribute)+'</select><p class="muted-note">'+esc(this.t('automation.friendly_any_change'))+'</p></div><div data-rule-numeric-fields '+(!numeric?'hidden':'')+'><label>'+esc(this.t('automation.friendly_property'))+'</label><select data-rule-numeric-attribute>'+attrOptions(numericAttributes,rule.attribute)+'</select><div class="zp-event-grid"><div><label>'+esc(this.t('automation.friendly_comparison'))+'</label><select data-rule-direction><option value="above" '+(direction==='above'?'selected':'')+'>'+esc(this.t('automation.above'))+'</option><option value="below" '+(direction==='below'?'selected':'')+'>'+esc(this.t('automation.below'))+'</option><option value="equal" '+(direction==='equal'?'selected':'')+'>'+esc(this.t('automation.equal'))+'</option></select></div><div><label>'+esc(this.t('automation.friendly_value_label'))+'</label><input data-rule-threshold type="number" step="any" value="'+esc(threshold)+'"></div></div><details class="advanced-settings"><summary>'+esc(this.t('automation.friendly_advanced'))+'</summary><div class="advanced-content"><label class="advanced-check"><input data-rule-hysteresis-enabled type="checkbox" '+(Number(rule.hysteresis||0)>0?'checked':'')+'> '+esc(this.t('automation.hysteresis_enabled'))+'</label><input data-rule-hysteresis type="number" min="0" step="any" value="'+esc(rule.hysteresis||0)+'" '+(Number(rule.hysteresis||0)>0?'':'disabled')+'><p class="muted-note">'+esc(this.t('automation.hysteresis_help'))+'</p></div></details></div></section>';
+      const ruleHtml=(id,rules)=>{
+        const state=this._hass.states[id],attrs=state?.attributes||{},domain=id.split('.')[0];
+        const stateRules=rules.filter(rule=>(rule.type||'state')==='state'&&!rule.attribute&&!rule.changed);
+        const onRule=stateRules.some(rule=>rule.to==='on');
+        const offRule=stateRules.some(rule=>rule.to==='off');
+        const customRule=stateRules.find(rule=>!['on','off'].includes(rule.to));
+        const attributeRule=rules.find(rule=>rule.type==='state'&&rule.attribute&&rule.changed===true&&!['brightness','hs_color','color_temp_kelvin','color_temp'].includes(rule.attribute));
+        const brightnessRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute==='brightness');
+        const brightnessChanged=rules.some(rule=>rule.type==='state'&&rule.attribute==='brightness'&&rule.changed===true);
+        const colorChanged=rules.some(rule=>rule.type==='state'&&rule.attribute==='hs_color'&&rule.changed===true);
+        const colorRule=rules.find(rule=>rule.type==='state'&&rule.attribute==='hs_color'&&typeof rule.to==='string');
+        const colorTempAttribute=attrs.color_temp_kelvin!==undefined?'color_temp_kelvin':'color_temp';
+        const colorTempChanged=rules.some(rule=>rule.type==='state'&&rule.attribute===colorTempAttribute&&rule.changed===true);
+        const colorTempRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute===colorTempAttribute);
+        const numericRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute!=='brightness'&&rule.attribute!==colorTempAttribute);
+        const isBinary=['light','switch','input_boolean','binary_sensor'].includes(domain);
+        const colorModes=Array.isArray(attrs.supported_color_modes)?attrs.supported_color_modes:[];
+        const hasBrightness=domain==='light'&&(attrs.brightness!=null||colorModes.some(mode=>mode!=='onoff')||(Number(attrs.supported_features||0)&1)!==0);
+        const hasColor=domain==='light'&&(colorModes.some(mode=>['hs','rgb','rgbw','rgbww','xy'].includes(mode))||Array.isArray(attrs.hs_color));
+        const hasColorTemp=domain==='light'&&(colorModes.includes('color_temp')||attrs.color_temp_kelvin!==undefined||attrs.color_temp!==undefined);
+        const colorTempMin=Number(attrs.min_color_temp_kelvin||(attrs.max_mireds?1000000/attrs.max_mireds:2000));
+        const colorTempMax=Number(attrs.max_color_temp_kelvin||(attrs.min_mireds?1000000/attrs.min_mireds:6500));
+        const currentColor=Array.isArray(attrs.hs_color)?attrs.hs_color:[0,1];
+        let savedColor=[0,1];try{if(colorRule?.to)savedColor=JSON.parse(colorRule.to);}catch(_){savedColor=currentColor;}
+        const numericAttrs=triggerAttributeOptions(state,true);
+        const raw=state?.state;
+        const mainNumeric=raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(String(raw))&&Number.isFinite(Number(raw));
+        const attributeOptions=triggerAttributeOptions(state);
+        const numericOptions=numericAttrs.filter(key=>key!=='brightness');
+        const selectedAttribute=numericRule?.attribute||'';
+        const direction=rule=>rule?.above!==undefined?'above':rule?.below!==undefined?'below':rule?.equal!==undefined?'equal':'above';
+        const threshold=rule=>rule?.[direction(rule)]??'';
+        const stateControl=isBinary?'<section class="zp-trigger-control"><div class="zp-trigger-control-title">'+esc(this.t('automation.trigger_state_controls'))+'</div>'+
+          '<div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_when_on'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_when_on'))+'" data-trigger-state="on" '+(onRule?'checked':'')+'></ha-control-switch></div>'+
+          '<div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_when_off'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_when_off'))+'" data-trigger-state="off" '+(offRule?'checked':'')+'</ha-control-switch></div></section>':'';
+        const brightnessPct=brightnessRule?(threshold(brightnessRule)/255*100):(attrs.brightness!=null?Number(attrs.brightness)/255*100:50);
+        const brightnessControl=hasBrightness?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_brightness_change'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_brightness_change'))+'" data-trigger-brightness-changed '+(brightnessChanged?'checked':'')+'></ha-control-switch></div><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_brightness_target'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_brightness_target'))+'" data-trigger-brightness-enabled '+(brightnessRule?'checked':'')+'></ha-control-switch></div><div data-trigger-brightness-fields '+(brightnessRule?'':'hidden')+'><div class="zp-trigger-control-title"><span>'+esc(this.t('automation.trigger_brightness_threshold'))+'</span><output data-trigger-brightness-output>'+Math.round(brightnessPct)+' %</output></div><ha-control-slider label="'+esc(this.t('automation.trigger_brightness_threshold'))+'" unit="%" data-trigger-brightness min="1" max="100" step="1" value="'+esc(Math.max(1,Math.min(100,Math.round(brightnessPct))))+'"></ha-control-slider><select data-trigger-brightness-direction><option value="above" '+(brightnessRule&&direction(brightnessRule)==='above'?'selected':'')+'>'+esc(this.t('automation.trigger_rises_above'))+'</option><option value="below" '+(brightnessRule&&direction(brightnessRule)==='below'?'selected':'')+'>'+esc(this.t('automation.trigger_falls_below'))+'</option></select></div></section>':'';
+        const colorControl=hasColor?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_color_change'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_color_change'))+'" data-trigger-color-changed '+(colorChanged?'checked':'')+'></ha-control-switch></div><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_color_target'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_color_target'))+'" data-trigger-color-enabled '+(colorRule?'checked':'')+'></ha-control-switch></div><div data-trigger-color-fields '+(colorRule?'':'hidden')+'><ha-hs-color-picker data-trigger-color-picker value="'+esc(JSON.stringify(savedColor||currentColor))+'"></ha-hs-color-picker></div></section>':'';
+        const colorTempValue=colorTempRule?(colorTempAttribute==='color_temp'?1000000/threshold(colorTempRule):threshold(colorTempRule)):(colorTempAttribute==='color_temp'&&attrs.color_temp?1000000/Number(attrs.color_temp):Number(attrs.color_temp_kelvin||Math.round((colorTempMin+colorTempMax)/2)));
+        const colorTempControl=hasColorTemp?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_color_temp_change'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_color_temp_change'))+'" data-trigger-color-temp-changed '+(colorTempChanged?'checked':'')+'></ha-control-switch></div><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_color_temp_target'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_color_temp_target'))+'" data-trigger-color-temp-enabled '+(colorTempRule?'checked':'')+'></ha-control-switch></div><div data-trigger-color-temp-fields '+(colorTempRule?'':'hidden')+'><div class="zp-trigger-control-title"><span>'+esc(this.t('automation.trigger_color_temp'))+'</span><output data-trigger-color-temp-output>'+Math.round(colorTempValue)+' K</output></div><ha-control-slider label="'+esc(this.t('automation.trigger_color_temp'))+'" unit="K" data-trigger-color-temp data-attribute="'+esc(colorTempAttribute)+'" min="'+esc(colorTempMin)+'" max="'+esc(colorTempMax)+'" step="50" value="'+esc(Math.max(colorTempMin,Math.min(colorTempMax,colorTempValue)))+'"></ha-control-slider><select data-trigger-color-temp-direction><option value="above" '+(colorTempRule&&direction(colorTempRule)==='above'?'selected':'')+'>'+esc(this.t('automation.trigger_rises_above'))+'</option><option value="below" '+(colorTempRule&&direction(colorTempRule)==='below'?'selected':'')+'>'+esc(this.t('automation.trigger_falls_below'))+'</option></select></div></section>':'';
+        const numericEnabled=Boolean(numericRule);
+        const numericValue=numericRule?threshold(numericRule):Number(raw||0);
+        const numericControl=(numericOptions.length||mainNumeric||['sensor','number','input_number','counter'].includes(domain))?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_watch_value'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_watch_value'))+'" data-trigger-numeric-enabled '+(numericEnabled?'checked':'')+'></ha-control-switch></div><div data-trigger-numeric-fields '+(numericEnabled?'':'hidden')+'>'+(numericOptions.length?'<label>'+esc(this.t('automation.trigger_property'))+'</label><select data-trigger-numeric-attribute><option value="">'+esc(this.t('automation.trigger_entity_value'))+'</option>'+numericOptions.map(key=>'<option value="'+esc(key)+'" '+(selectedAttribute===key?'selected':'')+'>'+esc(key)+'</option>').join('')+'</select>':'')+'<div class="zp-trigger-control-grid"><div><label>'+esc(this.t('automation.trigger_condition'))+'</label><select data-trigger-numeric-direction><option value="above" '+(numericRule&&direction(numericRule)==='above'?'selected':'')+'>'+esc(this.t('automation.trigger_rises_above'))+'</option><option value="below" '+(numericRule&&direction(numericRule)==='below'?'selected':'')+'>'+esc(this.t('automation.trigger_falls_below'))+'</option><option value="equal" '+(numericRule&&direction(numericRule)==='equal'?'selected':'')+'>'+esc(this.t('automation.equal'))+'</option></select></div><div><label>'+esc(this.t('automation.trigger_value'))+'</label><input data-trigger-numeric-value type="number" step="any" value="'+esc(numericValue)+'"></div></div></div></section>':'';
+        const attributeEnabled=Boolean(attributeRule);
+        const attributeControl=attributeOptions.length?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_watch_property'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_watch_property'))+'" data-trigger-attribute-enabled '+(attributeEnabled?'checked':'')+'></ha-control-switch></div><div data-trigger-attribute-fields '+(attributeEnabled?'':'hidden')+'><label>'+esc(this.t('automation.trigger_property'))+'</label><select data-trigger-attribute><option value="">'+esc(this.t('automation.trigger_choose_property'))+'</option>'+attributeOptions.map(key=>'<option value="'+esc(key)+'" '+(attributeRule?.attribute===key?'selected':'')+'>'+esc(key)+'</option>').join('')+'</select></div></section>':'';
+        const customControl=isBinary?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_custom_state'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_custom_state'))+'" data-trigger-custom-enabled '+(customRule?'checked':'')+'></ha-control-switch></div><div data-trigger-custom-fields '+(customRule?'':'hidden')+' class="zp-trigger-control-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input data-trigger-custom-from value="'+esc(customRule?.from??'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input data-trigger-custom-to value="'+esc(customRule?.to??'')+'"></div></div></section>':'';
+        const name=state?.attributes?.friendly_name||id,current=state?String(state.state??''):'';
+        return '<article class="zp-trigger-entity-config" data-trigger-config-entity="'+esc(id)+'"><div class="zp-trigger-entity-heading"><div><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div><span class="zp-trigger-current-state">'+esc(current)+(attrs.unit_of_measurement?' '+esc(attrs.unit_of_measurement):'')+'</span></div>'+stateControl+brightnessControl+colorControl+colorTempControl+numericControl+attributeControl+customControl+'<p class="muted-note">'+esc(this.t('automation.trigger_control_hint'))+'</p></article>';
       };
-      container.innerHTML=ids.map(id=>{
-        const state=this._hass.states[id],name=state?.attributes?.friendly_name||id,rules=entityTriggerConfigs[id]||[];
-        return '<article class="zp-trigger-entity-config" data-trigger-config-entity="'+esc(id)+'"><div class="zp-trigger-entity-heading"><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div>'+rules.map((rule,index)=>ruleHtml(id,rule,index)).join('')+'<button type="button" class="secondary-action zp-trigger-add-rule" data-add-trigger-rule>＋ '+esc(this.t('automation.add_trigger_rule'))+'</button></article>';
-      }).join('');
+      container.innerHTML=ids.map(id=>ruleHtml(id,entityTriggerConfigs[id]||[])).join('');
       container.querySelectorAll('[data-trigger-config-entity]').forEach(row=>{
-        const id=row.dataset.triggerConfigEntity;
-        row.querySelectorAll('[data-trigger-rule]').forEach(ruleRow=>{
-          const index=Number(ruleRow.dataset.triggerRule),kind=ruleRow.querySelector('[data-rule-kind]');
-          kind.onchange=()=>{ruleRow.querySelector('[data-rule-state-fields]').hidden=kind.value!=='state';ruleRow.querySelector('[data-rule-attribute-fields]').hidden=kind.value!=='attribute_changed';ruleRow.querySelector('[data-rule-numeric-fields]').hidden=kind.value!=='numeric_state';};
-          const statePreset=ruleRow.querySelector('[data-rule-state-preset]');
-          if(statePreset)statePreset.onchange=()=>{const custom=statePreset.value==='custom';ruleRow.querySelector('[data-rule-custom-state]').hidden=!custom;ruleRow.querySelector('[data-rule-from]').value=statePreset.value==='on'?'off':statePreset.value==='off'?'on':'';ruleRow.querySelector('[data-rule-to]').value=statePreset.value==='on'?'on':statePreset.value==='off'?'off':'';};
-          const enabled=ruleRow.querySelector('[data-rule-hysteresis-enabled]'),hysteresis=ruleRow.querySelector('[data-rule-hysteresis]');
-          if(enabled)enabled.onchange=()=>{hysteresis.disabled=!enabled.checked;if(!enabled.checked)hysteresis.value='0';};
-          ruleRow.querySelector('[data-remove-trigger-rule]').onclick=()=>{const current=readEntityTriggerConfigs(false);current[id].splice(index,1);if(!current[id].length)current[id]=[];Object.assign(entityTriggerConfigs,current);renderEntityTriggerConfigs();};
-        });
-        row.querySelector('[data-add-trigger-rule]').onclick=()=>{
-          const current=readEntityTriggerConfigs(false);
-          if(current[id].length>=20){this.showToast?.(this.t('automation.trigger_rule_limit'));return;}
-          current[id].push({type:'state',to:id.startsWith('light.')||id.startsWith('switch.')||id.startsWith('input_boolean.')?'on':''});
-          Object.assign(entityTriggerConfigs,current);renderEntityTriggerConfigs();
-        };
+        const toggle=(selector,fields)=>{const control=row.querySelector(selector),panel=row.querySelector(fields);if(control&&panel)control.addEventListener('change',()=>{panel.hidden=!control.checked;});};
+        toggle('[data-trigger-brightness-enabled]','[data-trigger-brightness-fields]');
+        toggle('[data-trigger-color-enabled]','[data-trigger-color-fields]');
+        toggle('[data-trigger-color-temp-enabled]','[data-trigger-color-temp-fields]');
+        toggle('[data-trigger-numeric-enabled]','[data-trigger-numeric-fields]');
+        const colorPicker=row.querySelector('[data-trigger-color-picker]');
+        if(colorPicker){
+          colorPicker.value=JSON.parse(colorPicker.getAttribute('value')||'null')||[0,1];
+          colorPicker.addEventListener('value-changed',event=>{if(Array.isArray(event.detail?.value))row.dataset.triggerColorValue=JSON.stringify(event.detail.value);});
+        }
+        const colorTempSlider=row.querySelector('[data-trigger-color-temp]');
+        if(colorTempSlider){
+          const output=row.querySelector('[data-trigger-color-temp-output]');
+          const update=()=>{output.textContent=Math.round(Number(colorTempSlider.value)||0)+' K';};
+          colorTempSlider.addEventListener('slider-moved',event=>{output.textContent=Math.round(Number(event.detail?.value??colorTempSlider.value)||0)+' K';});colorTempSlider.addEventListener('value-changed',update);
+        }
+        toggle('[data-trigger-attribute-enabled]','[data-trigger-attribute-fields]');
+        toggle('[data-trigger-custom-enabled]','[data-trigger-custom-fields]');
+        const slider=row.querySelector('[data-trigger-brightness]');
+        if(slider){
+          const output=row.querySelector('[data-trigger-brightness-output]');
+          const update=()=>{output.textContent=Math.round(Number(slider.value)||0)+' %';};
+          slider.addEventListener('slider-moved',event=>{output.textContent=Math.round(Number(event.detail?.value??slider.value)||0)+' %';});slider.addEventListener('value-changed',update);
+        }
       });
     };
     const readEntityTriggerConfigs=(validate=true)=>{
       const result={};
       dialog.querySelectorAll('[data-trigger-config-entity]').forEach(row=>{
         const id=row.dataset.triggerConfigEntity,rules=[];
-        row.querySelectorAll('[data-trigger-rule]').forEach(ruleRow=>{
-          const kind=ruleRow.querySelector('[data-rule-kind]').value,config={type:kind==='attribute_changed'?'state':kind};
-          if(kind==='state'){
-            const from=ruleRow.querySelector('[data-rule-from]').value.trim(),to=ruleRow.querySelector('[data-rule-to]').value.trim();
-            if(validate&&!from&&!to)throw new Error(this.t('automation.state_required'));
-            if(from)config.from=from;if(to)config.to=to;
-          }else if(kind==='attribute_changed'){
-            const attribute=ruleRow.querySelector('[data-rule-attribute]').value;
-            if(validate&&!attribute)throw new Error(this.t('automation.attribute_required'));
-            if(attribute){config.attribute=attribute;config.changed=true;}
-          }else{
-            const direction=ruleRow.querySelector('[data-rule-direction]').value,raw=ruleRow.querySelector('[data-rule-threshold]').value,threshold=Number(raw),attribute=ruleRow.querySelector('[data-rule-numeric-attribute]').value;
-            if(validate&&(!raw.trim()||!Number.isFinite(threshold)))throw new Error(this.t('automation.threshold_required'));
-            if(raw.trim()&&Number.isFinite(threshold))config[direction]=threshold;
-            if(attribute)config.attribute=attribute;
-            const enabled=ruleRow.querySelector('[data-rule-hysteresis-enabled]').checked,hysteresis=Number(ruleRow.querySelector('[data-rule-hysteresis]').value||0);
-            if(enabled){if(validate&&(!Number.isFinite(hysteresis)||hysteresis<0))throw new Error(this.t('automation.threshold_required'));config.hysteresis=hysteresis;}
-          }
-          rules.push(config);
+        row.querySelectorAll('[data-trigger-state]').forEach(control=>{
+          if(control.checked)rules.push({type:'state',to:control.dataset.triggerState});
         });
+        const brightnessChanged=row.querySelector('[data-trigger-brightness-changed]');
+        if(brightnessChanged?.checked)rules.push({type:'state',attribute:'brightness',changed:true});
+        const brightnessEnabled=row.querySelector('[data-trigger-brightness-enabled]');
+        if(brightnessEnabled?.checked){
+          const pct=Number(row.querySelector('[data-trigger-brightness]').value),direction=row.querySelector('[data-trigger-brightness-direction]').value;
+          if(validate&&(!Number.isFinite(pct)||pct<1||pct>100))throw new Error(this.t('automation.threshold_required'));
+          rules.push({type:'numeric_state',attribute:'brightness',[direction]:Math.round(pct*255/100),hysteresis:0});
+        }
+        const colorChanged=row.querySelector('[data-trigger-color-changed]');
+        if(colorChanged?.checked)rules.push({type:'state',attribute:'hs_color',changed:true});
+        const colorEnabled=row.querySelector('[data-trigger-color-enabled]');
+        if(colorEnabled?.checked){
+          const picker=row.querySelector('[data-trigger-color-picker]');
+          let value;try{value=JSON.parse(row.dataset.triggerColorValue||picker?.getAttribute('value')||'null');}catch(_){value=null;}
+          if(validate&&(!Array.isArray(value)||value.length!==2||!value.every(item=>Number.isFinite(Number(item)))))throw new Error(this.t('automation.trigger_rule_required'));
+          if(Array.isArray(value)&&value.length===2)rules.push({type:'state',attribute:'hs_color',to:JSON.stringify(value.map(Number))});
+        }
+        const colorTempChanged=row.querySelector('[data-trigger-color-temp-changed]');
+        const colorTempAttribute=row.querySelector('[data-trigger-color-temp]')?.dataset.attribute||'color_temp_kelvin';
+        if(colorTempChanged?.checked)rules.push({type:'state',attribute:colorTempAttribute,changed:true});
+        const colorTempEnabled=row.querySelector('[data-trigger-color-temp-enabled]');
+        if(colorTempEnabled?.checked){
+          const slider=row.querySelector('[data-trigger-color-temp]'),value=Number(slider?.value),direction=row.querySelector('[data-trigger-color-temp-direction]')?.value||'above';
+          if(validate&&(!Number.isFinite(value)||value<=0))throw new Error(this.t('automation.threshold_required'));
+          if(Number.isFinite(value)&&value>0){const legacy=colorTempAttribute==='color_temp';const stored=legacy?1000000/value:value;const storedDirection=legacy?(direction==='above'?'below':'above'):direction;rules.push({type:'numeric_state',attribute:colorTempAttribute,[storedDirection]:stored,hysteresis:0});}
+        }
+        const numericEnabled=row.querySelector('[data-trigger-numeric-enabled]');
+        if(numericEnabled?.checked){
+          const raw=row.querySelector('[data-trigger-numeric-value]').value,threshold=Number(raw),direction=row.querySelector('[data-trigger-numeric-direction]').value,attribute=row.querySelector('[data-trigger-numeric-attribute]')?.value||'';
+          if(validate&&(!raw.trim()||!Number.isFinite(threshold)))throw new Error(this.t('automation.threshold_required'));
+          if(raw.trim()&&Number.isFinite(threshold))rules.push({type:'numeric_state',[direction]:threshold,...(attribute?{attribute}:{}),hysteresis:0});
+        }
+        const attributeEnabled=row.querySelector('[data-trigger-attribute-enabled]');
+        if(attributeEnabled?.checked){
+          const attribute=row.querySelector('[data-trigger-attribute]')?.value||'';
+          if(validate&&!attribute)throw new Error(this.t('automation.attribute_required'));
+          if(attribute)rules.push({type:'state',attribute,changed:true});
+        }
+        const customEnabled=row.querySelector('[data-trigger-custom-enabled]');
+        if(customEnabled?.checked){
+          const from=row.querySelector('[data-trigger-custom-from]').value.trim(),to=row.querySelector('[data-trigger-custom-to]').value.trim();
+          if(validate&&!from&&!to)throw new Error(this.t('automation.state_required'));
+          if(from||to)rules.push({type:'state',...(from?{from}:{}),...(to?{to}:{})});
+        }
         if(validate&&!rules.length)throw new Error(this.t('automation.trigger_rule_required'));
         result[id]=rules;
       });
