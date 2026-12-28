@@ -2159,7 +2159,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const nameInput=dialog.querySelector('#event-name');
     const nameLabel=nameInput?.previousElementSibling;
     const enabledLabel=dialog.querySelector('#event-enabled')?.closest('label');
-    let triggerSection,weekdaysSection,nameSection;
+    let triggerSection,triggerConfigSection,weekdaysSection,nameSection;
     if(eventTitle&&actionSection&&conditionsSection&&triggerStart&&nameInput&&nameLabel){
       const triggerNodes=[];
       for(let node=triggerStart;node&&node!==actionSection;){
@@ -2217,16 +2217,28 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
     modeSelect.value='simple';
+    const deviceTriggerWizard=trigger.type!=='presence';
+    if(deviceTriggerWizard){
+      const configContainer=triggerSection.querySelector('#event-entity-configs');
+      triggerConfigSection=dialog.ownerDocument.createElement('section');
+      triggerConfigSection.className='editor-section zp-trigger-config-step';
+      triggerConfigSection.innerHTML='<h4>'+esc(this.t('automation.trigger_entities'))+'</h4><p class="muted-note">'+esc(this.t('automation.trigger_value_type'))+'</p>';
+      if(configContainer)triggerConfigSection.append(configContainer);
+      triggerSection.querySelector('#event-state-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-numeric-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-presence-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-advanced-selection')?.setAttribute('hidden','');
+    }
     const targetSelectionSection=dialog.ownerDocument.createElement('section');
     targetSelectionSection.className='editor-section automation-target-selection';
     targetSelectionSection.id='event-target-selection';
     targetSelectionSection.innerHTML='<h4>'+esc(this.t('automation.step_targets'))+'</h4><p class="muted-note">'+esc(this.t('automation.target_selection_help'))+'</p><div class="zp-target-selection-tree"></div>';
     actionSection.before(targetSelectionSection);
     actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-    const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
-    const presenceWizard=trigger.type==='presence';
-    dialog.dataset.hideTriggerKindPicker=presenceWizard?'true':'false';
-    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
+    if(triggerConfigSection)triggerSection.after(triggerConfigSection);
+    const guidedSections=[triggerSection,...(triggerConfigSection?[triggerConfigSection]:[]),targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
+    dialog.dataset.hideTriggerKindPicker='true';
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,...(triggerConfigSection?[triggerConfigSection]:[]),targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
