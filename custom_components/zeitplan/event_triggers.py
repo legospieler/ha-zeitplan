@@ -95,9 +95,9 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
             if key in result and not isinstance(result[key], str):
                 raise EventTriggerError(f"State trigger '{key}' must be a string")
     elif trigger_type == "numeric_state":
-        if (("above" in result) + ("below" in result)) != 1:
-            raise EventTriggerError("Numeric state trigger requires exactly one of 'above' or 'below'")
-        key = "above" if "above" in result else "below"
+        if sum(key in result for key in ("above", "below", "equal")) != 1:
+            raise EventTriggerError("Numeric state trigger requires exactly one of 'above', 'below' or 'equal'")
+        key = next(key for key in ("above", "below", "equal") if key in result)
         threshold = result[key]
         if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not isfinite(threshold):
             raise EventTriggerError("Numeric threshold must be a finite number")
@@ -349,7 +349,8 @@ class EventTriggerManager:
                         # first crossing. Hysteresis is used for re-arming after a fire.
                         armed = current is not None and (
                             current <= threshold if "above" in config
-                            else current >= threshold
+                            else current >= threshold if "below" in config
+                            else current != threshold
                         )
                         self._numeric[(automation.id, trigger.id, entity_id)] = _NumericState(entity_config, armed)
         if entity_ids:
@@ -399,11 +400,17 @@ class EventTriggerManager:
                         runtime.armed = False
                     elif not runtime.armed and value <= threshold - hysteresis:
                         runtime.armed = True
-                else:
+                elif "below" in runtime.config:
                     if runtime.armed and old_value is not None and old_value >= threshold > value:
                         matched = True
                         runtime.armed = False
                     elif not runtime.armed and value >= threshold + hysteresis:
+                        runtime.armed = True
+                else:
+                    if runtime.armed and old_value is not None and old_value != threshold and value == threshold:
+                        matched = True
+                        runtime.armed = False
+                    elif not runtime.armed and abs(value - threshold) > hysteresis:
                         runtime.armed = True
             if matched:
                 dispatched_automations.add(automation.id)
