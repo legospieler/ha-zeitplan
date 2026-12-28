@@ -2386,13 +2386,12 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const colorTempAttribute=attrs.color_temp_kelvin!==undefined?'color_temp_kelvin':'color_temp';
         const colorTempChanged=rules.some(rule=>rule.type==='state'&&rule.attribute===colorTempAttribute&&rule.changed===true);
         const colorTempRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute===colorTempAttribute);
-        const numericRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute!=='brightness');
+        const numericRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute!=='brightness'&&rule.attribute!==colorTempAttribute);
         const isBinary=['light','switch','input_boolean','binary_sensor'].includes(domain);
         const colorModes=Array.isArray(attrs.supported_color_modes)?attrs.supported_color_modes:[];
         const hasBrightness=domain==='light'&&(attrs.brightness!=null||colorModes.some(mode=>mode!=='onoff')||(Number(attrs.supported_features||0)&1)!==0);
         const hasColor=domain==='light'&&(colorModes.some(mode=>['hs','rgb','rgbw','rgbww','xy'].includes(mode))||Array.isArray(attrs.hs_color));
         const hasColorTemp=domain==='light'&&(colorModes.includes('color_temp')||attrs.color_temp_kelvin!==undefined||attrs.color_temp!==undefined);
-        const colorTempAttribute=attrs.color_temp_kelvin!==undefined?'color_temp_kelvin':'color_temp';
         const colorTempMin=Number(attrs.min_color_temp_kelvin||(attrs.max_mireds?1000000/attrs.max_mireds:2000));
         const colorTempMax=Number(attrs.max_color_temp_kelvin||(attrs.min_mireds?1000000/attrs.min_mireds:6500));
         const currentColor=Array.isArray(attrs.hs_color)?attrs.hs_color:[0,1];
