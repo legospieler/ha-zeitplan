@@ -11,6 +11,8 @@ function getZeitplanEntityPickerDialog(host, parent = null) {
 // Shared ZeitPlan entity picker used by target editors and automation triggers.
 function openZeitplanEntityPicker(host, dialog, {
   current = '',
+  currentValues = [],
+  multiple = false,
   title,
   onSelect,
   initialFilters = {},
@@ -71,7 +73,7 @@ function openZeitplanEntityPicker(host, dialog, {
   const status = get('status'), group = get('group'), label = get('label');
   const entityList = dialog.querySelector('#picker-entity-list');
   const search = dialog.querySelector('#picker-search');
-  let selected = current || '';
+  const selected = new Set(multiple ? currentValues : [current].filter(Boolean));
   let browseFloor = null, browseArea = null, browseDevice = null;
   const collapsedRooms = new Set();
   const domainCategory = {
@@ -171,8 +173,8 @@ function openZeitplanEntityPicker(host, dialog, {
           switch:'mdi:toggle-switch-outline', input_boolean:'mdi:toggle-switch-outline', cover:'mdi:blinds-horizontal',
           climate:'mdi:thermostat', fan:'mdi:fan', media_player:'mdi:play-circle-outline'};
         const icon = state.attributes?.icon || icons[domain] || 'mdi:bookmark-outline';
-        return '<button type="button" role="option" aria-selected="' + (selected === id) +
-          '" aria-pressed="' + (selected === id) + '" class="entity-picker-option entity-picker-entity ' + (selected === id ? 'selected' : '') +
+        return '<button type="button" role="option" aria-selected="' + selected.has(id) +
+          '" aria-pressed="' + selected.has(id) + '" class="entity-picker-option entity-picker-entity ' + (selected.has(id) ? 'selected' : '') +
           '" data-entity-id="' + esc(id) + '"><ha-icon class="entity-picker-icon" icon="' + esc(icon) +
           '"></ha-icon><span class="entity-picker-entity-name">' + esc(name) + '</span><small class="entity-picker-state">' +
           esc(detail) + '</small><span class="entity-picker-radio" aria-hidden="true"></span></button>';
@@ -207,10 +209,9 @@ function openZeitplanEntityPicker(host, dialog, {
     entityList.innerHTML = html || '<p class="muted-note">' + esc(host.t('picker.no_matching_entities')) + '</p>';
     const selectedSummary = dialog.querySelector('#picker-selected-summary');
     if (selectedSummary) {
-      const selectedState = selected ? states[selected] : null;
-      const selectedName = selectedState?.attributes?.friendly_name || selected || '';
-      selectedSummary.textContent = selected ? host.t('picker.selected_entity') + ': ' + selectedName : '';
-      selectedSummary.hidden = !selected;
+      const selectedNames = [...selected].map(id => states[id]?.attributes?.friendly_name || id);
+      selectedSummary.textContent = selected.size ? (multiple ? selectedNames.join(', ') : host.t('picker.selected_entity') + ': ' + selectedNames[0]) : '';
+      selectedSummary.hidden = !selected.size;
     }
     entityList.querySelectorAll('[data-picker-floor]').forEach(item => item.onclick = () => {
       browseFloor = item.dataset.pickerFloor; browseArea = null; browseDevice = null; applyFilters();
@@ -231,20 +232,32 @@ function openZeitplanEntityPicker(host, dialog, {
       browseDevice = null; applyFilters();
     });
     entityList.querySelectorAll('[data-entity-id]').forEach(item => item.onclick = () => {
-      selected = item.dataset.entityId;
+      const id = item.dataset.entityId;
+      if (multiple) {
+        if (selected.has(id)) selected.delete(id); else selected.add(id);
+      } else {
+        selected.clear();
+        selected.add(id);
+      }
       entityList.querySelectorAll('[data-entity-id]').forEach(option => {
-        const active = option.dataset.entityId === selected;
+        const active = selected.has(option.dataset.entityId);
         option.classList.toggle('selected', active);
+        option.setAttribute('aria-selected', String(active));
         option.setAttribute('aria-pressed', String(active));
       });
+      if (selectedSummary) {
+        const names = [...selected].map(value => states[value]?.attributes?.friendly_name || value);
+        selectedSummary.textContent = selected.size ? (multiple ? names.join(', ') : host.t('picker.selected_entity') + ': ' + names[0]) : '';
+        selectedSummary.hidden = !selected.size;
+      }
     });
   };
   for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   dialog.querySelector('#entity-pick-close').onclick = () => dialog.close();
   dialog.querySelector('#picker-confirm').onclick = () => {
-    const next = selected || '';
-    if (!next) {
+    const next = multiple ? [...selected] : ([...selected][0] || '');
+    if (!selected.size) {
       alert(requiredMessage || host.t('editor.target_required'));
       return;
     }
@@ -2034,6 +2047,8 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const presence=triggerType==='presence';
     openZeitplanEntityPicker(this,dialog,{
       current:[...selectedValues][0]||'',
+      currentValues:[...selectedValues],
+      multiple:!presence,
       title:this.t('automation.trigger_entities'),
       presenceOnly:presence,
       initialFilters:{
@@ -2047,7 +2062,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       requiredMessage:this.t('automation.choose_entity'),
       onSelect:(entity,filters)=>{
         selectedValues.clear();
-        selectedValues.add(entity);
+        (Array.isArray(entity)?entity:[entity]).forEach(id=>selectedValues.add(id));
         onFiltersChange({
           status:filters.status,type:filters.type,area:filters.area,
           floor:filters.floor,group:filters.group,label:filters.label,
