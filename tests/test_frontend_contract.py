@@ -824,13 +824,13 @@ if __name__ == "__main__":
         self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
 
-    def test_creation_wizard_routes_four_choices_to_the_matching_editor(self):
+    def test_creation_wizard_routes_three_choices_to_the_matching_editor(self):
         start = self.source.index("  openCreationWizard() {")
         end = self.source.index("  setupAppleHomeAutomationEditor", start)
         wizard = self.source[start:end]
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
-        self.assertIn("this.openEventEditor(null,'sensor')", wizard)
