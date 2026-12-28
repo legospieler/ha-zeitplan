@@ -343,13 +343,13 @@ class EventTriggerManager:
                     entity_ids.add(entity_id)
                     if effective_type == "numeric_state":
                         current = _numeric_state(self._get_state(entity_id))
-                        threshold = next(config[key] for key in ("above", "below", "equal") if key in config)
-                        hysteresis = config["hysteresis"]
+                        threshold = next(entity_config[key] for key in ("above", "below", "equal") if key in entity_config)
+                        hysteresis = entity_config["hysteresis"]
                         # At startup, any value on the non-triggered side arms the
                         # first crossing. Hysteresis is used for re-arming after a fire.
                         armed = current is not None and (
-                            current <= threshold if "above" in config
-                            else current >= threshold if "below" in config
+                            current <= threshold if "above" in entity_config
+                            else current >= threshold if "below" in entity_config
                             else current != threshold
                         )
                         self._numeric[(automation.id, trigger.id, entity_id)] = _NumericState(entity_config, armed)
