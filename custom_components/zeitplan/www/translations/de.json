@@ -817,5 +817,15 @@
   "picker.selected_entity": "Ausgewählt",
   "wizard.category_device": "Gerät wird gesteuert",
   "wizard.category_device_hint": "Wenn ein Gerät ein- oder ausgeschaltet wird.",
-  "editor.execution_mode": "Ausführung"
+  "editor.execution_mode": "Ausführung",
+  "target.choose_label": "Label auswählen",
+  "target.action_picker_help": "Wähle eine steuerbare Entität nach Etage und Raum aus. Der aktuelle Zustand wird angezeigt.",
+  "target.exclusion_picker_help": "Wähle Entitäten aus, die trotz dieses Labels niemals geschaltet werden sollen.",
+  "target.exclusions_selected": "{count} Ausnahmen ausgewählt",
+  "target.excluded_entities": "Ausnahmen",
+  "target.exclusions_help": "Diese Entitäten werden auch dann ausgeschlossen, wenn sie das Label besitzen. Neue Label-Mitglieder werden automatisch berücksichtigt.",
+  "target.add_exclusion": "Entitäten als Ausnahme hinzufügen",
+  "target.no_exclusions": "Keine Ausnahmen festgelegt.",
+  "target.remove_exclusion": "Ausnahme entfernen",
+  "target.entity_missing": "Nicht verfügbar"
 }

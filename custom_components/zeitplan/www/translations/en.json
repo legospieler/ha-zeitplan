@@ -817,5 +817,15 @@
   "picker.selected_entity": "Selected",
   "wizard.category_device": "A device is controlled",
   "wizard.category_device_hint": "When a device is switched on or off.",
-  "editor.execution_mode": "Execution"
+  "editor.execution_mode": "Execution",
+  "target.choose_label": "Choose a label",
+  "target.action_picker_help": "Choose a controllable entity by floor and room. Its current state is shown.",
+  "target.exclusion_picker_help": "Choose entities that should never be controlled despite having this label.",
+  "target.exclusions_selected": "{count} exclusions selected",
+  "target.excluded_entities": "Exclusions",
+  "target.exclusions_help": "These entities stay excluded even when they have this label. New label members are included automatically.",
+  "target.add_exclusion": "Add excluded entities",
+  "target.no_exclusions": "No exclusions configured.",
+  "target.remove_exclusion": "Remove exclusion",
+  "target.entity_missing": "Unavailable"
 }

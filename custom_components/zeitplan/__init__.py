@@ -749,8 +749,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 label_id = target.get("label_id")
                 if label_id:
                     _labels, entity_labels = _get_cached_label_data(hass, data["label_cache"])
+                    excluded_entity_ids = set(target.get("excluded_entity_ids", []))
                     matching_ids = sorted(entity_id for entity_id, assigned in entity_labels.items()
-                                          if label_id in assigned and hass.states.get(entity_id) is not None)
+                                          if label_id in assigned and entity_id not in excluded_entity_ids
+                                          and hass.states.get(entity_id) is not None)
                     if len(matching_ids) > 500:
                         raise RuntimeError(f"Label {label_id} überschreitet das Sicherheitslimit von 500 Entitäten")
                     expanded_targets = [resolve_label_target_action(target, entity_id) for entity_id in matching_ids]
@@ -1716,12 +1718,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         labels, _entity_labels = _get_cached_label_data(hass, data["label_cache"])
                         if not isinstance(label_id, str) or label_id not in {entry["label_id"] for entry in labels}:
                             raise AutomationError(f"Label {label_id} ist nicht vorhanden")
+                        excluded_entity_ids = target.get("excluded_entity_ids", [])
+                        if (not isinstance(excluded_entity_ids, list) or len(excluded_entity_ids) > 500
+                                or any(not isinstance(entity_id, str) or "." not in entity_id or len(entity_id) > 255
+                                       for entity_id in excluded_entity_ids)
+                                or len(set(excluded_entity_ids)) != len(excluded_entity_ids)):
+                            raise AutomationError("Label-Ausnahmen müssen eine eindeutige Liste gültiger Entitäten sein (maximal 500)")
+                        excluded_set = set(excluded_entity_ids)
                         matching_ids = [
                             entity_id for entity_id, assigned in _entity_labels.items()
-                            if label_id in assigned and hass.states.get(entity_id) is not None
+                            if label_id in assigned and entity_id not in excluded_set
+                            and hass.states.get(entity_id) is not None
                         ]
                         if not matching_ids:
-                            raise AutomationError(f"Dem Label {label_id} sind keine aktiven Entitäten zugeordnet")
+                            raise AutomationError(f"Dem Label {label_id} sind nach Abzug der Ausnahmen keine aktiven Entitäten zugeordnet")
                         if len(matching_ids) > 500:
                             raise AutomationError("Ein Label darf höchstens 500 aktive Entitäten schalten")
                         label_actions = target.get("label_actions", {})
