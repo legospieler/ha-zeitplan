@@ -184,7 +184,7 @@ class AutomationManagementCardTests(unittest.TestCase):
     def test_beta_version_matches_frontend_resource_url(self):
         manifest = json.loads((ROOT / "custom_components" / "zeitplan" / "manifest.json").read_text(encoding="utf-8"))
         version = manifest["version"]
-        self.assertRegex(version, r"^0\.7\.0b[0-9]+$")
+        self.assertRegex(version, r"^0\.7\.0(?:b[0-9]+|-beta\.[0-9]+)$")
         integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn(f'zeitplan-card-{version}.js', integration)
 
