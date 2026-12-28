@@ -173,6 +173,8 @@ def _numeric_state(state: Any, attribute: str | None = None) -> float | None:
         value = _state_value(state)
     if value is None:
         return None
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -441,7 +443,7 @@ class EventTriggerManager:
                     "from_state": _state_value(old_state),
                     "to_state": _state_value(new_state),
                 }
-                if trigger_type == "state" and config.get("attribute"):
+                if config.get("attribute"):
                     event_payload["attribute"] = config["attribute"]
                     event_payload["from_attribute"] = _trigger_value(old_state, config["attribute"])
                     event_payload["to_attribute"] = _trigger_value(new_state, config["attribute"])
