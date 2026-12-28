@@ -99,16 +99,16 @@ class ArmedPeriodTests(unittest.TestCase):
         self.assertFalse(periods[0]["all_day"])
 
     def test_time_window_is_a_continuous_interval(self):
-        schedule = self.base(execution={"time_window": {"start": "06:30", "end": "09:15"}})
-        periods = self.run_calc(schedule)
+        automation = self.event_automation(execution={"time_window": {"start": "06:30", "end": "09:15"}})
+        periods = self.run_calc(automations=[automation])
         self.assertEqual(len(periods), 1)
         self.assertEqual(periods[0]["start"], "2026-12-28T06:30:00+01:00")
         self.assertEqual(periods[0]["end"], "2026-12-28T09:15:00+01:00")
         self.assertFalse(periods[0]["all_day"])
 
     def test_overnight_window_continues_into_next_day(self):
-        schedule = self.base(execution={"time_window": {"start": "22:00", "end": "06:00"}})
-        periods = self.run_calc(schedule)
+        automation = self.event_automation(execution={"time_window": {"start": "22:00", "end": "06:00"}})
+        periods = self.run_calc(automations=[automation])
         self.assertEqual(periods[0]["start"], "2026-12-28T22:00:00+01:00")
         self.assertEqual(periods[0]["end"], "2026-12-29T06:00:00+01:00")
 
@@ -128,8 +128,8 @@ class ArmedPeriodTests(unittest.TestCase):
         async def outside_vacation(_hass, _condition, evaluation_at=None, **kwargs):
             return not (datetime(2026, 12, 28, 8, tzinfo=BERLIN) <= evaluation_at < datetime(2026, 12, 28, 10, tzinfo=BERLIN)), "ok"
 
-        schedule = self.base(condition={"type": "calendar", "calendar_entity_id": "calendar.vacation", "invert": True})
-        periods = self.run_calc(schedule, evaluator=outside_vacation, hass=hass)
+        automation = self.event_automation(conditions={"type": "calendar", "calendar_entity_id": "calendar.vacation", "invert": True})
+        periods = self.run_calc(evaluator=outside_vacation, hass=hass, automations=[automation])
         self.assertEqual(hass.services.calls, 1)
         self.assertEqual(
             [(item["start"], item["end"]) for item in periods],
