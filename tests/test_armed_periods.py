@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import sys
+import types
+import unittest
+from datetime import datetime, date, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).parents[1] / "custom_components" / "zeitplan"
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def install_ha_stubs():
+    homeassistant = types.ModuleType("homeassistant")
+    util = types.ModuleType("homeassistant.util")
+    dt_util = types.ModuleType("homeassistant.util.dt")
+    dt_util.as_local = lambda value: value.astimezone(BERLIN)
+    dt_util.parse_datetime = lambda value: datetime.fromisoformat(value) if "T" in value else None
+    dt_util.parse_date = lambda value: date.fromisoformat(value) if "T" not in value else None
+    util.dt = dt_util
+    homeassistant.util = util
+    sys.modules["homeassistant"] = homeassistant
+    sys.modules["homeassistant.util"] = util
+    sys.modules["homeassistant.util.dt"] = dt_util
+
+
+install_ha_stubs()
+spec = importlib.util.spec_from_file_location("zeitplan_armed_periods", ROOT / "armed_periods.py")
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+
+
+class FakeStates:
+    def get(self, entity_id):
+        return types.SimpleNamespace(state="on") if entity_id == "calendar.vacation" else None
+
+
+class FakeServices:
+    def __init__(self, events=None):
+        self.events = events or []
+        self.calls = 0
+
+    async def async_call(self, domain, service, data, **kwargs):
+        self.calls += 1
+        return {data["entity_id"]: {"events": self.events}}
+
+
+class FakeHass:
+    config = types.SimpleNamespace(time_zone="Europe/Berlin")
+
+    def __init__(self, events=None):
+        self.states = FakeStates()
+        self.services = FakeServices(events)
+
+
+class FakeEngine:
+    def due_for_day(self, schedule, day):
+        if day.weekday() in schedule.get("weekdays", range(7)):
+            return datetime.combine(day, time(7), tzinfo=BERLIN)
+        return None
+
+
+async def always_true(*args, **kwargs):
+    return True, "ok"
+
+
+class ArmedPeriodTests(unittest.TestCase):
+    def setUp(self):
+        self.start = datetime(2026, 12, 28, 0, tzinfo=BERLIN)
+        self.end = datetime(2026, 12, 30, 0, tzinfo=BERLIN)
+        self.engine = FakeEngine()
+
+    def run_calc(self, schedule, evaluator=always_true, hass=None):
+        return asyncio.run(module.calculate_armed_periods(
+            hass or FakeHass(), [schedule], self.engine,
+            self.start, self.end, [], {}, evaluator,
+        ))
+
+    def base(self, **kwargs):
+        return {
+            "id": "test", "name": "Test", "enabled": True,
+            "weekdays": [0], "execution": {}, "condition": None,
+            **kwargs,
+        }
+
+    def test_missing_time_window_means_full_local_day(self):
+        periods = self.run_calc(self.base())
+        self.assertEqual(len(periods), 1)
+        self.assertEqual(periods[0]["start"], "2026-12-28T00:00:00+01:00")
+        self.assertEqual(periods[0]["end"], "2026-12-29T00:00:00+01:00")
+        self.assertTrue(periods[0]["all_day"])
+
+    def test_time_window_is_a_continuous_interval(self):
+        schedule = self.base(execution={"time_window": {"start": "06:30", "end": "09:15"}})
+        periods = self.run_calc(schedule)
+        self.assertEqual(len(periods), 1)
+        self.assertEqual(periods[0]["start"], "2026-12-28T06:30:00+01:00")
+        self.assertEqual(periods[0]["end"], "2026-12-28T09:15:00+01:00")
+        self.assertFalse(periods[0]["all_day"])
+
+    def test_overnight_window_continues_into_next_day(self):
+        schedule = self.base(execution={"time_window": {"start": "22:00", "end": "06:00"}})
+        periods = self.run_calc(schedule)
+        self.assertEqual(periods[0]["start"], "2026-12-28T22:00:00+01:00")
+        self.assertEqual(periods[0]["end"], "2026-12-29T06:00:00+01:00")
+
+    def test_condition_false_suppresses_armed_interval(self):
+        async def false_condition(*args, **kwargs):
+            return False, "blocked"
+        self.assertEqual(self.run_calc(self.base(), evaluator=false_condition), [])
+
+    def test_calendar_events_split_and_filter_the_interval(self):
+        events = [{
+            "start": "2026-12-28T08:00:00+01:00",
+            "end": "2026-12-28T10:00:00+01:00",
+            "summary": "Urlaub",
+        }]
+        hass = FakeHass(events)
+
+        async def outside_vacation(_hass, _condition, evaluation_at=None, **kwargs):
+            return not (datetime(2026, 12, 28, 8, tzinfo=BERLIN) <= evaluation_at < datetime(2026, 12, 28, 10, tzinfo=BERLIN)), "ok"
+
+        schedule = self.base(condition={"type": "calendar", "calendar_entity_id": "calendar.vacation", "invert": True})
+        periods = self.run_calc(schedule, evaluator=outside_vacation, hass=hass)
+        self.assertEqual(hass.services.calls, 1)
+        self.assertEqual(
+            [(item["start"], item["end"]) for item in periods],
+            [
+                ("2026-12-28T00:00:00+01:00", "2026-12-28T08:00:00+01:00"),
+                ("2026-12-28T10:00:00+01:00", "2026-12-29T00:00:00+01:00"),
+            ],
+        )
+
+    def test_unavailable_calendar_fails_closed(self):
+        hass = FakeHass()
+        hass.states.get = lambda _entity_id: None
+        schedule = self.base(condition={"type": "calendar", "calendar_entity_id": "calendar.vacation"})
+        self.assertEqual(self.run_calc(schedule, hass=hass), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
