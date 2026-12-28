@@ -105,6 +105,9 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
             if key in result and not isinstance(result[key], str):
                 raise EventTriggerError(f"State trigger '{key}' must be a string")
     elif trigger_type == "numeric_state":
+        attribute = result.get("attribute")
+        if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
+            raise EventTriggerError("Numeric trigger attribute must be a non-empty string of at most 128 characters")
         if sum(key in result for key in ("above", "below", "equal")) != 1:
             raise EventTriggerError("Numeric state trigger requires exactly one of 'above', 'below' or 'equal'")
         key = next(key for key in ("above", "below", "equal") if key in result)
