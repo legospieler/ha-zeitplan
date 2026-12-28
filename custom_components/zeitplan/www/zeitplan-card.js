@@ -2224,6 +2224,14 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       triggerConfigSection.className='editor-section zp-trigger-config-step';
       triggerConfigSection.innerHTML='<h4>'+esc(this.t('automation.trigger_entities'))+'</h4><p class="muted-note">'+esc(this.t('automation.trigger_value_type'))+'</p>';
       if(configContainer)triggerConfigSection.append(configContainer);
+      const triggerPickerButton=triggerSection.querySelector('#event-pick-entities');
+      if(triggerPickerButton){
+        triggerPickerButton.hidden=true;
+        const triggerTree=dialog.ownerDocument.createElement('div');
+        triggerTree.id='event-trigger-selection-tree';
+        triggerTree.className='zp-target-selection-tree';
+        triggerPickerButton.after(triggerTree);
+      }
       triggerSection.querySelector('#event-state-fields')?.setAttribute('hidden','');
       triggerSection.querySelector('#event-numeric-fields')?.setAttribute('hidden','');
       triggerSection.querySelector('#event-presence-fields')?.setAttribute('hidden','');
@@ -2391,7 +2399,34 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       });
       return result;
     };
+    const renderTriggerSelectionTree=()=>{
+      const tree=dialog.querySelector('#event-trigger-selection-tree');
+      if(!tree)return;
+      const available=entityOptions.filter(item=>!['person','device_tracker','zone','sun','persistent_notification'].includes(item.domain));
+      const floors=new Map();
+      available.forEach(item=>{
+        const floor=item.floor||'__no_floor__',area=item.area||'__no_area__';
+        if(!floors.has(floor))floors.set(floor,new Map());
+        if(!floors.get(floor).has(area))floors.get(floor).set(area,[]);
+        floors.get(floor).get(area).push(item);
+      });
+      const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
+      const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
+      tree.innerHTML=[...floors.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floor,rooms])=>{
+        const floorName=floor==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floor)||floor;
+        const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([area,items])=>{
+          const roomName=area==='__no_area__'?this.t('picker.no_area'):areaNames.get(area)||area;
+          return '<details class="zp-target-selection-room"><summary class="zp-target-selection-room-head"><b>'+esc(roomName)+'</b><small>'+items.length+'</small></summary><div class="zp-target-selection-entities">'+items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale())).map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-trigger-entity="'+esc(item.id)+'" '+(selectedEntityValues.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(this._hass.states[item.id]?.state||'')+'</small></label>').join('')+'</div></details>';
+        }).join('');
+        return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((count,items)=>count+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
+      }).join('')||'<p class="muted-note">'+esc(this.t('automation.choose_entity'))+'</p>';
+      tree.querySelectorAll('[data-trigger-entity]').forEach(input=>input.onchange=()=>{
+        if(input.checked)selectedEntityValues.add(input.dataset.triggerEntity);else selectedEntityValues.delete(input.dataset.triggerEntity);
+        updateTriggerSelection();
+      });
+    };
     const updateTriggerSelection=()=>{
+      renderTriggerSelectionTree();
       renderEntityTriggerConfigs();
       const attributeSelect=dialog.querySelector('#event-attribute'),previousAttribute=attributeSelect.value||c.attribute||'';
       const availableAttributes=attributeChoices();
