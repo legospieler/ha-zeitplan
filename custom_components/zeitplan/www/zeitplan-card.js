@@ -2300,6 +2300,11 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const renderEntityTriggerConfigs=()=>{
       const container=dialog.querySelector('#event-entity-configs');
       if(!container)return;
+      if(!dialog.querySelector('#zp-trigger-config-style')){
+        const style=dialog.ownerDocument.createElement('style');style.id='zp-trigger-config-style';
+        style.textContent='.zp-trigger-entity-configs{display:grid;gap:12px;margin-top:12px}.zp-trigger-entity-config{border:1px solid var(--divider-color);border-radius:12px;padding:12px;display:grid;gap:8px}.zp-trigger-entity-heading{display:grid;gap:2px}.zp-trigger-entity-heading small{color:var(--secondary-text-color);font-size:11px}.zp-trigger-entity-config .zp-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.zp-trigger-entity-config details{margin-top:4px}';
+        dialog.append(style);
+      }
       const ids=[...selectedEntityValues];
       ids.forEach(id=>{
         if(entityTriggerConfigs[id])return;
