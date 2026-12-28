@@ -82,7 +82,7 @@
   "editor.once_season_day": "Datum aus dem Saisonkalender übernehmen",
   "editor.once_season_help": "Es wird nur das Datum übernommen. Der Einzeltermin bleibt unabhängig vom Saisonkalender.",
   "editor.annual_season_help": "Der saisonale Tag wird jedes Jahr anhand des Saisonkalenders neu berechnet.",
-  "editor.repeat": "Wiederholung",
+  "editor.repeat": "Wiederholen",
   "editor.execute_on": "Ausführen am",
   "editor.valid_from": "Gültig ab",
   "editor.ends_on_optional": "Endet am (optional)",
