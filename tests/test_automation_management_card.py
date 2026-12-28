@@ -73,7 +73,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
         self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=true", editor)
         self.assertIn("readEntityTriggerConfigs()", editor)
-        self.assertIn("config.hysteresis=hysteresis", editor)
+        self.assertIn("hysteresis:0", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
