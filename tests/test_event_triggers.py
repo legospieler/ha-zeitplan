@@ -133,6 +133,43 @@ class TriggerValidationTests(unittest.TestCase):
             })
 
 
+    def test_zone_change_validates_independent_arrival_and_leave_zones_per_entity(self):
+        result = triggers.validate_event_trigger("presence", {
+            "entity_ids": ["person.alex", "device_tracker.phone"],
+            "event": "zone_change",
+            "entity_zones": {
+                "person.alex": {"arrival_zone_entity_id": "zone.office", "leave_zone_entity_id": "zone.home"},
+                "device_tracker.phone": {"arrival_zone_entity_id": "", "leave_zone_entity_id": "zone.office"},
+            },
+        })
+        self.assertEqual(result["entity_zones"]["person.alex"]["arrival_zone_entity_id"], "zone.office")
+        self.assertEqual(result["entity_zones"]["person.alex"]["leave_zone_entity_id"], "zone.home")
+        self.assertEqual(result["entity_zones"]["device_tracker.phone"]["arrival_zone_entity_id"], "")
+        self.assertEqual(result["zone_entity_ids"], ["zone.home", "zone.office"])
+
+    def test_zone_change_matches_each_entity_configuration_and_any_zone(self):
+        config = triggers.validate_event_trigger("presence", {
+            "entity_ids": ["person.alex", "device_tracker.phone"],
+            "event": "zone_change",
+            "entity_zones": {
+                "person.alex": {"arrival_zone_entity_id": "zone.office", "leave_zone_entity_id": "zone.home"},
+                "device_tracker.phone": {"arrival_zone_entity_id": "", "leave_zone_entity_id": "zone.office"},
+            },
+        })
+        zones = {"zone.office": state("zoning", friendly_name="Büro"), "zone.home": state("zoning", friendly_name="Home")}
+        self.assertTrue(triggers.matches_presence_trigger(config, state("home"), state("Büro"), zones.get, "person.alex"))
+        self.assertFalse(triggers.matches_presence_trigger(config, state("Büro"), state("home"), zones.get, "person.alex"))
+        self.assertTrue(triggers.matches_presence_trigger(config, state("Büro"), state("home"), zones.get, "device_tracker.phone"))
+
+    def test_zone_change_rejects_unknown_entities_and_non_zone_targets(self):
+        invalid = [
+            {"entity_ids": ["person.alex"], "event": "zone_change", "entity_zones": {"device_tracker.phone": {}}},
+            {"entity_ids": ["person.alex"], "event": "zone_change", "entity_zones": {"person.alex": {"arrival_zone_entity_id": "sensor.office"}}},
+        ]
+        for config in invalid:
+            with self.subTest(config=config), self.assertRaises(triggers.EventTriggerError):
+                triggers.validate_event_trigger("presence", config)
+
 class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)

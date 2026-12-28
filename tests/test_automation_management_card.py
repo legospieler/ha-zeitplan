@@ -355,13 +355,15 @@ class AutomationManagementCardTests(unittest.TestCase):
             "event-presence-tracker-list",
             "event-presence-extra-trackers",
             "event-add-presence-tracker",
-            "arrivalAbsenceEvents=['arrival','departure','any_arrival','any_departure','first_arrival','last_departure']",
+            "arrivalAbsenceEvents=['arrival','departure','first_arrival','last_departure','zone_change','any_arrival','any_departure']",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='person')",
             "(this.data?.location_entities||[]).filter(item=>item.domain==='device_tracker')",
             "selectedEntityValues.add(input.value)",
             "entities.splice(0,entities.length,...people,...trackers)",
             "entity_ids:entities",
-            "validation.person_required",
+            "entityZones[id].arrival_zone_entity_id",
+            "entityZones[id].leave_zone_entity_id",
+            "automation.any_zone",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, editor)
@@ -394,6 +396,23 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("this.openEventEditor(null,'sensor')", wizard)
         self.assertIn("preset==='presence'?'presence':'state'", self.source)
         self.assertIn("preset==='sensor'?'sensor':''", self.source)
+
+    def test_presence_zone_change_ui_uses_general_event_and_per_entity_zone_selectors(self):
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("automation.presence_general", editor)
+        self.assertIn("['zone_change','automation.zone_change']", editor)
+        self.assertIn("automation.any_zone", editor)
+        self.assertIn("automation.arrival_zone", editor)
+        self.assertIn("automation.leave_zone", editor)
+        self.assertIn("data-presence-zone-entity", editor)
+        self.assertIn("entityZones[id].arrival_zone_entity_id", editor)
+        self.assertIn("entityZones[id].leave_zone_entity_id", editor)
+        self.assertIn("cfg.entity_zones[id]", editor)
+        self.assertIn("zp-target-selection-floor", editor)
+        self.assertIn("zp-target-selection-room", editor)
+
 
 
 if __name__ == "__main__":
