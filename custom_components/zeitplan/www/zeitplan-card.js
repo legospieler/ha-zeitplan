@@ -916,33 +916,40 @@ class ZeitplanCard extends HTMLElement {
   }
   weekdayLabels() { return ['mon','tue','wed','thu','fri','sat','sun'].map(day => this.t('weekday.'+day)); }
   openCreationWizard() {
-    // All creation entry points use the same chooser. The user selects the
-    // kind first; the corresponding editor is opened only after that choice.
+    // One shared entry point: show the four supported trigger families directly.
     const previous=this.querySelector('#creation-wizard');
     if(previous)previous.remove();
     const dialog=document.createElement('dialog');
     dialog.id='creation-wizard';
     dialog.className='dialog zp-creation-wizard';
+    const choices=[
+      ['time','◷','wizard.category_time','wizard.category_time_hint'],
+      ['presence','⌖','wizard.category_presence','wizard.category_presence_hint'],
+      ['device','◉','wizard.category_device','wizard.category_device_hint'],
+      ['sensor','⌁','wizard.category_sensor','wizard.category_sensor_hint'],
+    ];
     dialog.innerHTML='<form method="dialog" class="zp-wizard-content">'+
       '<div class="editor-title"><div><h3>'+esc(this.t('wizard.title'))+'</h3>'+
       '<p class="muted-note">'+esc(this.t('wizard.intro'))+'</p></div>'+
       '<button value="cancel" aria-label="'+esc(this.t('common.close'))+'">✕</button></div>'+
       '<section class="editor-section"><h4>'+esc(this.t('wizard.what'))+'</h4>'+
-      '<div class="zp-wizard-choices">'+
-      '<button type="button" class="zp-wizard-choice" data-create-kind="schedule"><b>'+esc(this.t('wizard.schedule'))+'</b><small>'+esc(this.t('wizard.schedule_hint'))+'</small></button>'+
-      '<button type="button" class="zp-wizard-choice" data-create-kind="automation"><b>'+esc(this.t('wizard.automation'))+'</b><small>'+esc(this.t('wizard.automation_hint'))+'</small></button>'+
+      '<div class="zp-wizard-choices">'+choices.map(([kind,icon,label,hint])=>
+        '<button type="button" class="zp-wizard-choice" data-create-kind="'+kind+'"><span class="zp-wizard-choice-icon" aria-hidden="true">'+icon+'</span><span><b>'+esc(this.t(label))+'</b><small>'+esc(this.t(hint))+'</small></span><span class="zp-wizard-choice-chevron" aria-hidden="true">›</span></button>'
+      ).join('')+
       '</div></section>'+
       '<div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button></div></form>';
     const wizardStyle=document.createElement('style');
-    wizardStyle.textContent='.zp-wizard-choices{display:grid;gap:10px}.zp-wizard-choice{display:grid;gap:5px;text-align:left;padding:14px;border:1px solid var(--divider-color);border-radius:12px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer}.zp-wizard-choice:focus-visible,.zp-wizard-choice:hover{border-color:var(--primary-color);background:var(--secondary-background-color)}.zp-wizard-choice small{color:var(--secondary-text-color);font-size:12px}';
+    wizardStyle.textContent='.zp-wizard-choices{display:grid;gap:10px}.zp-wizard-choice{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--divider-color);border-radius:14px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer}.zp-wizard-choice:focus-visible,.zp-wizard-choice:hover{border-color:var(--primary-color);background:var(--secondary-background-color)}.zp-wizard-choice>span:nth-child(2){display:grid;gap:4px;flex:1}.zp-wizard-choice small{color:var(--secondary-text-color);font-size:12px}.zp-wizard-choice-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:var(--secondary-background-color);font-size:23px}.zp-wizard-choice-chevron{font-size:22px;color:var(--secondary-text-color)}';
     dialog.append(wizardStyle);
     this.append(dialog);
     dialog.querySelectorAll('[data-create-kind]').forEach(button=>button.addEventListener('click',()=>{
       const selected=button.dataset.createKind;
       dialog.close();
       dialog.remove();
-      if(selected==='schedule')this.openEditor();
-      else if(selected==='automation')this.openEventEditor();
+      if(selected==='time')this.openEditor();
+      else if(selected==='presence')this.openEventEditor(null,'presence');
+      else if(selected==='sensor')this.openEventEditor(null,'sensor');
+      else if(selected==='device')this.openEventEditor(null,'device');
     }));
     dialog.showModal();
   }
@@ -1848,10 +1855,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       },
     });
   }
-  openEventEditor(item=null) {
+  openEventEditor(item=null,preset=null) {
     const dialog=this.querySelector('#event-dialog'),current=item?JSON.parse(JSON.stringify(item)):null;
     dialog.classList.add('zp-home-editor');
-    const trigger=current?.triggers?.[0]||{id:uid(),type:'state',config:{}},c=trigger.config||{};
+    const trigger=current?.triggers?.[0]||{id:uid(),type:preset==='presence'?'presence':'state',config:{}},c=trigger.config||{};
     const rawActions=current?.actions?.length?current.actions:[{id:uid(),type:'service',config:{target:{entity_id:'',service:'homeassistant.turn_on',service_data:{}}}}];
     const actionTarget=action=>{
       const config=action.config||{};
@@ -1986,7 +1993,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     dialog.addEventListener('change',updateEventSummary);
     dialog.addEventListener('input',updateEventSummary);
     dialog.addEventListener('click',updateEventSummary);
-    const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
+    const selectedEntityValues=new Set(selectedEntityIds),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||(preset==='sensor'?'sensor':''),area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     updateEventSummary();
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
