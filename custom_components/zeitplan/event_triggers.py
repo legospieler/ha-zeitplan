@@ -65,7 +65,27 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
         raise EventTriggerError("Weekdays must contain unique weekday indexes from 0 to 6")
     result["weekdays"] = sorted(weekdays)
 
-    if trigger_type == "state":
+    entity_configs = result.get("entity_configs")
+    if trigger_type in {"state", "numeric_state"} and entity_configs is not None:
+        if not isinstance(entity_configs, dict) or set(entity_configs) != set(entity_ids):
+            raise EventTriggerError("Each selected trigger entity requires its own configuration")
+        normalized_configs = {}
+        for selected_id in entity_ids:
+            raw = entity_configs[selected_id]
+            if not isinstance(raw, dict):
+                raise EventTriggerError("Entity trigger configuration must be an object")
+            entity_kind = raw.get("type", "state")
+            if entity_kind not in {"state", "numeric_state"}:
+                raise EventTriggerError("Entity trigger type must be state or numeric_state")
+            entity_values = {key: value for key, value in raw.items() if key != "type"}
+            entity_values.update({"entity_id": selected_id, "weekdays": result["weekdays"]})
+            normalized = validate_event_trigger(entity_kind, entity_values)
+            normalized_configs[selected_id] = {"type": entity_kind, **{
+                key: value for key, value in normalized.items()
+                if key not in {"entity_id", "entity_ids", "filters", "weekdays"}
+            }}
+        result["entity_configs"] = normalized_configs
+    elif trigger_type == "state":
         attribute = result.get("attribute")
         if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
             raise EventTriggerError("State trigger attribute must be a non-empty string of at most 128 characters")
@@ -314,10 +334,14 @@ class EventTriggerManager:
                 except EventTriggerError:
                     continue
                 for entity_id in config["entity_ids"]:
+                    specific = (config.get("entity_configs") or {}).get(entity_id)
+                    effective_type = specific.get("type", trigger_type) if specific else trigger_type
                     entity_config = dict(config, entity_id=entity_id)
-                    self._triggers.setdefault(entity_id, []).append((automation, trigger.id, trigger_type, entity_config))
+                    if specific:
+                        entity_config.update({key: value for key, value in specific.items() if key != "type"})
+                    self._triggers.setdefault(entity_id, []).append((automation, trigger.id, effective_type, entity_config))
                     entity_ids.add(entity_id)
-                    if trigger_type == "numeric_state":
+                    if effective_type == "numeric_state":
                         current = _numeric_state(self._get_state(entity_id))
                         threshold = config["above"] if "above" in config else config["below"]
                         hysteresis = config["hysteresis"]
