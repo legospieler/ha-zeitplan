@@ -47,11 +47,12 @@ class AutomationManagementCardTests(unittest.TestCase):
         # Ordinary numeric sensors do not get an invented finite state list.
         self.assertIn("return choices[domain]||[];", editor)
 
-    def test_target_and_automation_trigger_use_the_same_unrestricted_single_entity_picker(self):
+    def test_action_target_uses_hierarchical_picker_and_trigger_keeps_shared_picker(self):
         self.assertIn("function openZeitplanEntityPicker(host, dialog", self.source)
+        self.assertIn("function openZeitplanActionEntityPicker(host, dialog", self.source)
         target = self.source.split("  openTargetPicker(row){", 1)[1].split("  targetEditor(t)", 1)[0]
         trigger = self.source.split("  openTriggerEntityPicker(", 1)[1].split("  openEventEditor(item=null,preset=null)", 1)[0]
-        self.assertIn("openZeitplanEntityPicker(this,dialog", target)
+        self.assertIn("openZeitplanActionEntityPicker(this,dialog", target)
         self.assertIn("openZeitplanEntityPicker(this,dialog", trigger)
         self.assertIn("selectedValues.clear();", trigger)
         self.assertIn("selectedValues.add(entity);", trigger)
