@@ -1658,47 +1658,14 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       : [];
   }
   targetActions(entityId, includeGeneric = true) {
-    const entityDomain=(entityId||'').split('.')[0];
+    // Keep the normal editor focused on curated, device-appropriate actions.
+    // Integration-specific services (for example Samsung TV "Set Art Mode")
+    // belong to advanced service tooling, not the everyday Step 3 controls.
     const registered=this._hass?.services||{};
-    const presets=this.targetActionsPreset(entityId,includeGeneric).filter(item=>{
+    return this.targetActionsPreset(entityId,includeGeneric).filter(item=>{
       const [domain,name]=item.service.split('.',2);
       return Boolean(registered[domain]?.[name]);
     });
-    const seen=new Set(presets.map(item=>item.service));
-    const extra=Object.entries(registered).sort(([a],[b])=>a.localeCompare(b)).flatMap(([domain,services])=>
-      Object.entries(services||{}).sort(([a],[b])=>a.localeCompare(b)).flatMap(([name,description])=>{
-        const service=domain+'.'+name;
-        if(seen.has(service)||description?.response?.optional===false)return [];
-        if(domain==='homeassistant'&&['turn_on','turn_off'].includes(name)
-          &&presets.some(item=>item.service===entityDomain+'.'+name))return [];
-        const fields=description?.fields||{};
-        const entityTarget=description?.target?.entity;
-        const entityField=fields.entity_id;
-        // A device-only/area-only action cannot safely be executed against one entity.
-        if(!entityTarget&&!entityField)return [];
-        const targetDomains=entityTarget?.domain;
-        const allowedDomains=Array.isArray(targetDomains)?targetDomains:targetDomains?[targetDomains]:[];
-        if(allowedDomains.length&&!allowedDomains.includes(entityDomain))return [];
-        const fieldDomains=entityField?.selector?.entity?.domain;
-        const allowedFieldDomains=Array.isArray(fieldDomains)?fieldDomains:fieldDomains?[fieldDomains]:[];
-        if(!entityTarget&&allowedFieldDomains.length&&!allowedFieldDomains.includes(entityDomain))return [];
-        const nativeFields=Object.entries(fields).filter(([key])=>!['entity_id','device_id','area_id','floor_id','label_id','target'].includes(key)).map(([key,config])=>{
-          const selector=config?.selector||{};
-          const selectorType=Object.keys(selector)[0]||'text';
-          const options=selector.select?.options||[];
-          return {
-            key,label:config?.name||key.replaceAll('_',' '),required:config?.required===true,
-            selectorType,selector:selector[selectorType]||{},options,
-            defaultValue:Object.prototype.hasOwnProperty.call(config||{},'default')?config.default:
-              Object.prototype.hasOwnProperty.call(config||{},'example')?config.example:undefined,
-            description:config?.description||''
-          };
-        });
-        const field=nativeFields.length?{type:'fields',fields:nativeFields}:null;
-        return [{service,label:description?.name||name.replaceAll('_',' '),field}];
-      })
-    );
-    return [...presets,...extra];
   }
   actionSummary(container) {
     const rows=[...container.querySelectorAll('#targets > .target-edit')];
