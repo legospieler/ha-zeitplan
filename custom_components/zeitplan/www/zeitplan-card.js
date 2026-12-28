@@ -2374,6 +2374,9 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       const ruleHtml=(id,rule,index)=>{
         const state=this._hass.states[id],attributes=triggerAttributeOptions(state),numericAttributes=triggerAttributeOptions(state,true);
         const kind=rule.type||'state',numeric=kind==='numeric_state',attributeChanged=kind==='attribute_changed'||(kind==='state'&&rule.changed===true);
+        const domain=id.split('.')[0],rawState=state?.state;
+        const canNumeric=numericAttributes.length>0||['sensor','number','input_number','counter'].includes(domain)||(rawState!==undefined&&rawState!==null&&rawState!==''&&!['unknown','unavailable'].includes(String(rawState))&&Number.isFinite(Number(rawState)));
+        const canAttribute=attributes.length>0||attributeChanged;
         const direction=rule.above!==undefined?'above':rule.below!==undefined?'below':rule.equal!==undefined?'equal':'above';
         const threshold=rule[direction]??'';
         const attrOptions=(options,selected)=>'<option value="">'+esc(this.t('automation.entity_state'))+'</option>'+options.map(key=>'<option value="'+esc(key)+'" '+(selected===key?'selected':'')+'>'+esc(key)+'</option>').join('');
