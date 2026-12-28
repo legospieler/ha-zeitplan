@@ -795,11 +795,11 @@
   "wizard.choose_category_error": "Please choose a category.",
   "wizard.category_presence": "Presence",
   "wizard.category_presence_hint": "When someone arrives home or leaves.",
-  "wizard.category_sensor": "Sensor",
-  "wizard.category_sensor_hint": "When a reading crosses a threshold or a sensor state changes.",
+  "wizard.category_sensor": "Sensors",
+  "wizard.category_sensor_hint": "When a reading reaches a threshold or a sensor state changes.",
   "wizard.category_switch": "A device is switched",
   "wizard.category_switch_hint": "When a light, switch or outlet turns on or off.",
-  "wizard.category_time": "Time / event",
+  "wizard.category_time": "Time",
   "wizard.category_time_hint": "At a time, sunrise or sunset.",
   "wizard.category_other": "Other states",
   "wizard.category_other_hint": "For other state changes and advanced triggers.",
@@ -814,5 +814,7 @@
   "picker.rooms": "rooms",
   "picker.devices": "devices",
   "picker.entities": "entities",
-  "picker.selected_entity": "Selected"
+  "picker.selected_entity": "Selected",
+  "wizard.category_device": "A device is controlled",
+  "wizard.category_device_hint": "When a device is switched on or off."
 }
