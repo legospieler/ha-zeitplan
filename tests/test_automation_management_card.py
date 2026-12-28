@@ -395,6 +395,22 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("preset==='presence'?'presence':'state'", self.source)
         self.assertIn("preset==='sensor'?'sensor':''", self.source)
 
+    def test_presence_zone_change_ui_uses_general_event_and_per_entity_zone_selectors(self):
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("['zone_change','automation.zone_change']", editor)
+        self.assertIn("automation.any_zone", editor)
+        self.assertIn("automation.arrival_zone", editor)
+        self.assertIn("automation.leave_zone", editor)
+        self.assertIn("data-presence-zone-entity", editor)
+        self.assertIn("entityZones[id].arrival_zone_entity_id", editor)
+        self.assertIn("entityZones[id].leave_zone_entity_id", editor)
+        self.assertIn("cfg.entity_zones[id]", editor)
+        self.assertIn("zp-target-selection-floor", editor)
+        self.assertIn("zp-target-selection-room", editor)
+
+
 
 if __name__ == "__main__":
     unittest.main()
