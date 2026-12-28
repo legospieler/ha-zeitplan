@@ -41,25 +41,20 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('if cache.get("value") is None:', integration)
         self.assertIn('cache["value"] = None', integration)
 
-    def test_schedule_editor_supports_once_date_copy_and_both_annual_date_modes(self):
-        self.assertIn('value="annual"', self.source)
-        self.assertIn('id="onceSeasonDay"', self.source)
-        self.assertIn('id="annualSeasonDay"', self.source)
-        self.assertIn('id="annualFixedDate"', self.source)
-        self.assertIn('id="annualMode"', self.source)
-        self.assertIn("d.querySelector('#onceDate').value=selected", self.source)
-        self.assertIn("annual_mode:repeat==='annual'?annualMode:null", self.source)
-        self.assertIn("annual_date:repeat==='annual'&&annualMode==='fixed'?fixedAnnualDate.slice(5):null", self.source)
+    def test_schedule_editor_exposes_only_repeat_and_once_modes(self):
+        editor = self.source.split("  openEditor(existing) {", 1)[1].split("  targetEditor(t)", 1)[0]
+        self.assertIn('name="repeat" value="weekly"', editor)
+        self.assertIn('name="repeat" value="once"', editor)
+        self.assertNotIn('name="repeat" value="annual"', editor)
+        self.assertIn('id="onceDate"', editor)
+        self.assertIn("const days=s.weekdays||[0,1,2,3,4,5,6]", editor)
+        self.assertIn("d.querySelector('#onceDateField').hidden=!once", editor)
         model = (JS.parents[1] / "model.py").read_text(encoding="utf-8")
         scheduler = (JS.parents[1] / "scheduler.py").read_text(encoding="utf-8")
         self.assertIn('("weekly", "once", "annual")', model)
         self.assertIn('date(2024, month, day)', model)
         self.assertIn('date(day.year, month, month_day)', scheduler)
         self.assertIn('season_day_date(season_day, day.year', scheduler)
-        integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
-        self.assertIn('for entry in active_season_days()', integration)
-        self.assertIn('schedule.get("season_day_id") == ident', integration)
-        self.assertIn('"in_use"', integration)
 
     def test_schedule_editor_supports_label_targets(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
