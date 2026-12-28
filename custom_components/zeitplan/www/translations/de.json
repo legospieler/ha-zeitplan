@@ -882,5 +882,12 @@
   "automation.trigger_watch_property": "Eigenschaftsänderung überwachen",
   "automation.trigger_choose_property": "Eigenschaft auswählen",
   "automation.trigger_custom_state": "Anderen Zustand überwachen",
-  "automation.trigger_control_hint": "Wähle die Geräteeinstellungen direkt aus. Mehrere aktivierte Einstellungen lösen die Automation unabhängig voneinander aus."
+  "automation.trigger_control_hint": "Wähle die Geräteeinstellungen direkt aus. Mehrere aktivierte Einstellungen lösen die Automation unabhängig voneinander aus.",
+  "automation.trigger_brightness_change": "Bei jeder Helligkeitsänderung",
+  "automation.trigger_brightness_target": "Bestimmte Helligkeit erreichen",
+  "automation.trigger_color_change": "Bei jeder Farbänderung",
+  "automation.trigger_color_target": "Bestimmte Farbe erreichen",
+  "automation.trigger_color_temp_change": "Bei jeder Farbtemperaturänderung",
+  "automation.trigger_color_temp_target": "Bestimmte Farbtemperatur erreichen",
+  "automation.trigger_color_temp": "Farbtemperatur"
 }
