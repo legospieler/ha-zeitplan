@@ -281,11 +281,16 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("automation.step_targets", editor)
         self.assertIn("automation.step_actions", editor)
         selection = self.source.split("setupScheduleTargetSelection(dialog, schedule)", 1)[1].split("targetEditor(t)", 1)[0]
-        for token in ("data-schedule-entity", "data-schedule-room", "data-schedule-label",
+        for token in ("data-schedule-entity", "data-schedule-label",
                       "selectedLabels", "excluded_entity_ids", "this.bindTargets(dialog)",
-                      "const actions=this.targetActions(id)"):
+                      "const actions=this.targetActions(id)", '<details class="zp-target-selection-room">',
+                      "a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1"):
             with self.subTest(token=token):
                 self.assertIn(token, selection)
+        self.assertNotIn("data-schedule-room", selection)
+        self.assertNotIn("syncRoomChecks", selection)
+        self.assertIn("navigation.style.cssText='position:sticky;bottom:0", self.source)
+        self.assertIn("dialog.append(navigation)", self.source)
         # Time trigger configuration and the legacy schedule save path remain intact.
         self.assertIn("type:'zeitplan/save',schedule:item", editor)
         self.assertIn("time_type:d.querySelector('#type').value", editor)
