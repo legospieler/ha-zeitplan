@@ -691,7 +691,7 @@ class FrontendContractTests(unittest.TestCase):
         for kind in ("time", "presence", "device", "sensor"):
             self.assertIn(f"['{kind}'", wizard)
         for token in (
-            "this.openTimeCreationStep()",
+            "this.openEditor()",
             "this.openEventEditor(null,'presence')",
             "this.openEventEditor(null,'device')",
             "this.openEventEditor(null,'sensor')",
