@@ -270,6 +270,33 @@ class DispatcherTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(result.status, "executed")
 
+    async def test_execution_time_window_blocks_outside_and_supports_midnight(self):
+        automation = self.definitions["automation.one"]
+        automation.execution = {"time_window": {"start": "08:00", "end": "18:00"}}
+        outside = self.now.replace(hour=7, minute=59)
+        blocked = await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", outside, {}
+        )
+        self.assertEqual(blocked.status, "time_window")
+        self.assertEqual(self.action_calls, [])
+        inside = self.now.replace(hour=8, minute=0)
+        self.assertEqual((await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", inside, {}
+        )).status, "executed")
+        automation.execution = {"time_window": {"start": "22:00", "end": "06:00"}}
+        late = self.now.replace(hour=23, minute=0)
+        early = self.now.replace(hour=5, minute=59)
+        daytime = self.now.replace(hour=12, minute=0)
+        self.assertEqual((await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", late, {}
+        )).status, "executed")
+        self.assertEqual((await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", early, {}
+        )).status, "executed")
+        self.assertEqual((await self.dispatcher.async_dispatch(
+            "automation.one", "automation.one:trigger", daytime, {}
+        )).status, "time_window")
+
     async def test_execution_limit_is_unlimited_when_not_configured(self):
         for _ in range(5):
             self.assertEqual((await self.dispatch()).status, "executed")
