@@ -91,12 +91,12 @@ class ArmedPeriodTests(unittest.TestCase):
             **kwargs,
         }
 
-    def test_missing_time_window_means_full_local_day(self):
+    def test_legacy_time_schedule_uses_exact_execution_time(self):
         periods = self.run_calc(self.base())
         self.assertEqual(len(periods), 1)
-        self.assertEqual(periods[0]["start"], "2026-12-28T00:00:00+01:00")
-        self.assertEqual(periods[0]["end"], "2026-12-29T00:00:00+01:00")
-        self.assertTrue(periods[0]["all_day"])
+        self.assertEqual(periods[0]["start"], "2026-12-28T07:00:00+01:00")
+        self.assertEqual(periods[0]["end"], "2026-12-28T07:01:00+01:00")
+        self.assertFalse(periods[0]["all_day"])
 
     def test_time_window_is_a_continuous_interval(self):
         schedule = self.base(execution={"time_window": {"start": "06:30", "end": "09:15"}})
