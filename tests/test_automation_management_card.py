@@ -21,7 +21,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("onclick=()=>this.openEditor(schedules.find", self.source)
 
     def test_event_editor_exposes_state_sensor_and_presence_triggers(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         for trigger_type in ("state", "presence"):
             with self.subTest(trigger_type=trigger_type):
                 self.assertIn('value="'+trigger_type+'"', editor)
@@ -36,7 +36,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("selectedNames.join(', ')", editor)
 
     def test_sensor_state_options_use_live_enum_values_and_ignore_empty_or_invalid_entries(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         self.assertIn("const declaredOptions=[attrs.options,attrs.state_options,attrs.states]", editor)
@@ -50,7 +50,7 @@ class AutomationManagementCardTests(unittest.TestCase):
     def test_target_and_automation_trigger_use_the_same_unrestricted_single_entity_picker(self):
         self.assertIn("function openZeitplanEntityPicker(host, dialog", self.source)
         target = self.source.split("  openTargetPicker(row){", 1)[1].split("  targetEditor(t)", 1)[0]
-        trigger = self.source.split("  openTriggerEntityPicker(", 1)[1].split("  openEventEditor(item=null)", 1)[0]
+        trigger = self.source.split("  openTriggerEntityPicker(", 1)[1].split("  openEventEditor(item=null,preset=null)", 1)[0]
         self.assertIn("openZeitplanEntityPicker(this,dialog", target)
         self.assertIn("openZeitplanEntityPicker(this,dialog", trigger)
         self.assertIn("selectedValues.clear();", trigger)
@@ -62,7 +62,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("modeSelect.value='simple';", self.source)
 
     def test_state_transition_controls_use_buttons_sliders_or_unbounded_numeric_inputs(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         self.assertIn("data-state-value", editor)
         self.assertIn('type="range"', editor)
         self.assertIn("attrs.min!==undefined", editor)
@@ -80,7 +80,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("await refreshAllZeitplanCards()", self.source)
 
     def test_event_editor_uses_requested_four_step_order_and_unNumbered_conditions(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         self.assertIn("eventTitle.after(triggerSection)", editor)
@@ -103,7 +103,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')]", editor)
 
     def test_state_transition_any_option_is_labeled_and_selected_by_default(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         self.assertIn("option.value===''?!selectedValue", editor)
@@ -119,7 +119,7 @@ class AutomationManagementCardTests(unittest.TestCase):
                 self.assertEqual(translations["automation.no_state_filter"], expected)
 
     def test_event_editor_exposes_the_same_condition_types_as_time_editor(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         for token in (
@@ -148,8 +148,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):
             self.assertIn(token, section)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', automation_section)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')", automation_section)
-        self.assertIn("this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard('event')", automation_section)
+        self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", automation_section)
         for token in ('id="picker-floor"', 'id="picker-area"', 'id="picker-category"', 'id="picker-status"', 'id="picker-group"', 'id="picker-label"'):
             self.assertIn(token, self.source)
         self.assertIn("label_actions", section)
@@ -205,7 +204,7 @@ class AutomationManagementCardTests(unittest.TestCase):
 
 
     def test_automation_creator_uses_inline_apple_home_flow_without_five_step_wizard(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])", editor)
@@ -221,7 +220,7 @@ class AutomationManagementCardTests(unittest.TestCase):
 
     def test_schedule_and_event_editors_use_apple_home_inspired_responsive_surface(self):
         schedule = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
-        event = self.source.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        event = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         self.assertIn("d.classList.add('zp-home-editor')", schedule)
         self.assertIn("dialog.classList.add('zp-home-editor')", event)
         for token in (
@@ -260,7 +259,7 @@ class AutomationManagementCardTests(unittest.TestCase):
 
 
     def test_all_arrival_and_departure_triggers_offer_people_and_optional_device_trackers(self):
-        editor = self.source.split("openEventEditor(item=null)", 1)[1].split(
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
         for token in (
