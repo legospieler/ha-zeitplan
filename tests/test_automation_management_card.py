@@ -388,9 +388,22 @@ class AutomationManagementCardTests(unittest.TestCase):
             "// Track live card instances", 1
         )[0]
         self.assertIn("(presenceAllEntities ? (data.all_entities || []) : (data.location_entities || []).map(item => item.entity_id))", picker)
-        self.assertIn("(presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)", picker)
+        self.assertIn("includeUngrouped || presenceOnly || !(data.groups || []).length", picker)
         self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
+
+    def test_device_sensor_trigger_picker_reuses_target_tree_and_includes_read_only_entities(self):
+        picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openPresenceTrackerPicker(", 1
+        )[0]
+        self.assertIn("includeReadOnly = false", picker)
+        self.assertIn("if (includeReadOnly) return true", picker)
+        self.assertIn("includeReadOnly:true", trigger_picker)
+        self.assertIn("openZeitplanActionEntityPicker(this,dialog", trigger_picker)
+        self.assertIn("excludeDomains:['person','device_tracker','zone','sun','persistent_notification']", trigger_picker)
 
     def test_creation_wizard_lists_three_trigger_families_and_routes_to_matching_editor(self):
         wizard = self.source.split("  openCreationWizard() {", 1)[1].split(
