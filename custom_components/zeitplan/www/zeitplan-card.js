@@ -2227,7 +2227,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const presenceWizard=trigger.type==='presence';
     dialog.dataset.hideTriggerKindPicker=presenceWizard?'true':'false';
     this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
-    if(presenceWizard)this.setupGuidedSteps(dialog,guidedSections);
+    this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
     const updateEventSummary=()=>{
