@@ -852,5 +852,19 @@
   "automation.add_trigger_rule": "Auslöser hinzufügen",
   "automation.trigger_rule_limit": "Pro Entität sind höchstens 20 Auslöser möglich.",
   "automation.trigger_rule_required": "Bitte mindestens einen Auslöser pro Entität hinzufügen.",
-  "automation.attribute_required": "Bitte eine Eigenschaft auswählen."
+  "automation.attribute_required": "Bitte eine Eigenschaft auswählen.",
+  "automation.trigger_rule_title": "Auslöser",
+  "automation.when_should_happen": "Auslösen, wenn …",
+  "automation.friendly_state": "Ein-/Aus-Zustand",
+  "automation.friendly_attribute": "Eigenschaft ändert sich",
+  "automation.friendly_value": "Wert erreicht",
+  "automation.friendly_state_change": "sich verändert",
+  "automation.friendly_turn_on": "eingeschaltet wird",
+  "automation.friendly_turn_off": "ausgeschaltet wird",
+  "automation.friendly_custom_state": "einen bestimmten Zustand annimmt",
+  "automation.friendly_property": "Eigenschaft",
+  "automation.friendly_any_change": "Jede Änderung dieser Eigenschaft löst aus.",
+  "automation.friendly_comparison": "Bedingung",
+  "automation.friendly_value_label": "Wert",
+  "automation.friendly_advanced": "Erweiterte Einstellungen"
 }

@@ -852,5 +852,19 @@
   "automation.add_trigger_rule": "Add trigger",
   "automation.trigger_rule_limit": "A maximum of 20 triggers per entity is allowed.",
   "automation.trigger_rule_required": "Please add at least one trigger per entity.",
-  "automation.attribute_required": "Please select an attribute."
+  "automation.attribute_required": "Please select an attribute.",
+  "automation.trigger_rule_title": "Trigger",
+  "automation.when_should_happen": "Start when …",
+  "automation.friendly_state": "On/off state",
+  "automation.friendly_attribute": "Property changes",
+  "automation.friendly_value": "Value reaches threshold",
+  "automation.friendly_state_change": "The device …",
+  "automation.friendly_turn_on": "is turned on",
+  "automation.friendly_turn_off": "is turned off",
+  "automation.friendly_custom_state": "changes to a specific state",
+  "automation.friendly_property": "Property",
+  "automation.friendly_any_change": "Any change to this property will trigger the automation.",
+  "automation.friendly_comparison": "Condition",
+  "automation.friendly_value_label": "Value",
+  "automation.friendly_advanced": "Advanced settings"
 }
