@@ -677,7 +677,7 @@ class FrontendContractTests(unittest.TestCase):
         card = JS.read_text(encoding="utf-8")
         event = card.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         self.assertIn("setupAppleHomeAutomationEditor(dialog, sections)", card)
-        self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])", event)
+        self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection])", event)
         self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", event)
         self.assertIn("zp-automation-home-editor", card)
         self.assertIn("zp-trigger-kind-picker", card)
