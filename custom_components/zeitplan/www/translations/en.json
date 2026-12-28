@@ -866,5 +866,21 @@
   "automation.friendly_any_change": "Any change to this property will trigger the automation.",
   "automation.friendly_comparison": "Condition",
   "automation.friendly_value_label": "Value",
-  "automation.friendly_advanced": "Advanced settings"
+  "automation.friendly_advanced": "Advanced settings",
+  "automation.trigger_state_controls": "Switching on and off",
+  "automation.trigger_when_on": "When turned on",
+  "automation.trigger_when_off": "When turned off",
+  "automation.trigger_brightness": "Monitor brightness",
+  "automation.trigger_brightness_threshold": "Brightness threshold",
+  "automation.trigger_rises_above": "Rises above",
+  "automation.trigger_falls_below": "Falls below",
+  "automation.trigger_watch_value": "Monitor value",
+  "automation.trigger_property": "Property",
+  "automation.trigger_entity_value": "Entity value",
+  "automation.trigger_condition": "Condition",
+  "automation.trigger_value": "Threshold",
+  "automation.trigger_watch_property": "Monitor property changes",
+  "automation.trigger_choose_property": "Choose property",
+  "automation.trigger_custom_state": "Monitor another state",
+  "automation.trigger_control_hint": "Choose device settings directly. Multiple enabled settings trigger the automation independently."
 }
