@@ -392,7 +392,7 @@ class EventTriggerManager:
                 if value is None:
                     continue
                 old_value = _numeric_state(old_state)
-                threshold = runtime.config["above"] if "above" in runtime.config else runtime.config["below"]
+                threshold = next(runtime.config[key] for key in ("above", "below", "equal") if key in runtime.config)
                 hysteresis = runtime.config["hysteresis"]
                 if "above" in runtime.config:
                     if runtime.armed and old_value is not None and old_value <= threshold < value:
