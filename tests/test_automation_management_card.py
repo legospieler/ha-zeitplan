@@ -272,6 +272,33 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("this.openTriggerEntityPicker(dialog,selectedEntityValues", event)
         self.assertIn("this.targetEditor(", event)
 
+    def test_time_schedule_editor_uses_device_selection_as_step_two_and_actions_as_step_three(self):
+        editor = self.source.split("openEditor(existing)", 1)[1].split("targetActionsPreset(entityId", 1)[0]
+        self.assertIn("schedule-target-selection", editor)
+        self.assertIn('id="schedule-target-tree"', editor)
+        self.assertIn("this.setupScheduleTargetSelection(d,s)", editor)
+        self.assertIn("this.setupGuidedSteps(d,[...d.querySelectorAll(':scope > section.editor-section')", editor)
+        self.assertIn("automation.step_targets", editor)
+        self.assertIn("automation.step_actions", editor)
+        selection = self.source.split("setupScheduleTargetSelection(dialog, schedule)", 1)[1].split("targetEditor(t)", 1)[0]
+        for token in ("data-schedule-entity", "data-schedule-room", "data-schedule-label",
+                      "selectedLabels", "excluded_entity_ids", "this.bindTargets(dialog)",
+                      "const actions=this.targetActions(id)"):
+            with self.subTest(token=token):
+                self.assertIn(token, selection)
+        # Time trigger configuration and the legacy schedule save path remain intact.
+        self.assertIn("type:'zeitplan/save',schedule:item", editor)
+        self.assertIn("time_type:d.querySelector('#type').value", editor)
+        self.assertIn("repeat_type:repeat", editor)
+
+    def test_time_schedule_label_exclusions_are_applied_during_legacy_execution(self):
+        integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
+        execution = integration.split("async def execute_legacy_actions", 1)[1].split(
+            "def resolve_automation", 1
+        )[0]
+        self.assertIn('excluded_entity_ids = set(configured_target.get("excluded_entity_ids", []))', execution)
+        self.assertIn("entity_id not in excluded_entity_ids", execution)
+
     def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
         editor = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
         self.assertIn("d.querySelector('#addTarget').onclick=", editor)
