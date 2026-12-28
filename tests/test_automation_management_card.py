@@ -297,5 +297,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
 
+    def test_creation_wizard_lists_four_trigger_families_and_routes_to_matching_editor(self):
+        wizard = self.source.split("  openCreationWizard() {", 1)[1].split(
+            "  setupAppleHomeAutomationEditor", 1
+        )[0]
+        for kind in ("time", "presence", "device", "sensor"):
+            with self.subTest(kind=kind):
+                self.assertIn(f'data-create-kind="{kind}"', wizard)
+        self.assertIn("this.openEditor()", wizard)
+        self.assertIn("this.openEventEditor(null,'presence')", wizard)
+        self.assertIn("this.openEventEditor(null,'device')", wizard)
+        self.assertIn("this.openEventEditor(null,'sensor')", wizard)
+        self.assertIn("preset==='presence'?'presence':'state'", self.source)
+        self.assertIn("preset==='sensor'?'sensor':''", self.source)
+
+
 if __name__ == "__main__":
     unittest.main()
