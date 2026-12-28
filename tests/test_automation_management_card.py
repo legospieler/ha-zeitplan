@@ -291,6 +291,14 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("time_type:d.querySelector('#type').value", editor)
         self.assertIn("repeat_type:repeat", editor)
 
+    def test_time_schedule_label_exclusions_are_applied_during_legacy_execution(self):
+        integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
+        execution = integration.split("async def execute_legacy_actions", 1)[1].split(
+            "def resolve_automation", 1
+        )[0]
+        self.assertIn('excluded_entity_ids = set(configured_target.get("excluded_entity_ids", []))', execution)
+        self.assertIn("entity_id not in excluded_entity_ids", execution)
+
     def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
         editor = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
         self.assertIn("d.querySelector('#addTarget').onclick=", editor)
