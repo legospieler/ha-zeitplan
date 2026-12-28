@@ -1109,10 +1109,10 @@ class ZeitplanCard extends HTMLElement {
   setupAppleHomeAutomationEditor(dialog, sections) {
     const hideTriggerKindPicker=dialog.dataset.hideTriggerKindPicker==='true';
     dialog.classList.add('zp-automation-home-editor');
-    const [trigger,targets,actions,days,name,conditions]=sections;
-    const roles=[
-      [trigger,'when'],[targets,'targets'],[actions,'do'],[days,'schedule'],[name,'name'],[conditions,'conditions'],
-    ];
+    const [trigger,second,third,fourth,fifth,sixth,seventh]=sections;
+    const roles=sections.length>6
+      ?[[trigger,'when'],[second,'when-config'],[third,'targets'],[fourth,'do'],[fifth,'schedule'],[sixth,'name'],[seventh,'conditions']]
+      :[[trigger,'when'],[second,'targets'],[third,'do'],[fourth,'schedule'],[fifth,'name'],[sixth,'conditions']];
     roles.forEach(([section,role])=>{
       if(!section)return;
       section.dataset.homeRole=role;
@@ -2159,7 +2159,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const nameInput=dialog.querySelector('#event-name');
     const nameLabel=nameInput?.previousElementSibling;
     const enabledLabel=dialog.querySelector('#event-enabled')?.closest('label');
-    let triggerSection,weekdaysSection,nameSection;
+    let triggerSection,triggerConfigSection,weekdaysSection,nameSection;
     if(eventTitle&&actionSection&&conditionsSection&&triggerStart&&nameInput&&nameLabel){
       const triggerNodes=[];
       for(let node=triggerStart;node&&node!==actionSection;){
@@ -2217,16 +2217,36 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
     modeSelect.value='simple';
+    const deviceTriggerWizard=trigger.type!=='presence';
+    if(deviceTriggerWizard){
+      const configContainer=triggerSection.querySelector('#event-entity-configs');
+      triggerConfigSection=dialog.ownerDocument.createElement('section');
+      triggerConfigSection.className='editor-section zp-trigger-config-step';
+      triggerConfigSection.innerHTML='<h4>'+esc(this.t('automation.trigger_entities'))+'</h4><p class="muted-note">'+esc(this.t('automation.trigger_value_type'))+'</p>';
+      if(configContainer)triggerConfigSection.append(configContainer);
+      const triggerPickerButton=triggerSection.querySelector('#event-pick-entities');
+      if(triggerPickerButton){
+        triggerPickerButton.hidden=true;
+        const triggerTree=dialog.ownerDocument.createElement('div');
+        triggerTree.id='event-trigger-selection-tree';
+        triggerTree.className='zp-target-selection-tree';
+        triggerPickerButton.after(triggerTree);
+      }
+      triggerSection.querySelector('#event-state-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-numeric-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-presence-fields')?.setAttribute('hidden','');
+      triggerSection.querySelector('#event-advanced-selection')?.setAttribute('hidden','');
+    }
     const targetSelectionSection=dialog.ownerDocument.createElement('section');
     targetSelectionSection.className='editor-section automation-target-selection';
     targetSelectionSection.id='event-target-selection';
     targetSelectionSection.innerHTML='<h4>'+esc(this.t('automation.step_targets'))+'</h4><p class="muted-note">'+esc(this.t('automation.target_selection_help'))+'</p><div class="zp-target-selection-tree"></div>';
     actionSection.before(targetSelectionSection);
     actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-    const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
-    const presenceWizard=trigger.type==='presence';
-    dialog.dataset.hideTriggerKindPicker=presenceWizard?'true':'false';
-    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
+    if(triggerConfigSection)triggerSection.after(triggerConfigSection);
+    const guidedSections=[triggerSection,...(triggerConfigSection?[triggerConfigSection]:[]),targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
+    dialog.dataset.hideTriggerKindPicker='true';
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,...(triggerConfigSection?[triggerConfigSection]:[]),targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
@@ -2379,7 +2399,34 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       });
       return result;
     };
+    const renderTriggerSelectionTree=()=>{
+      const tree=dialog.querySelector('#event-trigger-selection-tree');
+      if(!tree)return;
+      const available=entityOptions.filter(item=>!['person','device_tracker','zone','sun','persistent_notification'].includes(item.domain));
+      const floors=new Map();
+      available.forEach(item=>{
+        const floor=item.floor||'__no_floor__',area=item.area||'__no_area__';
+        if(!floors.has(floor))floors.set(floor,new Map());
+        if(!floors.get(floor).has(area))floors.get(floor).set(area,[]);
+        floors.get(floor).get(area).push(item);
+      });
+      const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
+      const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
+      tree.innerHTML=[...floors.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floor,rooms])=>{
+        const floorName=floor==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floor)||floor;
+        const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([area,items])=>{
+          const roomName=area==='__no_area__'?this.t('picker.no_area'):areaNames.get(area)||area;
+          return '<details class="zp-target-selection-room"><summary class="zp-target-selection-room-head"><b>'+esc(roomName)+'</b><small>'+items.length+'</small></summary><div class="zp-target-selection-entities">'+items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale())).map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-trigger-entity="'+esc(item.id)+'" '+(selectedEntityValues.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(this._hass.states[item.id]?.state||'')+'</small></label>').join('')+'</div></details>';
+        }).join('');
+        return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((count,items)=>count+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
+      }).join('')||'<p class="muted-note">'+esc(this.t('automation.choose_entity'))+'</p>';
+      tree.querySelectorAll('[data-trigger-entity]').forEach(input=>input.onchange=()=>{
+        if(input.checked)selectedEntityValues.add(input.dataset.triggerEntity);else selectedEntityValues.delete(input.dataset.triggerEntity);
+        updateTriggerSelection();
+      });
+    };
     const updateTriggerSelection=()=>{
+      renderTriggerSelectionTree();
       renderEntityTriggerConfigs();
       const attributeSelect=dialog.querySelector('#event-attribute'),previousAttribute=attributeSelect.value||c.attribute||'';
       const availableAttributes=attributeChoices();

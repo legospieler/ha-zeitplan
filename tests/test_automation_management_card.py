@@ -241,8 +241,10 @@ class AutomationManagementCardTests(unittest.TestCase):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
-        self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection])", editor)
-        self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", editor)
+        self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,...(triggerConfigSection?[triggerConfigSection]:[]),targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection])", editor)
+        self.assertIn("this.setupGuidedSteps(dialog,guidedSections)", editor)
+        self.assertIn("triggerSection.after(triggerConfigSection)", editor)
+        self.assertIn("dialog.dataset.hideTriggerKindPicker='true'", editor)
         self.assertIn("zp-trigger-kind-picker", self.source)
         self.assertIn("button.dataset.triggerKind=value", self.source)
         self.assertNotIn("zp-automation-presets", editor)
