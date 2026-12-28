@@ -2174,7 +2174,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
     const presenceWizard=trigger.type==='presence';
     dialog.dataset.hideTriggerKindPicker=presenceWizard?'true':'false';
-    this.setupAppleHomeAutomationEditor(dialog,guidedSections);
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     if(presenceWizard)this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
