@@ -13,6 +13,23 @@ class FrontendContractTests(unittest.TestCase):
         cls.source = JS.read_text(encoding="utf-8")
 
 
+    def test_automation_has_separate_multi_select_target_and_action_steps(self):
+        editor = self.source.split("  openEventEditor(item=null,preset=null)", 1)[1].split(
+            "  targetActionsPreset(entityId", 1
+        )[0]
+        self.assertIn("automation.step_targets", editor)
+        self.assertIn("automation.step_actions", editor)
+        self.assertIn("actionSection.before(targetSelectionSection)", editor)
+        self.assertIn("data-target-room", editor)
+        self.assertIn("data-target-entity", editor)
+        self.assertIn("data-target-label", editor)
+        self.assertIn("this.targetActions(item.id).length>0", editor)
+        self.assertIn("addSelectedTarget('entity'", editor)
+        self.assertIn("addSelectedTarget('label'", editor)
+        self.assertIn("refreshTargetSelection()", editor)
+        self.assertIn("this.bindTargets(dialog)", editor)
+        self.assertIn("excluded_entity_ids", editor)
+
     def test_schedule_filters_include_home_assistant_labels(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("this._labelFilter=defaults.label||'*'", self.source)
