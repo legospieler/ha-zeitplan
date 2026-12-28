@@ -1176,7 +1176,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "upcoming": upcoming_events,
             "calendar_events": events,
             "armed_periods": armed_periods,
-            "automations": [item.to_dict() for item in visible_automations],
+            "automations": visible_automations,
             "conflicts": visible_conflicts,
             "entity_locks": {key: value for key, value in data["entity_locks"].items() if key in allowed_set},
             "zones": _zone_list(hass, allowed_set),
