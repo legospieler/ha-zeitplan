@@ -816,5 +816,6 @@
   "picker.entities": "entities",
   "picker.selected_entity": "Selected",
   "wizard.category_device": "A device is controlled",
-  "wizard.category_device_hint": "When a device is switched on or off."
+  "wizard.category_device_hint": "When a device is switched on or off.",
+  "editor.execution_mode": "Execution"
 }
