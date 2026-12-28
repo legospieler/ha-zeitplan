@@ -139,6 +139,20 @@ class AutomationDispatcher:
                     await self._log(automation_id, "skipped", message, triggered_at)
                     return DispatchResult(automation_id, trigger_id, "skipped", message)
                 execution = getattr(latest, 'execution', {}) or {}
+                time_window = execution.get('time_window')
+                if time_window:
+                    current_time = triggered_at.time().replace(tzinfo=None)
+                    start_time = datetime.strptime(time_window['start'], '%H:%M').time()
+                    end_time = datetime.strptime(time_window['end'], '%H:%M').time()
+                    inside_window = (
+                        start_time <= current_time < end_time
+                        if start_time < end_time
+                        else current_time >= start_time or current_time < end_time
+                    )
+                    if not inside_window:
+                        message = f"Outside execution time window ({time_window['start']}–{time_window['end']})"
+                        await self._log(automation_id, "skipped", message, triggered_at)
+                        return DispatchResult(automation_id, trigger_id, "time_window", message)
                 max_runs = execution.get('max_runs')
                 period = execution.get('period')
                 if max_runs is not None:

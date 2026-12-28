@@ -176,7 +176,29 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
         if not isinstance(period, str) or period not in {'minute', 'hour', 'day', 'month'}:
             raise AutomationError('Execution limit period must be minute, hour, day or month')
         normalized_execution.update({'max_runs': max_runs, 'period': period})
+    time_window = execution.get('time_window')
+    if time_window is not None:
+        if not isinstance(time_window, dict):
+            raise AutomationError('Execution time window must be an object')
+        start = time_window.get('start')
+        end = time_window.get('end')
+        def valid_time(value: Any) -> bool:
+            if not isinstance(value, str) or len(value) != 5 or value[2] != ':':
+                return False
+            hour, minute = value.split(':')
+            return (
+                hour.isdigit() and minute.isdigit()
+                and 0 <= int(hour) <= 23 and 0 <= int(minute) <= 59
+            )
+        if not valid_time(start):
+            raise AutomationError('Execution time window start must be HH:MM')
+        if not valid_time(end):
+            raise AutomationError('Execution time window end must be HH:MM')
+        if start == end:
+            raise AutomationError('Execution time window start and end must differ')
+        normalized_execution['time_window'] = {'start': start, 'end': end}
     execution = normalized_execution
+
 
     return AutomationDefinition(
         id=automation_id,
