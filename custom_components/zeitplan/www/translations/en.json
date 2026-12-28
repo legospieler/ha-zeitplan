@@ -646,6 +646,7 @@
   "automation.any_arrival": "Anyone arrives home",
   "automation.any_departure": "Anyone leaves home",
   "automation.last_departure": "Last person leaves",
+  "automation.presence_general": "General presence",
   "automation.zone_change": "Zone change",
   "automation.any_zone": "Any zone",
   "automation.arrival_zone": "Arrival zone",
