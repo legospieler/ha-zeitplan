@@ -780,10 +780,13 @@ class ZeitplanCard extends HTMLElement {
     return live.ok ? '<span class="cal-live ok" title="Alle Bedingungen sind aktuell erfüllt">✓</span>' : '<span class="cal-live blocked" title="Mindestens eine Bedingung ist aktuell nicht erfüllt">✕</span>';
   }
   calendarSunIcon(type) { return type==='sunrise'||type==='sunset'?'☀️':''; }
+  calendarSunIcon(type) { return type==='sunrise'||type==='sunset'?'☀️':''; }
   calendarEvent(event) {
     const start=event._start||new Date(event.start),end=event._end||new Date(event.end);
     const allDay=!!event.all_day;
     const time=allDay?'Ganztägig':start.toLocaleTimeString(this.getLocale(),{hour:'2-digit',minute:'2-digit'})+' – '+end.toLocaleTimeString(this.getLocale(),{hour:'2-digit',minute:'2-digit'});
+    const sun=this.calendarSunIcon(event.time_type),offset=event.time_type==='fixed'?'':' ('+(event.offset>0?'+':'')+event.offset+' min)';
+    const displayTime=sun?'<span class="cal-sun-time">'+sun+'<span>'+offset.trim()+'</span> <strong>'+time+'</strong></span>':time;
     const type=event.automation_type||'time';
     const colorClass=type==='presence'?'armed-presence':type==='devices_sensors'?'armed-device':'armed-time';
     const snapshot=event.condition_snapshot?'<small>Live-Bedingungen: aktueller Zustand als Momentaufnahme</small>':'';
