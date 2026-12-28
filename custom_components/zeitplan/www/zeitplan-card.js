@@ -283,6 +283,7 @@ function openZeitplanActionEntityPicker(host, dialog, {
   onSelect,
   includeReadOnly = false,
   excludeDomains = [],
+  summaryMode = 'count',
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan action entity picker dialog is missing');
   const data = host.data || {};
@@ -368,7 +369,9 @@ function openZeitplanActionEntityPicker(host, dialog, {
   const summary = dialog.querySelector('#zp-action-picker-summary');
   const updateSummary = () => {
     summary.textContent = multiple
-      ? host.t('target.exclusions_selected', {count:selected.size})
+      ? (summaryMode === 'names'
+        ? [...selected].map(id => states[id]?.attributes?.friendly_name || id).join(', ')
+        : host.t('target.exclusions_selected', {count:selected.size}))
       : (selected.size ? host.t('picker.selected_entity') + ': ' + (states[[...selected][0]]?.attributes?.friendly_name || [...selected][0]) : '');
     tree.querySelectorAll('.zp-action-tree-entity').forEach(row => row.classList.toggle('selected', selected.has(row.dataset.entityId)));
   };
@@ -2082,6 +2085,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       multiple:true,
       title:this.t('automation.trigger_entities'),
       includeReadOnly:true,
+      summaryMode:'names',
       excludeDomains:['person','device_tracker','zone','sun','persistent_notification'],
       onSelect:entities=>{
         selectedValues.clear();
