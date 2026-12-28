@@ -742,7 +742,12 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("renderEntityTriggerConfigs()", editor)
         self.assertIn("readEntityTriggerConfigs()", editor)
         self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
-        self.assertIn("multiple:!presence", self.source)
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openPresenceTrackerPicker(", 1
+        )[0]
+        self.assertIn("multiple:true", trigger_picker)
+        self.assertIn("includeReadOnly:true", trigger_picker)
+        self.assertIn("summaryMode:'names'", trigger_picker)
         self.assertIn('value="equal"', editor)
         self.assertIn("data-trigger-hysteresis-enabled", editor)
 
