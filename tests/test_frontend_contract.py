@@ -699,13 +699,13 @@ class FrontendContractTests(unittest.TestCase):
         start = card.index("  openCreationWizard() {")
         end = card.index("  setupAppleHomeAutomationEditor", start)
         wizard = card[start:end]
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         for token in (
             "this.openEditor()",
             "this.openEventEditor(null,'presence')",
             "this.openEventEditor(null,'device')",
-            "this.openEventEditor(null,'sensor')",
             "id='creation-wizard'",
         ):
             self.assertIn(token, wizard)
@@ -713,8 +713,26 @@ class FrontendContractTests(unittest.TestCase):
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
             for key in ("title", "intro", "what", "category_time", "category_presence",
-                        "category_device", "category_sensor"):
+                        "category_device"):
                 self.assertTrue(translations.get("wizard." + key), (locale, key))
+
+    def test_device_sensor_triggers_allow_independent_multi_entity_rules(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Action-target picker", 1
+        )[0]
+        self.assertIn("multiple = false", picker)
+        self.assertIn("currentValues = []", picker)
+        self.assertIn("selected = new Set(multiple ? currentValues", picker)
+        editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
+            "async refreshAll()", 1
+        )[0]
+        self.assertIn("id=\"event-entity-configs\"", editor)
+        self.assertIn("renderEntityTriggerConfigs()", editor)
+        self.assertIn("readEntityTriggerConfigs()", editor)
+        self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
+        self.assertIn("multiple:!presence", self.source)
+        self.assertIn('value="equal"', editor)
+        self.assertIn("data-trigger-hysteresis-enabled", editor)
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
         card = JS.read_text(encoding="utf-8")
@@ -738,8 +756,9 @@ class FrontendContractTests(unittest.TestCase):
         wizard = card[start:end]
         self.assertNotIn("data-create-kind=\"schedule\"", wizard)
         self.assertNotIn("data-create-kind=\"automation\"", wizard)
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         self.assertIn("id=\"automation-create\"", card)
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", card)
 
@@ -805,13 +824,13 @@ if __name__ == "__main__":
         self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
 
-    def test_creation_wizard_routes_four_choices_to_the_matching_editor(self):
+    def test_creation_wizard_routes_three_choices_to_the_matching_editor(self):
         start = self.source.index("  openCreationWizard() {")
         end = self.source.index("  setupAppleHomeAutomationEditor", start)
         wizard = self.source[start:end]
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
-        self.assertIn("this.openEventEditor(null,'sensor')", wizard)

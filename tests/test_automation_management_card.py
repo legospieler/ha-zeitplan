@@ -26,10 +26,11 @@ class AutomationManagementCardTests(unittest.TestCase):
             with self.subTest(trigger_type=trigger_type):
                 self.assertIn('value="'+trigger_type+'"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("cfg.from=String(from)", editor)
-        self.assertIn("cfg.to=String(to)", editor)
+        self.assertIn("if(from)config.from=from", editor)
+        self.assertIn("if(to)config.to=to", editor)
+        self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
         self.assertIn("data-state-value", editor)
-        self.assertIn("cfg.hysteresis=hysteresis", editor)
+        self.assertIn("config.hysteresis=hysteresis", editor)
         self.assertIn("cfg.event=", editor)
         self.assertIn("cfg.zone_entity_id=", editor)
         self.assertIn("const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1", editor)
@@ -70,8 +71,9 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("attrs.max!==undefined", editor)
         self.assertIn('type="number" step="any"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=!numericWizard", editor)
-        self.assertIn("cfg.hysteresis=hysteresis", editor)
+        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=true", editor)
+        self.assertIn("readEntityTriggerConfigs()", editor)
+        self.assertIn("config.hysteresis=hysteresis", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
@@ -390,19 +392,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
 
-    def test_creation_wizard_lists_four_trigger_families_and_routes_to_matching_editor(self):
+    def test_creation_wizard_lists_three_trigger_families_and_routes_to_matching_editor(self):
         wizard = self.source.split("  openCreationWizard() {", 1)[1].split(
             "  setupAppleHomeAutomationEditor", 1
         )[0]
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             with self.subTest(kind=kind):
                 self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
-        self.assertIn("this.openEventEditor(null,'sensor')", wizard)
+        self.assertNotIn("this.openEventEditor(null,'sensor')", wizard)
         self.assertIn("preset==='presence'?'presence':'state'", self.source)
-        self.assertIn("preset==='sensor'?'sensor':''", self.source)
+        self.assertNotIn("preset==='sensor'?'sensor':''", self.source)
 
     def test_presence_zone_change_ui_uses_general_event_and_per_entity_zone_selectors(self):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(

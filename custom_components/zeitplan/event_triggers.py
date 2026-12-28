@@ -65,7 +65,27 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
         raise EventTriggerError("Weekdays must contain unique weekday indexes from 0 to 6")
     result["weekdays"] = sorted(weekdays)
 
-    if trigger_type == "state":
+    entity_configs = result.get("entity_configs")
+    if trigger_type in {"state", "numeric_state"} and entity_configs is not None:
+        if not isinstance(entity_configs, dict) or set(entity_configs) != set(entity_ids):
+            raise EventTriggerError("Each selected trigger entity requires its own configuration")
+        normalized_configs = {}
+        for selected_id in entity_ids:
+            raw = entity_configs[selected_id]
+            if not isinstance(raw, dict):
+                raise EventTriggerError("Entity trigger configuration must be an object")
+            entity_kind = raw.get("type", "state")
+            if entity_kind not in {"state", "numeric_state"}:
+                raise EventTriggerError("Entity trigger type must be state or numeric_state")
+            entity_values = {key: value for key, value in raw.items() if key != "type"}
+            entity_values.update({"entity_id": selected_id, "weekdays": result["weekdays"]})
+            normalized = validate_event_trigger(entity_kind, entity_values)
+            normalized_configs[selected_id] = {"type": entity_kind, **{
+                key: value for key, value in normalized.items()
+                if key not in {"entity_id", "entity_ids", "filters", "weekdays"}
+            }}
+        result["entity_configs"] = normalized_configs
+    elif trigger_type == "state":
         attribute = result.get("attribute")
         if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
             raise EventTriggerError("State trigger attribute must be a non-empty string of at most 128 characters")
@@ -75,9 +95,9 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
             if key in result and not isinstance(result[key], str):
                 raise EventTriggerError(f"State trigger '{key}' must be a string")
     elif trigger_type == "numeric_state":
-        if (("above" in result) + ("below" in result)) != 1:
-            raise EventTriggerError("Numeric state trigger requires exactly one of 'above' or 'below'")
-        key = "above" if "above" in result else "below"
+        if sum(key in result for key in ("above", "below", "equal")) != 1:
+            raise EventTriggerError("Numeric state trigger requires exactly one of 'above', 'below' or 'equal'")
+        key = next(key for key in ("above", "below", "equal") if key in result)
         threshold = result[key]
         if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not isfinite(threshold):
             raise EventTriggerError("Numeric threshold must be a finite number")
@@ -314,18 +334,23 @@ class EventTriggerManager:
                 except EventTriggerError:
                     continue
                 for entity_id in config["entity_ids"]:
+                    specific = (config.get("entity_configs") or {}).get(entity_id)
+                    effective_type = specific.get("type", trigger_type) if specific else trigger_type
                     entity_config = dict(config, entity_id=entity_id)
-                    self._triggers.setdefault(entity_id, []).append((automation, trigger.id, trigger_type, entity_config))
+                    if specific:
+                        entity_config.update({key: value for key, value in specific.items() if key != "type"})
+                    self._triggers.setdefault(entity_id, []).append((automation, trigger.id, effective_type, entity_config))
                     entity_ids.add(entity_id)
-                    if trigger_type == "numeric_state":
+                    if effective_type == "numeric_state":
                         current = _numeric_state(self._get_state(entity_id))
-                        threshold = config["above"] if "above" in config else config["below"]
-                        hysteresis = config["hysteresis"]
+                        threshold = next(entity_config[key] for key in ("above", "below", "equal") if key in entity_config)
+                        hysteresis = entity_config["hysteresis"]
                         # At startup, any value on the non-triggered side arms the
                         # first crossing. Hysteresis is used for re-arming after a fire.
                         armed = current is not None and (
-                            current <= threshold if "above" in config
-                            else current >= threshold
+                            current <= threshold if "above" in entity_config
+                            else current >= threshold if "below" in entity_config
+                            else current != threshold
                         )
                         self._numeric[(automation.id, trigger.id, entity_id)] = _NumericState(entity_config, armed)
         if entity_ids:
@@ -367,7 +392,7 @@ class EventTriggerManager:
                 if value is None:
                     continue
                 old_value = _numeric_state(old_state)
-                threshold = runtime.config["above"] if "above" in runtime.config else runtime.config["below"]
+                threshold = next(runtime.config[key] for key in ("above", "below", "equal") if key in runtime.config)
                 hysteresis = runtime.config["hysteresis"]
                 if "above" in runtime.config:
                     if runtime.armed and old_value is not None and old_value <= threshold < value:
@@ -375,11 +400,17 @@ class EventTriggerManager:
                         runtime.armed = False
                     elif not runtime.armed and value <= threshold - hysteresis:
                         runtime.armed = True
-                else:
+                elif "below" in runtime.config:
                     if runtime.armed and old_value is not None and old_value >= threshold > value:
                         matched = True
                         runtime.armed = False
                     elif not runtime.armed and value >= threshold + hysteresis:
+                        runtime.armed = True
+                else:
+                    if runtime.armed and old_value is not None and old_value != threshold and value == threshold:
+                        matched = True
+                        runtime.armed = False
+                    elif not runtime.armed and abs(value - threshold) > hysteresis:
                         runtime.armed = True
             if matched:
                 dispatched_automations.add(automation.id)
