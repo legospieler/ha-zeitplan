@@ -693,14 +693,14 @@ class FrontendContractTests(unittest.TestCase):
         event = card.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         self.assertIn("setupAppleHomeAutomationEditor(dialog, sections)", card)
         self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection])", event)
-        self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", event)
+        self.assertIn("this.setupGuidedSteps(dialog,guidedSections)", event)
+        self.assertIn("const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]", event)
         self.assertIn("zp-automation-home-editor", card)
         self.assertIn("zp-trigger-kind-picker", card)
         self.assertNotIn("zp-automation-presets", event)
         self.assertIn("data-home-role", card)
         self.assertIn("event-weekdays", event)
-        # Keep legacy wizard strings translated for backwards compatibility, but
-        # the event editor itself must not use the old one-step-at-a-time flow.
+        # Guided navigation is shared by presence and device/sensor event editors.
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
             self.assertTrue(translations.get("wizard.step_progress"), locale)
