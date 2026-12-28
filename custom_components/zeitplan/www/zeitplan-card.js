@@ -2488,11 +2488,11 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
     const selectedEntities=new Set(rawActions.map(action=>actionTarget(action).entity_id).filter(Boolean));
     const selectedLabels=new Set(rawActions.map(action=>actionTarget(action).label_id).filter(Boolean));
-    const floorHtml=[...floorGroups.entries()].sort((a,b)=>(floorNames.get(a[0])||this.t('picker.no_floor')).localeCompare(floorNames.get(b[0])||this.t('picker.no_floor'),this.getLocale())).map(([floorId,rooms])=>{
+    const floorHtml=[...floorGroups.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floorId,rooms])=>{
       const floorName=floorId==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floorId)||floorId;
       const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([areaId,items])=>{
         const roomName=areaId==='__no_area__'?this.t('picker.no_area'):areaNames.get(areaId)||areaId;
-        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-target-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+items.length+'</small></label><div class="zp-target-selection-entities">'+items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale())).map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-target-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(this._hass.states[item.id]?.state||'')+'</small></label>').join('')+'</div></div>';
+        return '<details class="zp-target-selection-room"><summary class="zp-target-selection-room-head"><b>'+esc(roomName)+'</b><small>'+items.length+'</small></summary><div class="zp-target-selection-entities">'+items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale())).map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-target-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(this._hass.states[item.id]?.state||'')+'</small></label>').join('')+'</div></details>';
       }).join('');
       return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((n,items)=>n+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
     }).join('');
@@ -2502,12 +2502,6 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     selectionTree.innerHTML=floorHtml+(canSelectLabels?'<details class="zp-target-selection-floor zp-target-selection-labels" open><summary><b>'+esc(this.t('automation.target_labels_floor'))+'</b><small>'+availableLabels.length+'</small></summary><div class="zp-target-selection-entities">'+(labelsHtml||'<p class="muted-note">'+esc(this.t('target.no_label_members'))+'</p>')+'</div></details>':'');
     selectionTree.querySelectorAll('[data-target-entity]').forEach(input=>input.onchange=()=>{if(input.checked)addSelectedTarget('entity',input.dataset.targetEntity);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(item=>!item.dataset.labelId&&item.dataset.entity===input.dataset.targetEntity);row?.remove();bindActionOrder();}});
     selectionTree.querySelectorAll('[data-target-label]').forEach(input=>input.onchange=()=>{if(input.checked)addSelectedTarget('label',input.dataset.targetLabel);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(item=>item.dataset.labelId===input.dataset.targetLabel);row?.remove();bindActionOrder();}});
-    selectionTree.querySelectorAll('[data-target-room]').forEach(input=>input.onchange=()=>{
-      const [floorId,areaId]=input.dataset.targetRoom.split('|');
-      const room= floorGroups.get(floorId)?.get(areaId)||[];
-      room.forEach(item=>{const control=selectionTree.querySelector('[data-target-entity="'+CSS.escape(item.id)+'"]');if(control){control.checked=input.checked;if(input.checked)addSelectedTarget('entity',item.id);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(target=>!target.dataset.labelId&&target.dataset.entity===item.id);row?.remove();}}});
-      bindActionOrder();
-    });
     dialog.querySelector('#event-add-action').hidden=true;
     bindActionRows();
     dialog.querySelector('#event-add-action').onclick=()=>{
