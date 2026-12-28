@@ -2431,7 +2431,8 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         toggle('[data-trigger-numeric-enabled]','[data-trigger-numeric-fields]');
         const colorPicker=row.querySelector('[data-trigger-color-picker]');
         if(colorPicker){
-          colorPicker.value=JSON.parse(colorPicker.getAttribute('value')||'null')||currentColor;
+          colorPicker.value=JSON.parse(colorPicker.getAttribute('value')||'null')||[0,1];
+          colorPicker.addEventListener('value-changed',event=>{if(Array.isArray(event.detail?.value))row.dataset.triggerColorValue=JSON.stringify(event.detail.value);});
         }
         const colorTempSlider=row.querySelector('[data-trigger-color-temp]');
         if(colorTempSlider){
@@ -2469,7 +2470,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const colorEnabled=row.querySelector('[data-trigger-color-enabled]');
         if(colorEnabled?.checked){
           const picker=row.querySelector('[data-trigger-color-picker]');
-          const value=picker?.value;
+          let value;try{value=JSON.parse(row.dataset.triggerColorValue||picker?.getAttribute('value')||'null');}catch(_){value=null;}
           if(validate&&(!Array.isArray(value)||value.length!==2||!value.every(item=>Number.isFinite(Number(item)))))throw new Error(this.t('automation.trigger_rule_required'));
           if(Array.isArray(value)&&value.length===2)rules.push({type:'state',attribute:'hs_color',to:JSON.stringify(value.map(Number))});
         }
