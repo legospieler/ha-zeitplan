@@ -170,6 +170,35 @@ class TriggerValidationTests(unittest.TestCase):
             with self.subTest(config=config), self.assertRaises(triggers.EventTriggerError):
                 triggers.validate_event_trigger("presence", config)
 
+    def test_multiple_device_and_sensor_triggers_have_independent_configs(self):
+        result = triggers.validate_event_trigger("state", {
+            "entity_ids": ["light.living_room", "sensor.temperature"],
+            "entity_configs": {
+                "light.living_room": {"type": "state", "from": "off", "to": "on"},
+                "sensor.temperature": {"type": "numeric_state", "above": 22, "hysteresis": 1},
+            },
+        })
+        self.assertEqual(result["entity_configs"]["light.living_room"]["type"], "state")
+        self.assertEqual(result["entity_configs"]["sensor.temperature"]["above"], 22.0)
+        self.assertEqual(result["entity_configs"]["sensor.temperature"]["hysteresis"], 1.0)
+        with self.assertRaises(triggers.EventTriggerError):
+            triggers.validate_event_trigger("state", {
+                "entity_ids": ["light.living_room", "sensor.temperature"],
+                "entity_configs": {"light.living_room": {"type": "state", "to": "on"}},
+            })
+
+    def test_numeric_equal_operator_validates(self):
+        result = triggers.validate_event_trigger("numeric_state", {
+            "entity_id": "sensor.temperature", "equal": 21.5, "hysteresis": 0.5
+        })
+        self.assertEqual(result["equal"], 21.5)
+        self.assertEqual(result["hysteresis"], 0.5)
+        with self.assertRaises(triggers.EventTriggerError):
+            triggers.validate_event_trigger("numeric_state", {
+                "entity_id": "sensor.temperature", "equal": 21, "above": 20
+            })
+
+
 class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)
@@ -247,6 +276,40 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.fire("sensor.humidity", state("41"), state("46"))
         await self.fire("sensor.humidity", state("46"), state("39"))
         self.assertEqual(len(self.dispatches), 2)
+
+    async def test_numeric_equal_fires_once_and_rearms_after_hysteresis(self):
+        self.current_states["sensor.target"] = state("19")
+        self.automations = [automation("numeric_state", {
+            "entity_id": "sensor.target", "equal": 20, "hysteresis": 1
+        })]
+        self.manager.start()
+        await self.fire("sensor.target", state("19"), state("20"))
+        await self.fire("sensor.target", state("20"), state("20.5"))
+        await self.fire("sensor.target", state("20.5"), state("20"))
+        await self.fire("sensor.target", state("20"), state("18.5"))
+        await self.fire("sensor.target", state("18.5"), state("20"))
+        self.assertEqual(len(self.dispatches), 2)
+
+    async def test_mixed_entity_trigger_configs_dispatch_independently(self):
+        self.current_states.update({
+            "light.living_room": state("off"),
+            "sensor.temperature": state("20"),
+        })
+        self.automations = [automation("state", {
+            "entity_ids": ["light.living_room", "sensor.temperature"],
+            "entity_configs": {
+                "light.living_room": {"type": "state", "from": "off", "to": "on"},
+                "sensor.temperature": {"type": "numeric_state", "above": 22, "hysteresis": 1},
+            },
+        })]
+        self.manager.start()
+        await self.fire("light.living_room", state("off"), state("on"))
+        await self.fire("sensor.temperature", state("20"), state("23"))
+        self.assertEqual(len(self.dispatches), 2)
+        self.assertEqual(
+            [item[3]["trigger_type"] for item in self.dispatches],
+            ["state", "numeric_state"],
+        )
 
     async def test_presence_arrival_departure_and_zone_entry(self):
         self.automations = [
