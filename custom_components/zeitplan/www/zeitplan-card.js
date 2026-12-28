@@ -1109,10 +1109,10 @@ class ZeitplanCard extends HTMLElement {
   setupAppleHomeAutomationEditor(dialog, sections) {
     const hideTriggerKindPicker=dialog.dataset.hideTriggerKindPicker==='true';
     dialog.classList.add('zp-automation-home-editor');
-    const [trigger,targets,actions,days,name,conditions]=sections;
-    const roles=[
-      [trigger,'when'],[targets,'targets'],[actions,'do'],[days,'schedule'],[name,'name'],[conditions,'conditions'],
-    ];
+    const [trigger,second,third,fourth,fifth,sixth,seventh]=sections;
+    const roles=sections.length>6
+      ?[[trigger,'when'],[second,'when-config'],[third,'targets'],[fourth,'do'],[fifth,'schedule'],[sixth,'name'],[seventh,'conditions']]
+      :[[trigger,'when'],[second,'targets'],[third,'do'],[fourth,'schedule'],[fifth,'name'],[sixth,'conditions']];
     roles.forEach(([section,role])=>{
       if(!section)return;
       section.dataset.homeRole=role;
