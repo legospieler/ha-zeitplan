@@ -1238,18 +1238,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const targetCount=d.querySelectorAll('#targets > .target-edit').length;
       const conditionCount=Number(d.querySelector('#presenceEnabled')?.checked||false)+Number((d.querySelector('#vacationMode')?.value||'none')!=='none')+Number(d.querySelector('#binaryEnabled')?.checked||false)+Number(d.querySelector('#calendarEnabled')?.checked||false)+Number(d.querySelector('#seasonEnabled')?.checked||false);
       const summary=d.querySelector('#schedule-summary');
-      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.annual'),targets:targetCount,actionSummary:this.actionSummary(d),conditions:conditionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
+      if(summary)summary.textContent=this.t('editor.summary_schedule',{time,days:repeat==='weekly'?(selectedDays.join(', ')||this.t('editor.no_days')):this.t(repeat==='once'?'editor.once':'editor.repeat'),targets:targetCount,actionSummary:this.actionSummary(d),conditions:conditionCount,conditionText:conditionCount?this.t('editor.conditions_active',{count:conditionCount}):this.t('editor.no_conditions')});
     };
-    d.querySelectorAll('[data-schedule-preset]').forEach(button=>button.onclick=()=>{
-      const preset=button.dataset.schedulePreset;
-      d.querySelector('[name="repeat"][value="weekly"]').checked=true;
-      d.querySelectorAll('[data-day]').forEach(input=>input.checked=preset==='daily'||preset==='sunrise'||preset==='sunset'?[0,1,2,3,4,5,6].includes(Number(input.dataset.day)):preset==='weekday'?[0,1,2,3,4].includes(Number(input.dataset.day)):[5,6].includes(Number(input.dataset.day)));
-      if(preset==='sunset'||preset==='sunrise'){d.querySelector('#type').value=preset;d.querySelector('[name="timeType"][value="'+preset+'"]').checked=true;}
-      else {d.querySelector('#type').value='fixed';d.querySelector('[name="timeType"][value="fixed"]').checked=true;d.querySelector('#time').value=preset==='weekend'?'09:00':preset==='daily'?'08:00':'07:00';}
-      d.querySelector('#type').dispatchEvent(new Event('change',{bubbles:true}));
-      d.querySelector('[name="repeat"][value="weekly"]').dispatchEvent(new Event('change',{bubbles:true}));
-      updateScheduleSummary();
-    });
     d.addEventListener('change',updateScheduleSummary);
     d.addEventListener('input',updateScheduleSummary);
     d.addEventListener('click',updateScheduleSummary);
