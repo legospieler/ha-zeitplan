@@ -2011,7 +2011,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const dialog=this.querySelector('#event-dialog'),current=item?JSON.parse(JSON.stringify(item)):null;
     dialog.classList.add('zp-home-editor');
     const trigger=current?.triggers?.[0]||{id:uid(),type:preset==='presence'?'presence':'state',config:{}},c=trigger.config||{};
-    const rawActions=current?.actions?.length?current.actions:[{id:uid(),type:'service',config:{target:{entity_id:'',service:'homeassistant.turn_on',service_data:{}}}}];
+    const rawActions=current?.actions?.length?current.actions:[];
     const actionTarget=action=>{
       const config=action.config||{};
       if(config.target)return config.target;
@@ -2109,7 +2109,13 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     // Older numeric-state automations now use the same transition editor.
     type.value=trigger.type==='numeric_state'?'state':trigger.type;
     modeSelect.value='simple';
-    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
+    const targetSelectionSection=dialog.ownerDocument.createElement('section');
+    targetSelectionSection.className='editor-section automation-target-selection';
+    targetSelectionSection.id='event-target-selection';
+    targetSelectionSection.innerHTML='<h4>'+esc(this.t('automation.step_targets'))+'</h4><p class="muted-note">'+esc(this.t('automation.target_selection_help'))+'</p><div class="zp-target-selection-tree"></div>';
+    actionSection.before(targetSelectionSection);
+    actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
+    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
     const updateEventSummary=()=>{
@@ -2378,7 +2384,63 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         row.querySelector('[data-action-down]').onclick=()=>{const next=row.nextElementSibling;if(next)row.parentElement.insertBefore(next,row);bindActionOrder();};
       });
       bindActionOrder();
+      const selectedKeys=new Set([...dialog.querySelectorAll('[data-target-entity]:checked')].map(input=>'entity:'+input.dataset.targetEntity));
+      dialog.querySelectorAll('[data-target-label]:checked').forEach(input=>selectedKeys.add('label:'+input.dataset.targetLabel));
+      dialog.querySelectorAll('#targets > .target-edit').forEach(row=>{
+        const key=row.dataset.labelId?'label:'+row.dataset.labelId:'entity:'+row.dataset.entity;
+        const checkbox=dialog.querySelector(row.dataset.labelId?'[data-target-label="'+CSS.escape(row.dataset.labelId)+'"]':'[data-target-entity="'+CSS.escape(row.dataset.entity)+'"]');
+        if(checkbox)checkbox.checked=true;
+      });
+      dialog.querySelectorAll('#targets > .target-edit').forEach(row=>{
+        row.querySelector('.remove').onclick=()=>{row.remove();this.renumberTargets();bindActionOrder();refreshTargetSelection();};
+      });
     };
+    const refreshTargetSelection=()=>{
+      const keys=new Set([...dialog.querySelectorAll('#targets > .target-edit')].map(row=>row.dataset.labelId?'label:'+row.dataset.labelId:'entity:'+row.dataset.entity));
+      dialog.querySelectorAll('[data-target-entity]').forEach(input=>input.checked=keys.has('entity:'+input.dataset.targetEntity));
+      dialog.querySelectorAll('[data-target-label]').forEach(input=>input.checked=keys.has('label:'+input.dataset.targetLabel));
+    };
+    const addSelectedTarget=(kind,value)=>{
+      const exists=[...dialog.querySelectorAll('#targets > .target-edit')].some(row=>(kind==='label'?row.dataset.labelId===value:!row.dataset.labelId&&row.dataset.entity===value));
+      if(exists)return;
+      const target=kind==='label'?{label_id:value}:{entity_id:value};
+      dialog.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor(target));
+      const added=dialog.querySelector('#targets > .target-edit:last-child');added.dataset.actionId=uid();added.dataset.continueOnError='false';
+      bindActionRows();
+    };
+    const selectionTree=targetSelectionSection.querySelector('.zp-target-selection-tree');
+    const controllableTargets=entityOptions.filter(item=>this.targetActions(item.id).length>0);
+    const floorGroups=new Map();
+    controllableTargets.forEach(item=>{
+      const floorId=item.floor||'__no_floor__',areaId=item.area||'__no_area__';
+      if(!floorGroups.has(floorId))floorGroups.set(floorId,new Map());
+      const rooms=floorGroups.get(floorId);
+      if(!rooms.has(areaId))rooms.set(areaId,[]);
+      rooms.get(areaId).push(item);
+    });
+    const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
+    const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
+    const selectedEntities=new Set(rawActions.map(action=>actionTarget(action).entity_id).filter(Boolean));
+    const selectedLabels=new Set(rawActions.map(action=>actionTarget(action).label_id).filter(Boolean));
+    const floorHtml=[...floorGroups.entries()].sort((a,b)=>(floorNames.get(a[0])||this.t('picker.no_floor')).localeCompare(floorNames.get(b[0])||this.t('picker.no_floor'),this.getLocale())).map(([floorId,rooms])=>{
+      const floorName=floorId==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floorId)||floorId;
+      const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([areaId,items])=>{
+        const roomName=areaId==='__no_area__'?this.t('picker.no_area'):areaNames.get(areaId)||areaId;
+        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-target-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+items.length+'</small></label><div class="zp-target-selection-entities">'+items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale())).map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-target-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(this._hass.states[item.id]?.state||'')+'</small></label>').join('')+'</div></div>';
+      }).join('');
+      return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((n,items)=>n+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
+    }).join('');
+    const labelsHtml=(this.data?.labels||[]).map(label=>'<label class="zp-target-selection-entity"><input type="checkbox" data-target-label="'+esc(label.label_id)+'" '+(selectedLabels.has(label.label_id)?'checked':'')+'><span>'+esc(label.name)+'</span><small>'+Object.values(this.data?.entity_labels||{}).filter(ids=>Array.isArray(ids)&&ids.includes(label.label_id)).length+' '+esc(this.t('picker.entities'))+'</small></label>').join('');
+    selectionTree.innerHTML=floorHtml+'<details class="zp-target-selection-floor zp-target-selection-labels" open><summary><b>'+esc(this.t('automation.target_labels_floor'))+'</b><small>'+(this.data?.labels||[]).length+'</small></summary><div class="zp-target-selection-entities">'+(labelsHtml||'<p class="muted-note">'+esc(this.t('target.no_labels'))+'</p>')+'</div></details>';
+    selectionTree.querySelectorAll('[data-target-entity]').forEach(input=>input.onchange=()=>{if(input.checked)addSelectedTarget('entity',input.dataset.targetEntity);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(item=>!item.dataset.labelId&&item.dataset.entity===input.dataset.targetEntity);row?.remove();bindActionOrder();}});
+    selectionTree.querySelectorAll('[data-target-label]').forEach(input=>input.onchange=()=>{if(input.checked)addSelectedTarget('label',input.dataset.targetLabel);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(item=>item.dataset.labelId===input.dataset.targetLabel);row?.remove();bindActionOrder();}});
+    selectionTree.querySelectorAll('[data-target-room]').forEach(input=>input.onchange=()=>{
+      const [floorId,areaId]=input.dataset.targetRoom.split('|');
+      const room= floorGroups.get(floorId)?.get(areaId)||[];
+      room.forEach(item=>{const control=selectionTree.querySelector('[data-target-entity="'+CSS.escape(item.id)+'"]');if(control){control.checked=input.checked;if(input.checked)addSelectedTarget('entity',item.id);else{const row=[...dialog.querySelectorAll('#targets > .target-edit')].find(target=>!target.dataset.labelId&&target.dataset.entity===item.id);row?.remove();}}});
+      bindActionOrder();
+    });
+    dialog.querySelector('#event-add-action').hidden=true;
     bindActionRows();
     dialog.querySelector('#event-add-action').onclick=()=>{
       dialog.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));
