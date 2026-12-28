@@ -749,7 +749,7 @@ class FrontendContractTests(unittest.TestCase):
             self.assertNotIn(method, automation_class)
         self.assertIn("await refreshAllZeitplanCards();", base_class)
 
-    def test_creation_wizard_has_only_the_four_requested_top_level_categories(self):
+    def test_creation_wizard_has_only_the_three_requested_top_level_categories(self):
         card = JS.read_text(encoding="utf-8")
         start = card.index("  openCreationWizard() {")
         end = card.index("  setupAppleHomeAutomationEditor", start)
