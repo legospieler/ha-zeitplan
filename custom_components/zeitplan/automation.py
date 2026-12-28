@@ -182,7 +182,24 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
             raise AutomationError('Execution time window must be an object')
         start = time_window.get('start')
         end = time_window.get('end')
-        time_pattern = re.compile(r'^(?:[01]\d|2[0-3]):[0-5]\d
+        def valid_time(value: Any) -> bool:
+            if not isinstance(value, str) or len(value) != 5 or value[2] != ':':
+                return False
+            hour, minute = value.split(':')
+            return (
+                hour.isdigit() and minute.isdigit()
+                and 0 <= int(hour) <= 23 and 0 <= int(minute) <= 59
+            )
+        if not valid_time(start):
+            raise AutomationError('Execution time window start must be HH:MM')
+        if not valid_time(end):
+            raise AutomationError('Execution time window end must be HH:MM')
+        if start == end:
+            raise AutomationError('Execution time window start and end must differ')
+        normalized_execution['time_window'] = {'start': start, 'end': end}
+    execution = normalized_execution
+
+
     return AutomationDefinition(
         id=automation_id,
         name=name,
