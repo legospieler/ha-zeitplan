@@ -193,6 +193,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("getZeitplanEntityPickerDialog(this,parent)", self.source)
         self.assertIn("openZeitplanEntityPicker(this,dialog,{", self.source)
         self.assertIn("dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker", self.source)
+        self.assertIn("#event-pick-entities:not([hidden]){", self.source)
+        self.assertIn("dialog.querySelector('#event-pick-entities').hidden=presenceSelection", self.source)
         self.assertIn("this.t('automation.trigger_entities')", self.source)
         self.assertNotIn("this.t('automation.trigger_entities')+' ('+values.length+')'", self.source)
         self.assertIn("button.onclick=()=>this.openTargetPicker(row)", self.source)
