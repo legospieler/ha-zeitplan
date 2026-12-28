@@ -408,7 +408,9 @@ class AutomationManagementCardTests(unittest.TestCase):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
             "async refreshAll()", 1
         )[0]
-        self.assertIn("automation.presence_general", editor)
+        self.assertNotIn("automation.presence_general", editor)
+        self.assertNotIn("automation.trigger_entities", editor)
+        self.assertNotIn("<small>'+esc(item.entity_id)+'</small>", editor)
         self.assertIn("['zone_change','automation.zone_change']", editor)
         self.assertIn("automation.any_zone", editor)
         self.assertIn("automation.arrival_zone", editor)
