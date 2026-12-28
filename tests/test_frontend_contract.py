@@ -210,6 +210,18 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
 
+    def test_trigger_picker_includes_ungrouped_entities_and_applies_entity_category(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
+            "  openPresenceTrackerPicker(", 1
+        )[0]
+        self.assertIn("includeUngrouped = false", picker)
+        self.assertIn("includeUngrouped || presenceOnly || !(data.groups || []).length", picker)
+        self.assertIn("if (domains.length && !domains.includes(domain)) return false", picker)
+        self.assertIn("includeUngrouped:!presence", trigger_picker)
+
 
     def test_execution_log_error_and_conflict_statuses_are_red(self):
         self.assertIn('class="history-status', self.source)
