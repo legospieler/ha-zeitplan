@@ -570,7 +570,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
-        self.assertIn("openEditor(existing)", self.source)
+        self.assertIn("openEditor(existing, initialTimeType=null)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
         event_editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1]
         self.assertIn("this.openTriggerEntityPicker(", event_editor)
