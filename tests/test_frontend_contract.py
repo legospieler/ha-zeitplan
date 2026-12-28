@@ -619,20 +619,18 @@ class FrontendContractTests(unittest.TestCase):
                 self.assertTrue(translations.get(key), (locale, key))
 
 
-    def test_action_picker_includes_all_registered_home_assistant_actions(self):
+    def test_action_picker_uses_curated_device_actions(self):
         card = JS.read_text(encoding="utf-8")
-        for token in ("targetActionsPreset", "const registered=this._hass?.services||{}",
-                      "description?.fields", "description?.name", "description?.target",
-                      "const nativeFields=Object.entries(fields)", "selectorType",
-                      "type:'fields'", "actionSelectorHtml", "readActionFieldValues"):
-            self.assertIn(token, card)
+        actions = card.split("  targetActions(entityId, includeGeneric = true) {", 1)[1].split(
+            "  actionSummary(container) {", 1
+        )[0]
+        self.assertIn("this.targetActionsPreset(entityId,includeGeneric)", actions)
+        self.assertIn("registered[domain]?.[name]", actions)
+        self.assertNotIn("Object.entries(registered)", actions)
+        self.assertNotIn("const extra=", actions)
+        self.assertIn("actionSelectorHtml(field", card)
+        self.assertIn("readActionFieldValues", card)
         self.assertNotIn("type:'json',key:'__service_data'", card)
-        for locale in ("de", "en"):
-            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            self.assertTrue(translations.get("target.field_required"), (locale, "target.field_required"))
-
-
-
     def test_home_assistant_selectors_render_native_controls_and_serialize_values(self):
         card = JS.read_text(encoding="utf-8")
         for token in (
@@ -647,18 +645,16 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("data-action-field", card)
         self.assertIn("data-duration-part", card)
 
-    def test_action_picker_filters_registered_actions_by_entity_target(self):
+    def test_action_picker_does_not_append_integration_specific_services(self):
         card = JS.read_text(encoding="utf-8")
-        for token in (
-            "const registered=this._hass?.services||{}",
-            "description?.target?.entity",
-            "description?.response?.optional===false",
-            "allowedDomains.includes(entityDomain)",
-            "allowedFieldDomains.includes(entityDomain)",
-            "return [...presets,...extra]",
-        ):
-            self.assertIn(token, card)
-
+        actions = card.split("  targetActions(entityId, includeGeneric = true) {", 1)[1].split(
+            "  actionSummary(container) {", 1
+        )[0]
+        self.assertIn("targetActionsPreset(entityId,includeGeneric)", actions)
+        self.assertIn("registered[domain]?.[name]", actions)
+        self.assertNotIn("description?.target?.entity", actions)
+        self.assertNotIn("description?.fields", actions)
+        self.assertNotIn("return [...presets,...extra]", actions)
     def test_live_summaries_describe_selected_actions(self):
         for token in (
             "actionSummary(container)",
