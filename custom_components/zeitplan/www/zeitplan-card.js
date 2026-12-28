@@ -1554,7 +1554,9 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       const currentLabels=new Set([...targetContainer.querySelectorAll(':scope > .target-edit')].map(row=>row.dataset.labelId).filter(Boolean));
       entityIds.forEach(id=>{
         if(currentEntities.has(id))return;
-        const action=this.targetActions(id)[0];
+        const actions=this.targetActions(id),domain=id.split('.')[0],state=this._hass?.states?.[id]?.state;
+        const stateService=state==='on'?domain+'.turn_on':state==='off'?domain+'.turn_off':state==='open'?'cover.open_cover':state==='closed'?'cover.close_cover':null;
+        const action=actions.find(item=>item.service===stateService)||actions[0];
         let serviceData={};
         if(action?.field){
           if(action.field.type==='fields')serviceData=Object.fromEntries(action.field.fields.filter(field=>field.defaultValue!==undefined).map(field=>[field.key,field.defaultValue]));
@@ -1605,7 +1607,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         : attrs.brightness!=null||(Number(attrs.supported_features||0)&1)!==0;
       return supportsBrightness
         ? [
-            number('light.turn_on',this.t('action.turn_on_brightness'),'brightness_pct',1,100,1,100),
+            number('light.turn_on',this.t('action.turn_on_brightness'),'brightness_pct',1,100,1,attrs.brightness_pct??(attrs.brightness!=null?Math.round(Number(attrs.brightness)/255*100):100)),
             plain('light.turn_off',this.t('action.turn_off'))
           ]
         : [
