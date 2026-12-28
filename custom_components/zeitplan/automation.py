@@ -176,6 +176,93 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
         if not isinstance(period, str) or period not in {'minute', 'hour', 'day', 'month'}:
             raise AutomationError('Execution limit period must be minute, hour, day or month')
         normalized_execution.update({'max_runs': max_runs, 'period': period})
+    time_window = execution.get('time_window')
+    if time_window is not None:
+        if not isinstance(time_window, dict):
+            raise AutomationError('Execution time window must be an object')
+        start = time_window.get('start')
+        end = time_window.get('end')
+        time_pattern = re.compile(r'^(?:[01]\d|2[0-3]):[0-5]\d
+    return AutomationDefinition(
+        id=automation_id,
+        name=name,
+        automation_type=automation_type,
+        enabled=enabled,
+        triggers=tuple(triggers),
+        conditions=deepcopy(conditions),
+        actions=tuple(actions),
+        source=deepcopy(source),
+        execution=execution,
+        schema_version=version,
+    )
+
+
+def schedule_to_automation(schedule: dict[str, Any]) -> AutomationDefinition:
+    """Expose a legacy schedule as a shared automation without changing its data.
+
+    The complete legacy schedule is retained in the time trigger config.  Target
+    dictionaries are carried verbatim as legacy_schedule_target actions so that
+    label resolution, service validation, ordering and continue_on_error remain
+    owned by the existing execution path until a later dispatcher migration.
+    """
+    if not isinstance(schedule, dict):
+        raise AutomationError("Legacy schedule must be an object")
+    schedule_id = _require_id(schedule.get("id"), "Legacy schedule")
+    name = schedule.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise AutomationError("Legacy schedule name is required")
+    targets = schedule.get("targets")
+    if not isinstance(targets, list) or not targets:
+        raise AutomationError("Legacy schedule requires at least one target")
+
+    trigger = AutomationTrigger(
+        id=f"{schedule_id}:time",
+        type="time",
+        config={"legacy_schedule": deepcopy(schedule)},
+    )
+    actions = tuple(
+        AutomationAction(
+            id=f"{schedule_id}:target:{index}",
+            type="legacy_schedule_target",
+            config={"target": deepcopy(target)},
+        )
+        for index, target in enumerate(targets)
+    )
+    return validate_automation({
+        "schema_version": AUTOMATION_SCHEMA_VERSION,
+        "id": schedule_id,
+        "name": name,
+        "type": "schedule",
+        "enabled": schedule.get("enabled", True),
+        "triggers": [trigger.to_dict()],
+        "conditions": deepcopy(schedule.get("condition")),
+        "actions": [item.to_dict() for item in actions],
+        "source": {"kind": "legacy_schedule", "schedule_id": schedule_id},
+        "execution": deepcopy(schedule.get("execution", {})),
+    })
+
+
+def schedules_to_automations(schedules: list[dict[str, Any]]) -> list[AutomationDefinition]:
+    """Adapt a collection of legacy schedules, rejecting duplicate stable IDs."""
+    if not isinstance(schedules, list):
+        raise AutomationError("Legacy schedules must be a list")
+    result: list[AutomationDefinition] = []
+    seen: set[str] = set()
+    for schedule in schedules:
+        automation = schedule_to_automation(schedule)
+        if automation.id in seen:
+            raise AutomationError(f"Duplicate legacy schedule identifier: {automation.id}")
+        seen.add(automation.id)
+        result.append(automation)
+    return result
+)
+        if not isinstance(start, str) or not time_pattern.fullmatch(start):
+            raise AutomationError('Execution time window start must be HH:MM')
+        if not isinstance(end, str) or not time_pattern.fullmatch(end):
+            raise AutomationError('Execution time window end must be HH:MM')
+        if start == end:
+            raise AutomationError('Execution time window start and end must differ')
+        normalized_execution['time_window'] = {'start': start, 'end': end}
     execution = normalized_execution
 
     return AutomationDefinition(
