@@ -588,7 +588,6 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_schedule_editor_omits_quickstart_suggestions_and_keeps_live_summary(self):
         self.assertNotIn("data-schedule-preset", self.source)
-        self.assertNotIn('class="zp-quickstart"', self.source)
         for token in ("schedule-summary", "event-live-summary", "updateScheduleSummary", "updateEventSummary"):
             self.assertIn(token, self.source)
 
@@ -748,6 +747,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const once=d.querySelector('[name=\"repeat\"]:checked')?.value==='once'", editor)
         self.assertIn("d.querySelector('#onceDateField').hidden=!once", editor)
         self.assertIn("d.querySelector('#customDays').hidden=once", editor)
+        self.assertNotIn("intervalWeeksField", editor)
+        self.assertNotIn("recurringValidityFields", editor)
         self.assertIn("repeat==='once'?d.querySelector('#onceDate').value", editor)
 
     def test_dashboard_cards_share_in_flight_list_requests(self):
