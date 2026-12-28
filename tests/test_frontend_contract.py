@@ -586,26 +586,21 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("profile?.permissions?.view", entities_card)
         self.assertIn("zeitplan/automation/list", entities_card)
 
-    def test_creation_editors_offer_quickstart_templates_and_live_summaries(self):
-        for token in ("data-schedule-preset", "data-presence-preset", "schedule-summary",
-                      "event-live-summary", "updateScheduleSummary", "updateEventSummary"):
+    def test_schedule_editor_omits_quickstart_suggestions_and_keeps_live_summary(self):
+        self.assertNotIn("data-schedule-preset", self.source)
+        self.assertNotIn('class="zp-quickstart"', self.source)
+        for token in ("schedule-summary", "event-live-summary", "updateScheduleSummary", "updateEventSummary"):
             self.assertIn(token, self.source)
-        for locale in ("de", "en"):
-            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("editor.quickstart", "editor.quickstart_weekday", "editor.quickstart_weekend",
-                        "editor.quickstart_sunset", "editor.summary_schedule", "editor.summary_event"):
-                self.assertTrue(translations.get(key), (locale, key))
 
     def test_creation_assistant_has_templates_action_guidance_and_optional_conditions(self):
-        for token in ("data-schedule-preset=\"daily\"", "data-schedule-preset=\"sunrise\"",
-                      "data-event-preset=\"state\"", "target.choose_first",
+        for token in ("data-event-preset=\"state\"", "target.choose_first",
                       "target.what_should_happen", "editor.optional_conditions",
                       "editor.conditions_active", "updateScheduleSummary", "updateEventSummary",
                       "daySummary", "data-event-days", "selectedEntityValues.delete(input.value);updateTriggerSelection();"):
             self.assertIn(token, self.source)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("editor.quickstart_daily", "editor.quickstart_sunrise", "editor.optional_conditions",
+            for key in ("editor.optional_conditions",
                         "editor.conditions_active", "editor.no_conditions", "editor.days_every", "editor.days_weekdays", "editor.days_weekend", "automation.template_state",
                         "target.what_should_happen", "target.choose_first"):
                 self.assertTrue(translations.get(key), (locale, key))
@@ -741,6 +736,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const updateTimeFields=()=>", self.source)
         self.assertIn("d.querySelector('#sunOffsetField').hidden=fixed", self.source)
         self.assertIn("d.querySelector('#fixedTimeField').hidden=!fixed", self.source)
+
+
+    def test_schedule_editor_offers_repeat_or_once_with_all_weekdays_selected_by_default(self):
+        card = JS.read_text(encoding="utf-8")
+        editor = card.split("  openEditor(existing) {", 1)[1].split("  targetEditor(t)", 1)[0]
+        self.assertIn('name="repeat" value="weekly"', editor)
+        self.assertIn('name="repeat" value="once"', editor)
+        self.assertNotIn('name="repeat" value="annual"', editor)
+        self.assertIn("const days=s.weekdays||[0,1,2,3,4,5,6]", editor)
+        self.assertIn("const once=d.querySelector('[name=\"repeat\"]:checked')?.value==='once'", editor)
+        self.assertIn("d.querySelector('#onceDateField').hidden=!once", editor)
+        self.assertIn("d.querySelector('#customDays').hidden=once", editor)
+        self.assertIn("repeat==='once'?d.querySelector('#onceDate').value", editor)
 
     def test_dashboard_cards_share_in_flight_list_requests(self):
         self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
