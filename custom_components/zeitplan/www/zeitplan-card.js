@@ -1072,7 +1072,6 @@ class ZeitplanCard extends HTMLElement {
       ['time','◷','wizard.category_time','wizard.category_time_hint'],
       ['presence','⌖','wizard.category_presence','wizard.category_presence_hint'],
       ['device','◉','wizard.category_device','wizard.category_device_hint'],
-      ['sensor','⌁','wizard.category_sensor','wizard.category_sensor_hint'],
     ];
     dialog.innerHTML='<form method="dialog" class="zp-wizard-content">'+
       '<div class="editor-title"><div><h3>'+esc(this.t('wizard.title'))+'</h3>'+
@@ -1094,7 +1093,6 @@ class ZeitplanCard extends HTMLElement {
       dialog.remove();
       if(selected==='time')this.openEditor();
       else if(selected==='presence')this.openEventEditor(null,'presence');
-      else if(selected==='sensor')this.openEventEditor(null,'sensor');
       else if(selected==='device')this.openEventEditor(null,'device');
     }));
     dialog.showModal();
@@ -2298,7 +2296,59 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       };
       renderControl('event-from',previousFrom);renderControl('event-to',previousTo);
     };
+    const entityTriggerConfigs=JSON.parse(JSON.stringify(c.entity_configs||{}));
+    const renderEntityTriggerConfigs=()=>{
+      const container=dialog.querySelector('#event-entity-configs');
+      if(!container)return;
+      const ids=[...selectedEntityValues];
+      ids.forEach(id=>{
+        if(entityTriggerConfigs[id])return;
+        const oldKind=trigger.type==='numeric_state'?'numeric_state':'state';
+        const raw=this._hass.states[id]?.state;
+        const numeric=oldKind==='numeric_state'||(id.startsWith('sensor.')&&raw!==undefined&&raw!==null&&String(raw).trim()!==''&&Number.isFinite(Number(raw)));
+        const config={type:numeric?'numeric_state':'state'};
+        if(oldKind==='numeric_state'&&c.above!==undefined)Object.assign(config,{above:c.above,hysteresis:c.hysteresis||0});
+        else if(oldKind==='numeric_state'&&c.below!==undefined)Object.assign(config,{below:c.below,hysteresis:c.hysteresis||0});
+        else if(oldKind==='state'){if(c.from!==undefined)config.from=c.from;if(c.to!==undefined)config.to=c.to;if(c.attribute)config.attribute=c.attribute;}
+        entityTriggerConfigs[id]=config;
+      });
+      Object.keys(entityTriggerConfigs).forEach(id=>{if(!selectedEntityValues.has(id))delete entityTriggerConfigs[id];});
+      container.innerHTML=ids.map(id=>{
+        const state=this._hass.states[id],name=state?.attributes?.friendly_name||id,config=entityTriggerConfigs[id]||{type:'state'};
+        const numeric=config.type==='numeric_state';
+        const direction=config.above!==undefined?'above':config.below!==undefined?'below':config.equal!==undefined?'equal':'above';
+        const threshold=config[direction]??'';
+        return '<article class="zp-trigger-entity-config" data-trigger-config-entity="'+esc(id)+'"><div class="zp-trigger-entity-heading"><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div><label>'+esc(this.t('automation.trigger_value_type'))+'</label><select data-trigger-config-kind><option value="state" '+(!numeric?'selected':'')+'>'+esc(this.t('automation.trigger_state_value'))+'</option><option value="numeric_state" '+(numeric?'selected':'')+'>'+esc(this.t('automation.trigger_numeric_value'))+'</option></select><div data-trigger-state-fields '+(numeric?'hidden':'')+'><div class="zp-event-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input data-trigger-from value="'+esc(config.from??'')+'" placeholder="'+esc(this.t('automation.no_state_filter'))+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input data-trigger-to value="'+esc(config.to??'')+'" placeholder="'+esc(this.t('automation.enter_state'))+'"></div></div></div><div data-trigger-numeric-fields '+(!numeric?'hidden':'')+'><div class="zp-event-grid"><div><label>'+esc(this.t('automation.threshold_direction'))+'</label><select data-trigger-direction><option value="above" '+(direction==='above'?'selected':'')+'>'+esc(this.t('automation.above'))+'</option><option value="below" '+(direction==='below'?'selected':'')+'>'+esc(this.t('automation.below'))+'</option><option value="equal" '+(direction==='equal'?'selected':'')+'>'+esc(this.t('automation.equal'))+'</option></select></div><div><label>'+esc(this.t('automation.threshold'))+'</label><input data-trigger-threshold type="number" step="any" value="'+esc(threshold)+'"></div></div><details class="advanced-settings"><summary>'+esc(this.t('automation.hysteresis'))+'</summary><div class="advanced-content"><label class="advanced-check"><input data-trigger-hysteresis-enabled type="checkbox" '+(Number(config.hysteresis||0)>0?'checked':'')+'> '+esc(this.t('automation.hysteresis_enabled'))+'</label><input data-trigger-hysteresis type="number" min="0" step="any" value="'+esc(config.hysteresis||0)+'" '+(Number(config.hysteresis||0)>0?'':'disabled')+'><p class="muted-note">'+esc(this.t('automation.hysteresis_help'))+'</p></div></details></div></article>';
+      }).join('');
+      container.querySelectorAll('[data-trigger-config-entity]').forEach(row=>{
+        const kind=row.querySelector('[data-trigger-config-kind]'),stateFields=row.querySelector('[data-trigger-state-fields]'),numericFields=row.querySelector('[data-trigger-numeric-fields]'),hysteresisEnabled=row.querySelector('[data-trigger-hysteresis-enabled]'),hysteresis=row.querySelector('[data-trigger-hysteresis]');
+        kind.onchange=()=>{stateFields.hidden=kind.value!=='state';numericFields.hidden=kind.value!=='numeric_state';};
+        hysteresisEnabled.onchange=()=>{hysteresis.disabled=!hysteresisEnabled.checked;if(!hysteresisEnabled.checked)hysteresis.value='0';};
+      });
+    };
+    const readEntityTriggerConfigs=()=>{
+      const result={};
+      dialog.querySelectorAll('[data-trigger-config-entity]').forEach(row=>{
+        const id=row.dataset.triggerConfigEntity,kind=row.querySelector('[data-trigger-config-kind]').value;
+        const config={type:kind};
+        if(kind==='state'){
+          const from=row.querySelector('[data-trigger-from]').value.trim(),to=row.querySelector('[data-trigger-to]').value.trim();
+          if(!from&&!to)throw new Error(this.t('automation.state_required'));
+          if(from)config.from=from;if(to)config.to=to;
+        }else{
+          const direction=row.querySelector('[data-trigger-direction]').value,raw=row.querySelector('[data-trigger-threshold]').value,threshold=Number(raw);
+          if(!raw.trim()||!Number.isFinite(threshold))throw new Error(this.t('automation.threshold_required'));
+          config[direction]=threshold;
+          const enabled=row.querySelector('[data-trigger-hysteresis-enabled]').checked;
+          const hysteresis=Number(row.querySelector('[data-trigger-hysteresis]').value||0);
+          if(enabled){if(!Number.isFinite(hysteresis)||hysteresis<0)throw new Error(this.t('automation.threshold_required'));config.hysteresis=hysteresis;}
+        }
+        result[id]=config;
+      });
+      return result;
+    };
     const updateTriggerSelection=()=>{
+      renderEntityTriggerConfigs();
       const attributeSelect=dialog.querySelector('#event-attribute'),previousAttribute=attributeSelect.value||c.attribute||'';
       const availableAttributes=attributeChoices();
       attributeSelect.innerHTML='<option value="">'+esc(this.t('automation.entity_state'))+'</option>'+availableAttributes.map(key=>'<option value="'+esc(key)+'">'+esc(key)+'</option>').join('');
@@ -2496,13 +2546,12 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const enteredName=dialog.querySelector('#event-name').value.trim(),kind=dialog.dataset.wizardNumeric==='true'?'numeric_state':(type.value==='numeric_state'?'state':type.value),entities=[...selectedEntityValues];
         if(kind==='presence'){const people=entities.filter(id=>id.startsWith('person.')),trackers=entities.filter(id=>id.startsWith('device_tracker.'));entities.splice(0,entities.length,...people,...trackers);}
         if(!entities.length)throw new Error(this.t('automation.choose_entity'));
-        if(modeSelect.value!=='advanced'&&kind!=='presence'&&entities.length>1)entities.splice(1);
+        
         const cfg={entity_id:entities[0],entity_ids:entities,selection_mode:modeSelect.value,filters:{...triggerFilterValues},weekdays:[...dialog.querySelectorAll('#event-weekdays input:checked')].map(input=>Number(input.value))};
         if(!cfg.weekdays.length)throw new Error(this.t('automation.weekday_required'));
         const triggerEntityState=this._hass.states[entities[0]],autoName=this.t('automation.auto_name')+' '+(triggerEntityState?.attributes?.friendly_name||entities[0]);
         const name=enteredName||autoName;
-        if(kind==='numeric_state'){const threshold=Number(dialog.querySelector('#event-threshold').value);if(!dialog.querySelector('#event-threshold').value.trim()||!Number.isFinite(threshold))throw new Error(this.t('automation.threshold_required'));const direction=dialog.querySelector('#event-direction').value;cfg[direction]=threshold;const hysteresis=Number(dialog.querySelector('#event-hysteresis').value||0);if(hysteresis>0)cfg.hysteresis=hysteresis;}
-        if(kind==='state'){const fromControl=dialog.querySelector('#event-from'),toControl=dialog.querySelector('#event-to');const from=fromControl.dataset.selected==='true'?fromControl.dataset.value:'',to=toControl.dataset.selected==='true'?toControl.dataset.value:'';if(!from&&!to)throw new Error(this.t('automation.state_required'));if(from)cfg.from=String(from);if(to)cfg.to=String(to);const attribute=dialog.querySelector('#event-attribute').value;if(attribute)cfg.attribute=attribute;}
+        if(kind!=='presence')cfg.entity_configs=readEntityTriggerConfigs();
         if(kind==='presence'){cfg.event=dialog.querySelector('#event-presence').value;if(cfg.event==='zone_change'){cfg.entity_zones={};entities.forEach(id=>{const settings=entityZones[id]||{arrival_zone_entity_id:'',leave_zone_entity_id:''};cfg.entity_zones[id]={arrival_zone_entity_id:settings.arrival_zone_entity_id||'',leave_zone_entity_id:settings.leave_zone_entity_id||''};});}else if(['enter_zone','leave_zone'].includes(cfg.event)){const zones=[...dialog.querySelector('#event-zone').selectedOptions].map(option=>option.value);if(!zones.length)throw new Error(this.t('automation.zone_required'));cfg.zone_entity_id=zones[0];cfg.zone_entity_ids=zones;}}
         const actions=[...dialog.querySelectorAll('#targets > .target-edit')].map(row=>{
           const label_id=row.dataset.labelId||'',entity_id=row.dataset.entity||'';
