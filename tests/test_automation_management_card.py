@@ -275,7 +275,7 @@ class AutomationManagementCardTests(unittest.TestCase):
     def test_time_schedule_editor_uses_device_selection_as_step_two_and_actions_as_step_three(self):
         editor = self.source.split("openEditor(existing)", 1)[1].split("targetActionsPreset(entityId", 1)[0]
         self.assertIn("schedule-target-selection", editor)
-        self.assertIn("id=\\"schedule-target-tree\\"", editor)
+        self.assertIn('id=\\\"schedule-target-tree\\"', editor)
         self.assertIn("this.setupScheduleTargetSelection(d,s)", editor)
         self.assertIn("this.setupGuidedSteps(d,[...d.querySelectorAll(':scope > section.editor-section')", editor)
         self.assertIn("automation.step_targets", editor)
