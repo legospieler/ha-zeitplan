@@ -582,9 +582,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for configured_target in schedule["targets"]:
             label_id = configured_target.get("label_id")
             if label_id:
+                excluded_entity_ids = set(configured_target.get("excluded_entity_ids", []))
                 matching_ids = sorted(
                     entity_id for entity_id, assigned_labels in effective_entity_labels.items()
-                    if label_id in assigned_labels and hass.states.get(entity_id) is not None
+                    if label_id in assigned_labels and entity_id not in excluded_entity_ids
+                    and hass.states.get(entity_id) is not None
                 )
                 if not matching_ids:
                     log(schedule, "skipped", f"Label {label_id}: keine aktiven Entitäten zugeordnet", due, label_id=label_id)
