@@ -110,9 +110,10 @@ async def calculate_armed_periods(
     """Return merged armed intervals intersecting [start, end).
 
     Legacy schedules use ScheduleEngine.due_for_day for recurrence, exclusions,
-    annual dates and schedule-level seasons. Event automations use the weekdays
-    on their event triggers. Both use the shared execution.time_window policy
-    and the same condition evaluator as actual automation dispatch.
+    annual dates, schedule-level seasons and their exact execution time.
+    Event automations use trigger weekdays and execution.time_window to expose
+    their continuous armed periods. Both use the same condition evaluator as
+    actual automation dispatch.
     """
     from homeassistant.util import dt as dt_util
 
@@ -187,15 +188,17 @@ async def calculate_armed_periods(
         for offset in range(day_count):
             day = first_day + timedelta(days=offset)
             if owner["kind"] == "schedule":
-                # This is the same recurrence/eligibility gate used by the
-                # scheduler: start/end date, weekdays, interval, exclusions,
-                # annual recurrence and schedule-level season.
-                if engine.due_for_day(owner["schedule"], day) is None:
+                # Legacy time schedules represent one execution occurrence,
+                # not an all-day armed interval. Keep the actual due time in
+                # the calendar, matching ScheduleEngine and the former view.
+                due = engine.due_for_day(owner["schedule"], day)
+                if due is None:
                     continue
-            elif day.weekday() not in owner["weekdays"]:
-                continue
-
-            window = _window_for_day(day, owner["execution"], tz)
+                window = (due, due + timedelta(minutes=1))
+            else:
+                if day.weekday() not in owner["weekdays"]:
+                    continue
+                window = _window_for_day(day, owner["execution"], tz)
             if window is None:
                 continue
             left, right = max(window[0], start), min(window[1], end)
