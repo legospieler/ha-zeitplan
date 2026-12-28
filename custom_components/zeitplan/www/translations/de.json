@@ -816,5 +816,6 @@
   "picker.entities": "Entitäten",
   "picker.selected_entity": "Ausgewählt",
   "wizard.category_device": "Gerät wird gesteuert",
-  "wizard.category_device_hint": "Wenn ein Gerät ein- oder ausgeschaltet wird."
+  "wizard.category_device_hint": "Wenn ein Gerät ein- oder ausgeschaltet wird.",
+  "editor.execution_mode": "Ausführung"
 }
