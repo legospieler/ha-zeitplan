@@ -2310,7 +2310,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         if(entityTriggerConfigs[id])return;
         const oldKind=trigger.type==='numeric_state'?'numeric_state':'state';
         const raw=this._hass.states[id]?.state;
-        const numeric=oldKind==='numeric_state'||(id.startsWith('sensor.')&&raw!==undefined&&raw!==null&&String(raw).trim()!==''&&Number.isFinite(Number(raw)));
+        const numeric=oldKind==='numeric_state'||(raw!==undefined&&raw!==null&&String(raw).trim()!==''&&!['unknown','unavailable'].includes(String(raw))&&Number.isFinite(Number(raw)));
         const config={type:numeric?'numeric_state':'state'};
         if(oldKind==='numeric_state'&&c.above!==undefined)Object.assign(config,{above:c.above,hysteresis:c.hysteresis||0});
         else if(oldKind==='numeric_state'&&c.below!==undefined)Object.assign(config,{below:c.below,hysteresis:c.hysteresis||0});
