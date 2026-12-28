@@ -755,7 +755,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("includeReadOnly:true", trigger_picker)
         self.assertIn("summaryMode:'names'", trigger_picker)
         self.assertIn('value="equal"', editor)
-        self.assertIn("data-trigger-hysteresis-enabled", editor)
+        self.assertIn("data-rule-hysteresis-enabled", editor)
 
     def test_entity_trigger_editor_supports_multiple_domain_aware_rules(self):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
