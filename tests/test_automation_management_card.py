@@ -313,6 +313,16 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("bindTargets(container=this)", self.source)
         self.assertIn("renumberTargets(container=this)", self.source)
 
+    def test_step_three_action_headings_use_entity_or_label_names(self):
+        renumber = self.source.split("  renumberTargets(container=this){", 1)[1].split(
+            "  openTargetPicker(row){", 1
+        )[0]
+        self.assertIn("this.stateName(entityId)", renumber)
+        self.assertIn("label?.name||labelId", renumber)
+        self.assertIn("this.t('editor.select_entity')", renumber)
+        self.assertNotIn("editor.action_number", renumber)
+        self.assertIn("this.renumberTargets(row.closest('#targets')||this)", self.source)
+
     def test_step_three_uses_curated_device_actions_not_all_integration_services(self):
         actions = self.source.split("  targetActions(entityId, includeGeneric = true) {", 1)[1].split(
             "  actionSummary(container) {", 1
