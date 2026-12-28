@@ -184,6 +184,24 @@ class ArmedPeriodTests(unittest.TestCase):
             ("2026-12-28T22:00:00+01:00", "2026-12-29T06:00:00+01:00"),
         ])
 
+    def test_event_automation_calendar_condition_splits_armed_window(self):
+        events = [{
+            "start": "2026-12-28T08:00:00+01:00",
+            "end": "2026-12-28T10:00:00+01:00",
+            "summary": "Urlaub",
+        }]
+        hass = FakeHass(events)
+        async def outside_calendar(_hass, _condition, evaluation_at=None, **kwargs):
+            return not (datetime(2026, 12, 28, 8, tzinfo=BERLIN) <= evaluation_at < datetime(2026, 12, 28, 10, tzinfo=BERLIN)), "ok"
+        automation = self.event_automation(conditions={
+            "type": "calendar", "calendar_entity_id": "calendar.vacation", "invert": True,
+        })
+        periods = self.run_calc(automations=[automation], evaluator=outside_calendar, hass=hass)
+        self.assertEqual(hass.services.calls, 1)
+        self.assertEqual([(item["start"], item["end"]) for item in periods], [
+            ("2026-12-28T00:00:00+01:00", "2026-12-28T08:00:00+01:00"),
+            ("2026-12-28T10:00:00+01:00", "2026-12-29T00:00:00+01:00"),
+        ])
     def test_presence_automation_gets_presence_calendar_type(self):
         automation = self.event_automation(triggers=[{
             "id": "trigger-1", "type": "presence",
