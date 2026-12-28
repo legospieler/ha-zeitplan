@@ -731,7 +731,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("readEntityTriggerConfigs()", editor)
         self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
         self.assertIn("multiple:!presence", self.source)
-        self.assertIn("['equal'", editor)
+        self.assertIn('value="equal"', editor)
         self.assertIn("data-trigger-hysteresis-enabled", editor)
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
