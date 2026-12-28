@@ -526,9 +526,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("browseArea === null || !currentArea", picker)
         self.assertIn("entityList.querySelectorAll('[data-picker-area]')", picker)
 
-        automation = self.source.split("openEventEditor(item=null)", 1)[1]
+        automation = self.source.split("openEventEditor(item=null,preset=null)", 1)[1]
         trigger_picker = self.source.split("  openTriggerEntityPicker(", 1)[1].split(
-            "  openEventEditor(item=null)", 1
+            "  openEventEditor(item=null,preset=null)", 1
         )[0]
         self.assertIn('id="event-pick-entities"', automation)
         self.assertIn('id="event-advanced-selection"', automation)
@@ -566,13 +566,13 @@ class FrontendContractTests(unittest.TestCase):
         render = automation_card.split("renderAutomations()", 1)[1].split(
             "  async refreshAll()", 1
         )[0]
-        self.assertIn('id="automation-add-time"', render)
-        self.assertIn("this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')", render)
+        self.assertIn('id="automation-create"', render)
+        self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
         self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
-        event_editor = self.source.split("openEventEditor(item=null)", 1)[1]
+        event_editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1]
         self.assertIn("this.openTriggerEntityPicker(", event_editor)
         self.assertEqual(render.count('id="entityPicker"'), 1)
 
@@ -667,7 +667,7 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_creation_editors_use_inline_apple_home_sections(self):
         card = JS.read_text(encoding="utf-8")
-        event = card.split("openEventEditor(item=null)", 1)[1].split("async refreshAll()", 1)[0]
+        event = card.split("openEventEditor(item=null,preset=null)", 1)[1].split("async refreshAll()", 1)[0]
         self.assertIn("setupAppleHomeAutomationEditor(dialog, sections)", card)
         self.assertIn("this.setupAppleHomeAutomationEditor(dialog,[triggerSection,actionSection,weekdaysSection,nameSection,conditionsSection])", event)
         self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", event)
@@ -685,25 +685,25 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_guided_creation_wizard_is_the_new_entry_point(self):
         card = JS.read_text(encoding="utf-8")
+        start = card.index("  openCreationWizard() {")
+        end = card.index("  setupAppleHomeAutomationEditor", start)
+        wizard = card[start:end]
+        for kind in ("time", "presence", "device", "sensor"):
+            self.assertIn(f'data-create-kind="{kind}"', wizard)
         for token in (
-            "openCreationWizard(kind=null)",
-            "wizard.title",
-            'data-create-kind="time"',
-            'data-create-kind="event"',
             "this.openCreationWizard()",
-            "this.openCreationWizard('time')",
-            "this.openCreationWizard('event')",
-            "this.openEditor();",
-            "this.openEventEditor();",
+            "this.openEditor()",
+            "this.openEventEditor(null,'presence')",
+            "this.openEventEditor(null,'device')",
+            "this.openEventEditor(null,'sensor')",
             "id='creation-wizard'",
-            "weekdays:[0,1,2,3,4,5,6]",
         ):
-            self.assertIn(token, card)
-        self.assertNotIn("wizard-category-section", card)
-        self.assertNotIn("const categoryCards=[", card)
+            self.assertIn(token, wizard)
+        self.assertNotIn('data-create-kind="event"', wizard)
         for locale in ("de", "en"):
             translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
-            for key in ("title", "intro", "when", "continue"):
+            for key in ("title", "intro", "what", "category_time", "category_presence",
+                        "category_device", "category_sensor"):
                 self.assertTrue(translations.get("wizard." + key), (locale, key))
 
     def test_schedule_card_provides_event_dialog_for_automation_categories(self):
@@ -715,27 +715,23 @@ class FrontendContractTests(unittest.TestCase):
         automation_class = card[automation_start:]
         self.assertIn('<dialog id="event-dialog" class="dialog zp-event-dialog"></dialog>', card)
         self.assertIn("const eventDialog=this.querySelector('#event-dialog')", card)
-        self.assertIn("this.openEventEditor();", card)
+        self.assertIn("this.openEventEditor(null,'presence')", card)
         for method in ("  openTriggerEntityPicker(", "  openPresenceTrackerPicker(", "  openEventEditor("):
             self.assertIn(method, base_class)
             self.assertNotIn(method, automation_class)
         self.assertIn("await refreshAllZeitplanCards();", base_class)
 
-    def test_legacy_creation_categories_are_removed_from_unified_wizard(self):
+    def test_creation_wizard_has_only_the_four_requested_top_level_categories(self):
         card = JS.read_text(encoding="utf-8")
-        self.assertNotIn("categoryCards", card)
-        self.assertNotIn("wizard-category-section", card)
-        self.assertNotIn("wizard-sensor-mode", card)
-        self.assertNotIn("wizard.choose_category_error", card)
-        for token in (
-            "openCreationWizard(kind=null)",
-            "data-create-kind",
-            "if(kind==='time') { this.openEditor(); return; }",
-            "if(kind==='event') { this.openEventEditor(); return; }",
-            "this.querySelector('#automation-add-time').onclick=()=>this.openCreationWizard('time')",
-            "this.querySelector('#automation-add-event').onclick=()=>this.openCreationWizard('event')",
-        ):
-            self.assertIn(token, card)
+        start = card.index("  openCreationWizard() {")
+        end = card.index("  setupAppleHomeAutomationEditor", start)
+        wizard = card[start:end]
+        self.assertNotIn("data-create-kind=\"schedule\"", wizard)
+        self.assertNotIn("data-create-kind=\"automation\"", wizard)
+        for kind in ("time", "presence", "device", "sensor"):
+            self.assertIn(f'data-create-kind="{kind}"', wizard)
+        self.assertIn("id=\"automation-create\"", card)
+        self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", card)
 
     def test_dashboard_cards_share_in_flight_list_requests(self):
         self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
@@ -774,18 +770,13 @@ if __name__ == "__main__":
         self.assertIn("c.entity_ids", self.source)
         self.assertIn("action.config?.target", self.source)
 
-    def test_creation_wizard_keeps_open_until_sensor_editor_is_ready(self):
-        start = self.source.index("openCreationWizard()")
-        end = self.source.index("setupGuidedSteps(dialog, sections)", start)
+    def test_creation_wizard_routes_four_choices_to_the_matching_editor(self):
+        start = self.source.index("  openCreationWizard() {")
+        end = self.source.index("  setupAppleHomeAutomationEditor", start)
         wizard = self.source[start:end]
-        self.assertIn("this.openEventEditor();", wizard)
-        self.assertIn("if(!editor?.open)throw new Error('Der Automationseditor konnte nicht geöffnet werden.')", wizard)
-        self.assertIn("dialog.close();", wizard)
-        self.assertLess(wizard.index("if(!editor?.open)"), wizard.index("dialog.close();"))
-        self.assertIn("catch(error)", wizard)
-        self.assertIn("if(hint)hint.textContent=error?.message||String(error)", wizard)
-        self.assertIn("sensorMode==='numeric'", wizard)
-        self.assertIn("triggerType.value=category==='presence'?'presence':'state'", wizard)
-        self.assertIn("triggerType.hidden=true", wizard)
-        self.assertIn("button.hidden=category!=='presence'", wizard)
-        self.assertIn("button.hidden=category==='presence'", wizard)
+        for kind in ("time", "presence", "device", "sensor"):
+            self.assertIn(f'data-create-kind="{kind}"', wizard)
+        self.assertIn("this.openEditor()", wizard)
+        self.assertIn("this.openEventEditor(null,'presence')", wizard)
+        self.assertIn("this.openEventEditor(null,'device')", wizard)
+        self.assertIn("this.openEventEditor(null,'sensor')", wizard)
