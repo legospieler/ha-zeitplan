@@ -18,6 +18,7 @@ def install_ha_stubs():
     util = types.ModuleType("homeassistant.util")
     dt_util = types.ModuleType("homeassistant.util.dt")
     dt_util.as_local = lambda value: value.astimezone(BERLIN)
+    dt_util.as_local = lambda value: value.astimezone(BERLIN)
     dt_util.parse_datetime = lambda value: datetime.fromisoformat(value) if "T" in value else None
     dt_util.parse_date = lambda value: date.fromisoformat(value) if "T" not in value else None
     util.dt = dt_util
