@@ -2373,7 +2373,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       Object.keys(entityTriggerConfigs).forEach(id=>{if(!selectedEntityValues.has(id))delete entityTriggerConfigs[id];});
       const ruleHtml=(id,rule,index)=>{
         const state=this._hass.states[id],attributes=triggerAttributeOptions(state),numericAttributes=triggerAttributeOptions(state,true);
-        const kind=rule.type||'state',numeric=kind==='numeric_state',attributeChanged=kind==='attribute_changed';
+        const kind=rule.type||'state',numeric=kind==='numeric_state',attributeChanged=kind==='attribute_changed'||(kind==='state'&&rule.changed===true);
         const direction=rule.above!==undefined?'above':rule.below!==undefined?'below':rule.equal!==undefined?'equal':'above';
         const threshold=rule[direction]??'';
         const attrOptions=(options,selected)=>'<option value="">'+esc(this.t('automation.entity_state'))+'</option>'+options.map(key=>'<option value="'+esc(key)+'" '+(selected===key?'selected':'')+'>'+esc(key)+'</option>').join('');
