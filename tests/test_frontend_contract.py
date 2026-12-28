@@ -570,7 +570,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", render)
         self.assertIn('<dialog id="dialog" class="dialog"></dialog>', render)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', render)
-        self.assertIn("openEditor(existing, initialTimeType=null)", self.source)
+        self.assertIn("openEditor(existing)", self.source)
         self.assertIn("this.querySelector('#entityPicker')", self.source)
         event_editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1]
         self.assertIn("this.openTriggerEntityPicker(", event_editor)
@@ -691,7 +691,7 @@ class FrontendContractTests(unittest.TestCase):
         for kind in ("time", "presence", "device", "sensor"):
             self.assertIn(f"['{kind}'", wizard)
         for token in (
-            "this.openTimeCreationStep()",
+            "this.openEditor()",
             "this.openEventEditor(null,'presence')",
             "this.openEventEditor(null,'device')",
             "this.openEventEditor(null,'sensor')",
@@ -733,14 +733,14 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", card)
 
 
-    def test_time_creation_step_offers_fixed_sunrise_and_sunset_before_editor(self):
-        step = self.source.split("  openTimeCreationStep() {", 1)[1].split("  setupAppleHomeAutomationEditor", 1)[0]
+    def test_time_trigger_choices_are_inline_and_show_the_matching_input(self):
+        self.assertIn('id="timeTypeChoices"', self.source)
         for time_type in ("fixed", "sunrise", "sunset"):
-            self.assertIn(f"['{time_type}'", step)
-            self.assertIn(f"data-time-type=\"'+type+'\"", step)
-        self.assertIn("this.openEditor(null,selected)", step)
-        self.assertIn("openEditor(existing, initialTimeType=null)", self.source)
-        self.assertIn("time_type:initialTimeType||'fixed'", self.source)
+            self.assertIn(f'value="{time_type}"', self.source)
+        self.assertIn("this.openEditor()", self.source)
+        self.assertIn("const updateTimeFields=()=>", self.source)
+        self.assertIn("d.querySelector('#sunOffsetField').hidden=fixed", self.source)
+        self.assertIn("d.querySelector('#fixedTimeField').hidden=!fixed", self.source)
 
     def test_dashboard_cards_share_in_flight_list_requests(self):
         self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
