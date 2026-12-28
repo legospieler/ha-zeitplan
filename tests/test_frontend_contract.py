@@ -28,7 +28,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("addSelectedTarget('entity'", editor)
         self.assertIn("addSelectedTarget('label'", editor)
         self.assertIn("refreshTargetSelection()", editor)
-        self.assertIn("this.bindTargets(dialog)", editor)
+        self.assertIn("this.bindActionStepRows(dialog", editor)
+        self.assertNotIn("event-add-action", editor)
         self.assertIn("excluded_entity_ids", editor)
 
     def test_schedule_filters_include_home_assistant_labels(self):
@@ -607,7 +608,8 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(token, self.source)
 
     def test_creation_assistant_has_templates_action_guidance_and_optional_conditions(self):
-        for token in ("data-event-preset=\"state\"", "target.choose_first",
+        self.assertNotIn("data-event-preset=\"state\"", self.source)
+        for token in ("target.choose_first",
                       "target.what_should_happen", "editor.optional_conditions",
                       "editor.conditions_active", "updateScheduleSummary", "updateEventSummary",
                       "daySummary", "data-event-days", "selectedEntityValues.delete(input.value);renderHouseholdPeople();renderPresenceTrackers();updateTriggerSelection();"):
@@ -678,7 +680,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", event)
         self.assertIn("zp-automation-home-editor", card)
         self.assertIn("zp-trigger-kind-picker", card)
-        self.assertIn("zp-automation-presets", event)
+        self.assertNotIn("zp-automation-presets", event)
         self.assertIn("data-home-role", card)
         self.assertIn("event-weekdays", event)
         # Keep legacy wizard strings translated for backwards compatibility, but
