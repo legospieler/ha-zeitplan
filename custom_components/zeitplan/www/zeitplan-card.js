@@ -946,10 +946,41 @@ class ZeitplanCard extends HTMLElement {
       const selected=button.dataset.createKind;
       dialog.close();
       dialog.remove();
-      if(selected==='time')this.openEditor();
+      if(selected==='time')this.openTimeCreationStep();
       else if(selected==='presence')this.openEventEditor(null,'presence');
       else if(selected==='sensor')this.openEventEditor(null,'sensor');
       else if(selected==='device')this.openEventEditor(null,'device');
+    }));
+    dialog.showModal();
+  }
+  openTimeCreationStep() {
+    const previous=this.querySelector('#time-creation-step');
+    if(previous)previous.remove();
+    const dialog=document.createElement('dialog');
+    dialog.id='time-creation-step';
+    dialog.className='dialog zp-creation-wizard';
+    const choices=[
+      ['fixed','◷','editor.at_time','editor.time'],
+      ['sunrise','🌅','editor.at_sunrise','editor.sun_offset'],
+      ['sunset','🌇','editor.at_sunset','editor.sun_offset'],
+    ];
+    dialog.innerHTML='<form method="dialog" class="zp-wizard-content">'+
+      '<div class="editor-title"><div><h3>'+esc(this.t('wizard.category_time'))+'</h3>'+
+      '<p class="muted-note">'+esc(this.t('editor.trigger'))+'</p></div>'+
+      '<button value="cancel" aria-label="'+esc(this.t('common.close'))+'">✕</button></div>'+
+      '<section class="editor-section"><div class="zp-wizard-choices">'+choices.map(([type,icon,label,hint])=>
+        '<button type="button" class="zp-wizard-choice" data-time-type="'+type+'"><span class="zp-wizard-choice-icon" aria-hidden="true">'+icon+'</span><span><b>'+esc(this.t(label))+'</b><small>'+esc(this.t(hint))+'</small></span><span class="zp-wizard-choice-chevron" aria-hidden="true">›</span></button>'
+      ).join('')+'</div></section>'+
+      '<div class="zp-event-footer"><button value="cancel">'+esc(this.t('common.cancel'))+'</button></div></form>';
+    const style=document.createElement('style');
+    style.textContent='.zp-wizard-choices{display:grid;gap:10px}.zp-wizard-choice{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--divider-color);border-radius:14px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer}.zp-wizard-choice:focus-visible,.zp-wizard-choice:hover{border-color:var(--primary-color);background:var(--secondary-background-color)}.zp-wizard-choice>span:nth-child(2){display:grid;gap:4px;flex:1}.zp-wizard-choice small{color:var(--secondary-text-color);font-size:12px}.zp-wizard-choice-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:var(--secondary-background-color);font-size:23px}.zp-wizard-choice-chevron{font-size:22px;color:var(--secondary-text-color)}';
+    dialog.append(style);
+    this.append(dialog);
+    dialog.querySelectorAll('[data-time-type]').forEach(button=>button.addEventListener('click',()=>{
+      const selected=button.dataset.timeType;
+      dialog.close();
+      dialog.remove();
+      this.openEditor(null,selected);
     }));
     dialog.showModal();
   }
@@ -1072,10 +1103,10 @@ class ZeitplanCard extends HTMLElement {
     next.onclick=()=>showStep(active+1);
     showStep(0);
   }
-  openEditor(existing) {
+  openEditor(existing, initialTimeType=null) {
     const defaultEntity=this.config.entity||'', domain=defaultEntity.split('.')[0];
     const defaultService=({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
-    const s=existing?JSON.parse(JSON.stringify(existing)):{id:uid(),name:defaultEntity?this.stateName(defaultEntity):'',enabled:true,targets:defaultEntity?[{entity_id:defaultEntity,service:defaultService,service_data:{},value_label:defaultService}]:[],time_type:'fixed',time:'07:00',offset:0,interval_weeks:1,weekdays:[0,1,2,3,4,5,6],start_date:new Date().toLocaleDateString('en-CA'),end_date:null,entity_enabled:{},condition:null};
+    const s=existing?JSON.parse(JSON.stringify(existing)):{id:uid(),name:defaultEntity?this.stateName(defaultEntity):'',enabled:true,targets:defaultEntity?[{entity_id:defaultEntity,service:defaultService,service_data:{},value_label:defaultService}]:[],time_type:initialTimeType||'fixed',time:'07:00',offset:0,interval_weeks:1,weekdays:[0,1,2,3,4,5,6],start_date:new Date().toLocaleDateString('en-CA'),end_date:null,entity_enabled:{},condition:null};
     this._editorFilter='*';this._editorAdvanced=false;
     const d=this.querySelector('#dialog');
     d.classList.add('zp-home-editor');
