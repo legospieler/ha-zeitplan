@@ -1511,17 +1511,24 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     });
     const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
     const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
-    const selected=new Set((schedule.targets||[]).map(target=>target.entity_id).filter(Boolean));
+    const selectedEntities=new Set((schedule.targets||[]).map(target=>target.entity_id).filter(Boolean));
+    const selectedLabels=new Set((schedule.targets||[]).map(target=>target.label_id).filter(Boolean));
     const floorHtml=[...floors.entries()].sort((a,b)=>(floorNames.get(a[0])||this.t('picker.no_floor')).localeCompare(floorNames.get(b[0])||this.t('picker.no_floor'),this.getLocale())).map(([floorId,rooms])=>{
       const floorName=floorId==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floorId)||floorId;
       const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([areaId,items])=>{
         const roomName=areaId==='__no_area__'?this.t('picker.no_area'):areaNames.get(areaId)||areaId;
         const sorted=items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale()));
-        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-schedule-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+sorted.length+'</small></label><div class="zp-target-selection-entities">'+sorted.map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-entity="'+esc(item.id)+'" '+(selected.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(item.state)+'</small></label>').join('')+'</div></div>';
+        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-schedule-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+sorted.length+'</small></label><div class="zp-target-selection-entities">'+sorted.map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(item.state)+'</small></label>').join('')+'</div></div>';
       }).join('');
       return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((count,items)=>count+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
     }).join('');
-    tree.innerHTML=floorHtml||'<p class="muted-note">'+esc(this.t('automation.no_targets'))+'</p>';
+    const canSelectLabels=!!(this.data?.access_profile?.admin||this.data?.access_profile?.unrestricted);
+    const labels=canSelectLabels?(this.data?.labels||[]):[];
+    const labelsHtml=labels.map(label=>{
+      const count=Object.values(this.data?.entity_labels||{}).filter(ids=>Array.isArray(ids)&&ids.includes(label.label_id)).length;
+      return '<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-label="'+esc(label.label_id)+'" '+(selectedLabels.has(label.label_id)?'checked':'')+'><span>'+esc(label.name)+'</span><small>'+count+' '+esc(this.t('picker.entities'))+'</small></label>';
+    }).join('');
+    tree.innerHTML=floorHtml+(canSelectLabels?'<details class="zp-target-selection-floor" open><summary><b>Labels</b><small>'+labels.length+'</small></summary><div class="zp-target-selection-entities">'+(labelsHtml||'<p class="muted-note">'+esc(this.t('target.no_label_members'))+'</p>')+'</div></details>':'')||'<p class="muted-note">'+esc(this.t('picker.no_matching_entities'))+'</p>';
     const syncRoomChecks=()=>{
       tree.querySelectorAll('[data-schedule-room]').forEach(room=>{
         const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
@@ -1535,12 +1542,18 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       });
     };
     const syncTargets=()=>{
-      const selectedIds=[...tree.querySelectorAll('[data-schedule-entity]:checked')].map(input=>input.dataset.scheduleEntity);
+      const entityIds=[...tree.querySelectorAll('[data-schedule-entity]:checked')].map(input=>input.dataset.scheduleEntity);
+      const labelIds=[...tree.querySelectorAll('[data-schedule-label]:checked')].map(input=>input.dataset.scheduleLabel);
       const targetContainer=dialog.querySelector('#targets');
-      const current=new Map([...targetContainer.querySelectorAll(':scope > .target-edit')].map(row=>[row.dataset.entity||'',row]));
-      current.forEach((row,id)=>{if(!selectedIds.includes(id))row.remove();});
-      selectedIds.forEach(id=>{
-        if(current.has(id))return;
+      const currentRows=[...targetContainer.querySelectorAll(':scope > .target-edit')];
+      currentRows.forEach(row=>{
+        const entityId=row.dataset.entity||'',labelId=row.dataset.labelId||'';
+        if((entityId&&!entityIds.includes(entityId))||(labelId&&!labelIds.includes(labelId))||(!entityId&&!labelId))row.remove();
+      });
+      const currentEntities=new Set([...targetContainer.querySelectorAll(':scope > .target-edit')].map(row=>row.dataset.entity).filter(Boolean));
+      const currentLabels=new Set([...targetContainer.querySelectorAll(':scope > .target-edit')].map(row=>row.dataset.labelId).filter(Boolean));
+      entityIds.forEach(id=>{
+        if(currentEntities.has(id))return;
         const action=this.targetActions(id)[0];
         let serviceData={};
         if(action?.field){
@@ -1549,12 +1562,16 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         }
         targetContainer.insertAdjacentHTML('beforeend',this.targetEditor({entity_id:id,service:action?.service||'homeassistant.turn_on',service_data:serviceData}));
       });
+      labelIds.forEach(id=>{
+        if(currentLabels.has(id))return;
+        targetContainer.insertAdjacentHTML('beforeend',this.targetEditor({label_id:id,service:'homeassistant.turn_on',service_data:{},label_actions:{},excluded_entity_ids:[]}));
+      });
       this.bindTargets(dialog);
-      targetContainer.querySelectorAll('.remove,.entity,.entity-pick,.target-kind').forEach(element=>element.hidden=true);
+      targetContainer.querySelectorAll('.remove,.entity-pick,.target-kind,.label-pick').forEach(element=>element.hidden=true);
       const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
       syncRoomChecks();
     };
-    tree.querySelectorAll('[data-schedule-entity]').forEach(input=>input.addEventListener('change',syncTargets));
+    tree.querySelectorAll('[data-schedule-entity],[data-schedule-label]').forEach(input=>input.addEventListener('change',syncTargets));
     tree.querySelectorAll('[data-schedule-room]').forEach(room=>room.addEventListener('change',()=>{
       const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
       tree.querySelectorAll('[data-schedule-entity]').forEach(input=>{
@@ -1563,7 +1580,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       });
       syncTargets();
     }));
-    dialog.querySelectorAll('#targets > .target-edit').forEach(row=>row.querySelectorAll('.remove,.entity,.entity-pick,.target-kind').forEach(element=>element.hidden=true));
+    dialog.querySelectorAll('#targets > .target-edit').forEach(row=>row.querySelectorAll('.remove,.entity-pick,.target-kind,.label-pick').forEach(element=>element.hidden=true));
     const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
     syncRoomChecks();
   }
