@@ -70,6 +70,24 @@ class WebsocketLifecycleTests(unittest.TestCase):
         handler._ws_schema = self.schema if schema is None else schema
         return handler
 
+    def test_list_response_does_not_serialize_automation_dicts_as_models(self):
+        tree = ast.parse(INIT.read_text(encoding="utf-8"))
+        ws_list = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "ws_list"
+        )
+        automation_values = [
+            node.value
+            for node in ast.walk(ws_list)
+            if isinstance(node, ast.Dict)
+            for key, node_value in zip(node.keys, node.values)
+            if isinstance(key, ast.Constant) and key.value == "automations"
+            for node in [node_value]
+        ]
+        self.assertEqual(len(automation_values), 1)
+        self.assertIsInstance(automation_values[0], ast.Name)
+        self.assertEqual(automation_values[0].id, "visible_automations")
+
     def test_dispatcher_resolves_current_handler_after_reload(self):
         calls = []
         first = self.make_handler(calls, "first")
