@@ -1189,7 +1189,8 @@ class ZeitplanCard extends HTMLElement {
     const title=dialog.querySelector('.editor-title');
     title?.after(progress);
     const footer=dialog.querySelector('.editor-actions,.zp-event-footer');
-    if(footer)footer.before(navigation);
+    dialog.append(navigation);
+    navigation.style.cssText='position:sticky;bottom:0;z-index:6;display:flex;justify-content:space-between;gap:10px;margin:14px -4px -4px;padding:12px 4px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--zp-card-background) 24%);backdrop-filter:blur(14px)';
     let active=0;
     const showStep=index=>{
       active=Math.max(0,Math.min(steps.length-1,index));
@@ -1513,12 +1514,12 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
     const selectedEntities=new Set((schedule.targets||[]).map(target=>target.entity_id).filter(Boolean));
     const selectedLabels=new Set((schedule.targets||[]).map(target=>target.label_id).filter(Boolean));
-    const floorHtml=[...floors.entries()].sort((a,b)=>(floorNames.get(a[0])||this.t('picker.no_floor')).localeCompare(floorNames.get(b[0])||this.t('picker.no_floor'),this.getLocale())).map(([floorId,rooms])=>{
+    const floorHtml=[...floors.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floorId,rooms])=>{
       const floorName=floorId==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floorId)||floorId;
       const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([areaId,items])=>{
         const roomName=areaId==='__no_area__'?this.t('picker.no_area'):areaNames.get(areaId)||areaId;
         const sorted=items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale()));
-        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-schedule-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+sorted.length+'</small></label><div class="zp-target-selection-entities">'+sorted.map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(item.state)+'</small></label>').join('')+'</div></div>';
+        return '<details class="zp-target-selection-room"><summary class="zp-target-selection-room-head"><b>'+esc(roomName)+'</b><small>'+sorted.length+'</small></summary><div class="zp-target-selection-entities">'+sorted.map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-entity="'+esc(item.id)+'" '+(selectedEntities.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(item.state)+'</small></label>').join('')+'</div></details>';
       }).join('');
       return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((count,items)=>count+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
     }).join('');
@@ -1529,18 +1530,6 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       return '<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-label="'+esc(label.label_id)+'" '+(selectedLabels.has(label.label_id)?'checked':'')+'><span>'+esc(label.name)+'</span><small>'+count+' '+esc(this.t('picker.entities'))+'</small></label>';
     }).join('');
     tree.innerHTML=floorHtml+(canSelectLabels?'<details class="zp-target-selection-floor" open><summary><b>Labels</b><small>'+labels.length+'</small></summary><div class="zp-target-selection-entities">'+(labelsHtml||'<p class="muted-note">'+esc(this.t('target.no_label_members'))+'</p>')+'</div></details>':'')||'<p class="muted-note">'+esc(this.t('picker.no_matching_entities'))+'</p>';
-    const syncRoomChecks=()=>{
-      tree.querySelectorAll('[data-schedule-room]').forEach(room=>{
-        const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
-        const members=[...tree.querySelectorAll('[data-schedule-entity]')].filter(input=>{
-          const item=available.find(entry=>entry.id===input.dataset.scheduleEntity);
-          return item&&item.floor===floorId&&item.area===areaId;
-        });
-        const count=members.filter(input=>input.checked).length;
-        room.checked=members.length>0&&count===members.length;
-        room.indeterminate=count>0&&count<members.length;
-      });
-    };
     const syncTargets=()=>{
       const entityIds=[...tree.querySelectorAll('[data-schedule-entity]:checked')].map(input=>input.dataset.scheduleEntity);
       const labelIds=[...tree.querySelectorAll('[data-schedule-label]:checked')].map(input=>input.dataset.scheduleLabel);
@@ -1571,20 +1560,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       this.bindTargets(dialog);
       targetContainer.querySelectorAll('.remove,.entity-pick,.target-kind,.label-pick').forEach(element=>element.hidden=true);
       const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
-      syncRoomChecks();
     };
     tree.querySelectorAll('[data-schedule-entity],[data-schedule-label]').forEach(input=>input.addEventListener('change',syncTargets));
-    tree.querySelectorAll('[data-schedule-room]').forEach(room=>room.addEventListener('change',()=>{
-      const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
-      tree.querySelectorAll('[data-schedule-entity]').forEach(input=>{
-        const item=available.find(entry=>entry.id===input.dataset.scheduleEntity);
-        if(item&&item.floor===floorId&&item.area===areaId)input.checked=room.checked;
-      });
-      syncTargets();
-    }));
     dialog.querySelectorAll('#targets > .target-edit').forEach(row=>row.querySelectorAll('.remove,.entity-pick,.target-kind,.label-pick').forEach(element=>element.hidden=true));
     const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
-    syncRoomChecks();
   }
   targetEditor(t) {
     const domain=(t.entity_id||'').split('.')[0],service=t.service||({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
