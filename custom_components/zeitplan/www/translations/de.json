@@ -866,5 +866,21 @@
   "automation.friendly_any_change": "Jede Änderung dieser Eigenschaft löst aus.",
   "automation.friendly_comparison": "Bedingung",
   "automation.friendly_value_label": "Wert",
-  "automation.friendly_advanced": "Erweiterte Einstellungen"
+  "automation.friendly_advanced": "Erweiterte Einstellungen",
+  "automation.trigger_state_controls": "Ein- und Ausschalten",
+  "automation.trigger_when_on": "Wenn eingeschaltet",
+  "automation.trigger_when_off": "Wenn ausgeschaltet",
+  "automation.trigger_brightness": "Helligkeit überwachen",
+  "automation.trigger_brightness_threshold": "Helligkeitsgrenze",
+  "automation.trigger_rises_above": "Steigt über",
+  "automation.trigger_falls_below": "Fällt unter",
+  "automation.trigger_watch_value": "Wert überwachen",
+  "automation.trigger_property": "Eigenschaft",
+  "automation.trigger_entity_value": "Entitätswert",
+  "automation.trigger_condition": "Bedingung",
+  "automation.trigger_value": "Grenzwert",
+  "automation.trigger_watch_property": "Eigenschaftsänderung überwachen",
+  "automation.trigger_choose_property": "Eigenschaft auswählen",
+  "automation.trigger_custom_state": "Anderen Zustand überwachen",
+  "automation.trigger_control_hint": "Wähle die Geräteeinstellungen direkt aus. Mehrere aktivierte Einstellungen lösen die Automation unabhängig voneinander aus."
 }
