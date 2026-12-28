@@ -46,6 +46,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('name="repeat" value="weekly"', editor)
         self.assertIn('name="repeat" value="once"', editor)
         self.assertNotIn('name="repeat" value="annual"', editor)
+        self.assertIn("this.t('editor.execution_mode')", editor)
+        self.assertLess(editor.index('name="repeat" value="weekly"'), editor.index("this.t('editor.step_actions')"))
         self.assertIn('id="onceDate"', editor)
         self.assertIn("const days=s.weekdays||[0,1,2,3,4,5,6]", editor)
         self.assertIn("d.querySelector('#onceDateField').hidden=!once", editor)
