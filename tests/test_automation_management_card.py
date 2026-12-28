@@ -181,6 +181,35 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn('Backward compatibility for automations saved by 0.7.0b1', integration)
         self.assertIn('normalized_actions.append({"id": action.id, "type": action.type, "config": normalized_config})', integration)
 
+    def test_event_label_targets_support_dynamic_exclusions_and_area_tree_picker(self):
+        integration = (ROOT / "custom_components" / "zeitplan" / "__init__.py").read_text(encoding="utf-8")
+        picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split(
+            "// Track live card instances", 1
+        )[0]
+        self.assertIn("excluded_entity_ids = target.get", integration)
+        self.assertIn("entity_id not in excluded_set", integration)
+        self.assertIn("entity_id not in excluded_entity_ids", integration)
+        self.assertIn("openZeitplanActionEntityPicker(this,dialog", self.source)
+        self.assertIn("this.openLabelExclusionPicker(row)", self.source)
+        self.assertIn("data-excluded-entity-ids", self.source)
+        self.assertIn("excluded_entity_ids},continue_on_error", self.source)
+        self.assertIn("target.excluded_entity_ids||[]", self.source)
+        self.assertIn("zp-action-tree-floor", picker)
+        self.assertIn("zp-action-tree-room", picker)
+        self.assertIn("stateText(state)", picker)
+        self.assertIn("multiple ? 'checkbox' : 'radio'", picker)
+
+    def test_label_exclusion_translations_exist_in_all_locales(self):
+        for language in ("de", "en"):
+            messages = json.loads((TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8"))
+            for key in (
+                "target.choose_label", "target.action_picker_help", "target.exclusion_picker_help",
+                "target.exclusions_selected", "target.excluded_entities", "target.exclusions_help",
+                "target.add_exclusion", "target.no_exclusions", "target.remove_exclusion",
+                "target.entity_missing",
+            ):
+                self.assertTrue(messages.get(key), f"{language}: missing {key}")
+
     def test_beta_version_matches_frontend_resource_url(self):
         manifest = json.loads((ROOT / "custom_components" / "zeitplan" / "manifest.json").read_text(encoding="utf-8"))
         version = manifest["version"]
