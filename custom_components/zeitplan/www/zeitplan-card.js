@@ -1086,7 +1086,8 @@ class ZeitplanCard extends HTMLElement {
     }));
     dialog.showModal();
   }
-  setupAppleHomeAutomationEditor(dialog, sections, {hideTriggerKindPicker = false} = {}) {
+  setupAppleHomeAutomationEditor(dialog, sections) {
+    const hideTriggerKindPicker=dialog.dataset.hideTriggerKindPicker==='true';
     dialog.classList.add('zp-automation-home-editor');
     const [trigger,targets,actions,days,name,conditions]=sections;
     const roles=[
@@ -2172,7 +2173,8 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
     const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
     const presenceWizard=trigger.type==='presence';
-    this.setupAppleHomeAutomationEditor(dialog,guidedSections,{hideTriggerKindPicker:presenceWizard});
+    dialog.dataset.hideTriggerKindPicker=presenceWizard?'true':'false';
+    this.setupAppleHomeAutomationEditor(dialog,guidedSections);
     if(presenceWizard)this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
