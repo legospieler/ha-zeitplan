@@ -77,12 +77,11 @@ class WebsocketLifecycleTests(unittest.TestCase):
             if isinstance(node, ast.AsyncFunctionDef) and node.name == "ws_list"
         )
         automation_values = [
-            node.value
-            for node in ast.walk(ws_list)
-            if isinstance(node, ast.Dict)
-            for key, node_value in zip(node.keys, node.values)
+            value
+            for dict_node in ast.walk(ws_list)
+            if isinstance(dict_node, ast.Dict)
+            for key, value in zip(dict_node.keys, dict_node.values)
             if isinstance(key, ast.Constant) and key.value == "automations"
-            for node in [node_value]
         ]
         self.assertEqual(len(automation_values), 1)
         self.assertIsInstance(automation_values[0], ast.Name)
