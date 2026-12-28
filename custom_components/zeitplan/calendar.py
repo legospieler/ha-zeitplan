@@ -1,7 +1,7 @@
 """Read-only native Home Assistant calendar for Zeitplan schedules."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -12,6 +12,8 @@ from homeassistant.util import dt as dt_util
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import DOMAIN
+from .armed_periods import calculate_armed_periods
+from .model import async_condition_matches
 
 EVENT_CALENDAR_UPDATED = "zeitplan_calendar_updated"
 _EXECUTION_STATUSES = {"executed", "error", "skipped"}
@@ -21,6 +23,13 @@ _EVENT_DURATION = timedelta(minutes=1)
 def _utc(value: datetime) -> datetime:
     """Compare aware datetimes on the timeline, including DST folds."""
     return value.astimezone(timezone.utc)
+
+
+def _calendar_boundary(value: datetime | date) -> datetime:
+    """Normalize native HA calendar date/datetime boundaries for comparisons."""
+    if isinstance(value, datetime):
+        return dt_util.as_local(value)
+    return datetime.combine(value, datetime.min.time(), tzinfo=dt_util.now().tzinfo)
 
 
 def _local_datetime(value: Any) -> datetime | None:
@@ -243,6 +252,10 @@ class ZeitplanCalendar(CalendarEntity):
 
         for schedule in self._data.get("schedules", []):
             visit(schedule.get("condition"))
+        for automation in self._data.get("automations", []):
+            raw = automation.to_dict() if hasattr(automation, "to_dict") else automation
+            if isinstance(raw, dict):
+                visit(raw.get("conditions"))
         return result
 
     async def _condition_visibility(
@@ -427,22 +440,81 @@ class ZeitplanCalendar(CalendarEntity):
 
     @callback
     def _handle_condition_state_change(self, _event: Any) -> None:
+        # Live-state leaves are part of the current armed snapshot. Invalidate
+        # before recalculating so a state transition is reflected immediately.
+        self._state_events_cache = None
+        self._state_events_cache_date = None
         self.hass.async_create_task(self._async_refresh_event_state())
 
+    async def _calculate_armed_calendar_events(
+        self, start: datetime, end: datetime
+    ) -> list[CalendarEvent]:
+        """Build native HA calendar events from the same armed-period engine as the card."""
+        data = self._data
+        engine = data.get("engine")
+        if engine is None:
+            return []
+        automations = [
+            item.to_dict() if hasattr(item, "to_dict") else item
+            for item in data.get("automations", [])
+        ]
+        periods = await calculate_armed_periods(
+            self.hass,
+            data.get("schedules", []),
+            engine,
+            start,
+            end,
+            data.get("season_days", []),
+            data.get("season_settings", {}),
+            async_condition_matches,
+            automations=automations,
+        )
+        events: list[CalendarEvent] = []
+        for period in periods:
+            period_start = _local_datetime(period.get("start"))
+            period_end = _local_datetime(period.get("end"))
+            if period_start is None or period_end is None or period_start >= period_end:
+                continue
+            kind = period.get("automation_type", "time")
+            type_label = {
+                "time": "Zeit",
+                "presence": "Anwesenheit",
+                "devices_sensors": "Geräte & Sensoren",
+            }.get(kind, "Automation")
+            description_lines = [
+                f"Typ: {type_label}",
+                "Scharf-Zeitraum: Die Automation ist in diesem Zeitraum aktiviert.",
+            ]
+            if period.get("condition_snapshot"):
+                description_lines.append(
+                    "Dynamische Bedingungen beruhen auf dem aktuell verfügbaren "
+                    "Zustand und werden bei der tatsächlichen Ausführung erneut geprüft."
+                )
+            if period.get("all_day"):
+                event_start, event_end = period_start.date(), period_end.date()
+            else:
+                event_start, event_end = period_start, period_end
+            events.append(CalendarEvent(
+                start=event_start,
+                end=event_end,
+                summary=str(period.get("name") or "ZeitPlan"),
+                description="\\n".join(description_lines),
+                uid=(
+                    f"zeitplan:armed:{period.get('schedule_id')}:"
+                    f"{period_start.isoformat()}:{period_end.isoformat()}"
+                ),
+            ))
+        return sorted(events, key=lambda item: _utc(_calendar_boundary(item.start)))
+
     async def _async_refresh_event_state(self) -> None:
-        """Refresh the entity's next-event state after condition or schedule changes."""
+        """Refresh next-event state from calculated armed intervals."""
         now = dt_util.now()
         start = now - timedelta(days=1)
         end = now + timedelta(days=400)
-        if (
-            self._state_events_cache is None
-            or self._state_events_cache_date != now.date()
-        ):
-            self._state_events_cache = self._calendar_events(start, end)
+        if self._state_events_cache is None or self._state_events_cache_date != now.date():
+            self._state_events_cache = await self._calculate_armed_calendar_events(start, end)
             self._state_events_cache_date = now.date()
-        self._visible_events = await self._filter_visible_events(
-            self._state_events_cache, start, end
-        )
+        self._visible_events = list(self._state_events_cache)
         self._visibility_initialized = True
         self.async_write_ha_state()
 
@@ -609,7 +681,7 @@ class ZeitplanCalendar(CalendarEntity):
         else:
             events = self._calendar_events(now - timedelta(days=1), now + timedelta(days=400))
         return next(
-            (event for event in events if _utc(event.end_datetime_local) > _utc(now)),
+            (event for event in events if _utc(_calendar_boundary(event.end)) > _utc(now)),
             None,
         )
 
@@ -619,9 +691,8 @@ class ZeitplanCalendar(CalendarEntity):
         start_date: datetime,
         end_date: datetime,
     ) -> list[CalendarEvent]:
-        """Return schedule occurrences for the requested calendar range."""
-        events = self._calendar_events(start_date, end_date)
-        return await self._filter_visible_events(events, start_date, end_date)
+        """Return armed intervals for the requested calendar range."""
+        return await self._calculate_armed_calendar_events(start_date, end_date)
 
     async def async_added_to_hass(self) -> None:
         """Refresh calendar subscribers when schedules or condition entities change."""
