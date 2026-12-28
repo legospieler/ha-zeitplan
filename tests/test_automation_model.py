@@ -95,6 +95,24 @@ class AutomationModelTests(unittest.TestCase):
             with self.subTest(value=invalid), self.assertRaises(automation.AutomationError):
                 automation.validate_automation(invalid_data)
 
+    def test_execution_time_window_round_trips_and_validates(self):
+        data = self.valid()
+        data["execution"] = {"time_window": {"start": "22:00", "end": "06:30"}}
+        result = automation.validate_automation(data)
+        self.assertEqual(result.execution["time_window"], {"start": "22:00", "end": "06:30"})
+        self.assertEqual(result.to_dict()["execution"]["time_window"], {"start": "22:00", "end": "06:30"})
+        for window in (
+            {"start": "24:00", "end": "06:00"},
+            {"start": "08:00", "end": "8:00"},
+            {"start": "08:00", "end": "08:00"},
+            {"start": "08:00"},
+            "08:00-18:00",
+        ):
+            invalid_data = self.valid()
+            invalid_data["execution"] = {"time_window": window}
+            with self.subTest(window=window), self.assertRaises(automation.AutomationError):
+                automation.validate_automation(invalid_data)
+
     def test_legacy_adapter_preserves_schedule_and_target_payloads(self):
         schedule = self.legacy_schedule()
         adapted = automation.schedule_to_automation(schedule)
