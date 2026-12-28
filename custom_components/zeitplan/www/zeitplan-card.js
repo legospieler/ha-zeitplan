@@ -1143,7 +1143,7 @@ class ZeitplanCard extends HTMLElement {
       .zp-automation-home-editor .zp-trigger-kind-picker button[aria-pressed="true"]{border-color:var(--zp-primary-color);background:color-mix(in srgb,var(--zp-primary-color) 12%,var(--zp-card-background));box-shadow:inset 0 0 0 1px var(--zp-primary-color)}
       .zp-automation-home-editor .zp-trigger-kind-picker button span:first-child{font-size:20px;color:var(--zp-primary-color)}
       .zp-automation-home-editor .zp-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-      .zp-automation-home-editor #event-pick-entities{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:13px 15px;border-radius:15px;font-weight:650}
+      .zp-automation-home-editor #event-pick-entities:not([hidden]){width:100%;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:13px 15px;border-radius:15px;font-weight:650}
       .zp-automation-home-editor #event-selected-entities{margin:7px 0 0;padding:0;background:transparent}
       .zp-automation-home-editor .target-edit{padding:14px;margin:10px 0;border-radius:16px}
       .zp-automation-home-editor #event-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
