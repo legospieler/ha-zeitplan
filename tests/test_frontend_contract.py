@@ -691,7 +691,7 @@ class FrontendContractTests(unittest.TestCase):
         for kind in ("time", "presence", "device", "sensor"):
             self.assertIn(f"['{kind}'", wizard)
         for token in (
-            "this.openEditor()",
+            "this.openTimeCreationStep()",
             "this.openEventEditor(null,'presence')",
             "this.openEventEditor(null,'device')",
             "this.openEventEditor(null,'sensor')",
@@ -731,6 +731,16 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(f"['{kind}'", wizard)
         self.assertIn("id=\"automation-create\"", card)
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", card)
+
+
+    def test_time_creation_step_offers_fixed_sunrise_and_sunset_before_editor(self):
+        step = self.source.split("  openTimeCreationStep() {", 1)[1].split("  setupAppleHomeAutomationEditor", 1)[0]
+        for time_type in ("fixed", "sunrise", "sunset"):
+            self.assertIn(f"['{time_type}'", step)
+            self.assertIn(f"data-time-type=\"'+type+'\"", step)
+        self.assertIn("this.openEditor(null,selected)", step)
+        self.assertIn("openEditor(existing, initialTimeType=null)", self.source)
+        self.assertIn("time_type:initialTimeType||'fixed'", self.source)
 
     def test_dashboard_cards_share_in_flight_list_requests(self):
         self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
