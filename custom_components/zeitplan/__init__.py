@@ -24,6 +24,7 @@ from .access_control import (empty_access_control, normalize_access_control, pro
 from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
+from .armed_periods import calculate_armed_periods
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
 from .dispatcher import AutomationDispatcher
@@ -1069,7 +1070,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # entity metadata, calendars, zones, or runtime state without view rights.
             connection.send_result(msg["id"], {
                 "access_configured": False, "schedules": [], "history": [],
-                "upcoming": [], "calendar_events": [], "conflicts": [],
+                "upcoming": [], "calendar_events": [], "armed_periods": [], "conflicts": [],
                 "predefined_entities": [], "all_entities": [],
                 "all_entities_allowed": False, "location_entities": [],
                 "areas": [], "floors": [], "labels": [], "entity_areas": {},
@@ -1122,6 +1123,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 _LOGGER.exception("Aktuelle Bedingungsprüfung fehlgeschlagen: %s", schedule.get("name"))
                 event["live_condition"] = {"status": "unknown", "ok": False, "details": [{"ok": False, "label": f"Prüfung nicht möglich: {type(err).__name__}"}]}
 
+        visible_automations = [
+            item.to_dict() for item in data["automations"]
+            if automation_usage_is_allowed(
+                item.to_dict(), profile, entity_groups, entity_areas, entity_floors
+            )
+        ]
+        armed_periods = await calculate_armed_periods(
+            hass,
+            visible_schedules,
+            engine,
+            calendar_range[0],
+            calendar_range[1],
+            data["season_days"],
+            data["season_settings"],
+            async_condition_matches,
+            automations=visible_automations,
+        )
         upcoming_events = [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
         visible_conflicts = [
             item for item in find_conflicts(90)
@@ -1157,6 +1175,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "history_retention_days": data["history_retention_days"],
             "upcoming": upcoming_events,
             "calendar_events": events,
+            "armed_periods": armed_periods,
             "conflicts": visible_conflicts,
             "entity_locks": {key: value for key, value in data["entity_locks"].items() if key in allowed_set},
             "zones": _zone_list(hass, allowed_set),
