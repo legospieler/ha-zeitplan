@@ -390,19 +390,20 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("presenceDomains.includes(id.split('.')[0])", picker)
 
 
-    def test_creation_wizard_lists_four_trigger_families_and_routes_to_matching_editor(self):
+    def test_creation_wizard_lists_three_trigger_families_and_routes_to_matching_editor(self):
         wizard = self.source.split("  openCreationWizard() {", 1)[1].split(
             "  setupAppleHomeAutomationEditor", 1
         )[0]
-        for kind in ("time", "presence", "device", "sensor"):
+        for kind in ("time", "presence", "device"):
             with self.subTest(kind=kind):
                 self.assertIn(f"['{kind}'", wizard)
+        self.assertNotIn("['sensor'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
-        self.assertIn("this.openEventEditor(null,'sensor')", wizard)
+        self.assertNotIn("this.openEventEditor(null,'sensor')", wizard)
         self.assertIn("preset==='presence'?'presence':'state'", self.source)
-        self.assertIn("preset==='sensor'?'sensor':''", self.source)
+        self.assertNotIn("preset==='sensor'?'sensor':''", self.source)
 
     def test_presence_zone_change_ui_uses_general_event_and_per_entity_zone_selectors(self):
         editor = self.source.split("openEventEditor(item=null,preset=null)", 1)[1].split(
