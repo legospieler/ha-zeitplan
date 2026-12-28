@@ -1227,7 +1227,8 @@ class ZeitplanCard extends HTMLElement {
     d.innerHTML='<div class="editor-title"><div><h3>'+(existing?this.t('editor.edit_schedule'):this.t('editor.create_schedule'))+'</h3><p class="muted-note">'+this.t('editor.intro')+'</p></div><button id="cancel" type="button" aria-label="'+this.t('common.close')+'">✕</button></div>'+
       '<div id="schedule-summary" class="zp-live-summary" aria-live="polite"></div>'+
       '<section class="editor-section"><h4>'+this.t('editor.step_when')+'</h4><div><label>'+this.t('editor.trigger')+'</label><div id="timeTypeChoices" class="time-type-choices"><label><input type="radio" name="timeType" value="sunrise"><span>'+this.t('editor.at_sunrise')+'</span></label><label><input type="radio" name="timeType" value="sunset"><span>'+this.t('editor.at_sunset')+'</span></label><label><input type="radio" name="timeType" value="fixed"><span>'+this.t('editor.at_time')+'</span></label></div><select id="type" hidden><option value="fixed">'+this.t('editor.at_time')+'</option><option value="sunrise">'+this.t('editor.at_sunrise')+'</option><option value="sunset">'+this.t('editor.at_sunset')+'</option></select></div><div class="grid"><div id="fixedTimeField"><label>'+this.t('editor.time')+'</label><input id="time" type="time" value="'+esc(s.time)+'"></div></div><div id="sunOffsetField"><label>'+this.t('editor.sun_offset')+'</label><div class="offset-control"><input id="offset" type="number" min="-120" max="120" step="5" value="'+(s.offset||0)+'"><span>'+this.t('editor.minutes_range')+'</span></div></div><div class="schedule-repeat-settings"><h4>'+this.t('editor.execution_mode')+'</h4><div class="repeat-presets"><label><input type="radio" name="repeat" value="weekly" '+(repeatType==='weekly'?'checked':'')+'> '+this.t('editor.repeat')+'</label><label><input type="radio" name="repeat" value="once" '+(repeatType==='once'?'checked':'')+'> '+this.t('editor.once')+'</label></div><div id="customDays" class="checks">'+this.weekdayLabels().map((x,i)=>'<label><input type="checkbox" data-day="'+i+'" '+(days.includes(i)?'checked':'')+'>'+x+'</label>').join('')+'</div><div id="onceDateField"><label>'+this.t('editor.execute_on')+'</label><input id="onceDate" type="date" value="'+esc(s.start_date)+'"></div></div></section>'+
-      '<section class="editor-section"><h4>'+this.t('editor.step_actions')+'</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action add-target-below">'+'＋ '+this.t('editor.add_action')+'</button></section>'+
+      '<section class="editor-section schedule-target-selection"><h4>'+this.t('automation.step_targets')+'</h4><p class="muted-note">'+this.t('automation.target_selection_help')+'</p><div id="schedule-target-tree" class="zp-target-selection-tree"></div></section>'+
+       '<section class="editor-section schedule-action-settings"><h4>'+this.t('automation.step_actions')+'</h4><div id="targets">'+s.targets.map(t=>this.targetEditor(t)).join('')+'</div><button id="addTarget" type="button" class="secondary-action add-target-below">'+'＋ '+this.t('editor.add_action')+'</button></section>'+
 
 
        '<section class="editor-section"><h4>'+this.t('editor.step_name')+'</h4><label>'+this.t('editor.schedule_name')+'</label><input id="name" value="'+esc(s.name)+'"></section>'+       '<details class="advanced-conditions" '+(s.condition||s.season?'open':'')+'><summary><h4>'+this.t('editor.optional_conditions')+'</h4></summary>'+       '<section class="editor-section"><h4>'+this.t('editor.step_presence')+'</h4><label class="advanced-check"><input id="presenceEnabled" type="checkbox"> '+this.t('editor.consider_presence')+'</label><div id="presenceFields"><p class="muted-note">'+this.t('editor.presence_explanation')+'</p><label>'+this.t('editor.execute_when')+'</label><select id="presenceMode"><option value="none">'+this.t('editor.presence_any')+'</option><option value="any_home">'+this.t('editor.presence_any_home')+'</option><option value="all_home">'+this.t('editor.presence_all_home')+'</option><option value="none_home">'+this.t('editor.presence_none_home')+'</option><option value="advanced">'+this.t('editor.presence_advanced')+'</option>'+'</select><div id="presencePeople"><label>'+this.t('editor.which_people')+'</label><input id="presenceSearch" type="search" placeholder="'+this.t('editor.search_person')+'"><div id="presencePersonList" class="presence-person-list"></div><p class="muted-note">'+this.t('editor.ha_people_only')+'</p></div><div id="presenceAdvanced" hidden><label>'+this.t('editor.custom_person_device_conditions')+'</label><div id="presenceAdvancedRows"></div><button id="addPresenceRow" type="button" class="secondary-action">'+'＋ '+this.t('editor.add_condition')+'</button><p class="muted-note">'+this.t('editor.presence_advanced_help')+'</p></div></div></section>'+
@@ -1363,6 +1364,7 @@ class ZeitplanCard extends HTMLElement {
     presenceMode.onchange=updatePresenceFields;updatePresenceFields();
 d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdjacentHTML('beforeend',this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}}));this.bindTargets(d);this.updateSuggestedScheduleName(d);};
     this.bindTargets(d);
+    this.setupScheduleTargetSelection(d,s);
     const updateScheduleSummary=()=>{
       const type=d.querySelector('#type')?.value||'fixed';
       const time=type==='fixed'?d.querySelector('#time')?.value||'07:00':this.t(type==='sunrise'?'editor.at_sunrise':'editor.at_sunset');
@@ -1489,6 +1491,81 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       await this.ws({type:'zeitplan/save',schedule:item});d.close();await refreshAllZeitplanCards();
     }catch(e){alert(this.t('error.save_failed',{error:e.message}));}};
     if(!d.open)d.showModal();
+  }
+  setupScheduleTargetSelection(dialog, schedule) {
+    const tree=dialog.querySelector('#schedule-target-tree');
+    if(!tree)return;
+    const available=(this.data?.all_entities||[]).map(id=>{
+      const state=this._hass?.states?.[id],domain=id.split('.')[0];
+      return {id,domain,name:state?.attributes?.friendly_name||id,
+        floor:this.data?.entity_floors?.[id]||'__no_floor__',
+        area:this.data?.entity_areas?.[id]||'__no_area__',
+        state:state?.state||''};
+    }).filter(item=>this.targetActions(item.id).length>0);
+    const floors=new Map();
+    available.forEach(item=>{
+      if(!floors.has(item.floor))floors.set(item.floor,new Map());
+      const rooms=floors.get(item.floor);
+      if(!rooms.has(item.area))rooms.set(item.area,[]);
+      rooms.get(item.area).push(item);
+    });
+    const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
+    const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
+    const selected=new Set((schedule.targets||[]).map(target=>target.entity_id).filter(Boolean));
+    const floorHtml=[...floors.entries()].sort((a,b)=>(floorNames.get(a[0])||this.t('picker.no_floor')).localeCompare(floorNames.get(b[0])||this.t('picker.no_floor'),this.getLocale())).map(([floorId,rooms])=>{
+      const floorName=floorId==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floorId)||floorId;
+      const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([areaId,items])=>{
+        const roomName=areaId==='__no_area__'?this.t('picker.no_area'):areaNames.get(areaId)||areaId;
+        const sorted=items.sort((a,b)=>a.name.localeCompare(b.name,this.getLocale()));
+        return '<div class="zp-target-selection-room"><label class="zp-target-selection-room-head"><input type="checkbox" data-schedule-room="'+esc(floorId+'|'+areaId)+'"><b>'+esc(roomName)+'</b><small>'+sorted.length+'</small></label><div class="zp-target-selection-entities">'+sorted.map(item=>'<label class="zp-target-selection-entity"><input type="checkbox" data-schedule-entity="'+esc(item.id)+'" '+(selected.has(item.id)?'checked':'')+'><span>'+esc(item.name)+'</span><small>'+esc(item.domain)+' · '+esc(item.state)+'</small></label>').join('')+'</div></div>';
+      }).join('');
+      return '<details class="zp-target-selection-floor" open><summary><b>'+esc(floorName)+'</b><small>'+[...rooms.values()].reduce((count,items)=>count+items.length,0)+'</small></summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
+    }).join('');
+    tree.innerHTML=floorHtml||'<p class="muted-note">'+esc(this.t('automation.no_targets'))+'</p>';
+    const syncRoomChecks=()=>{
+      tree.querySelectorAll('[data-schedule-room]').forEach(room=>{
+        const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
+        const members=[...tree.querySelectorAll('[data-schedule-entity]')].filter(input=>{
+          const item=available.find(entry=>entry.id===input.dataset.scheduleEntity);
+          return item&&item.floor===floorId&&item.area===areaId;
+        });
+        const count=members.filter(input=>input.checked).length;
+        room.checked=members.length>0&&count===members.length;
+        room.indeterminate=count>0&&count<members.length;
+      });
+    };
+    const syncTargets=()=>{
+      const selectedIds=[...tree.querySelectorAll('[data-schedule-entity]:checked')].map(input=>input.dataset.scheduleEntity);
+      const targetContainer=dialog.querySelector('#targets');
+      const current=new Map([...targetContainer.querySelectorAll(':scope > .target-edit')].map(row=>[row.dataset.entity||'',row]));
+      current.forEach((row,id)=>{if(!selectedIds.includes(id))row.remove();});
+      selectedIds.forEach(id=>{
+        if(current.has(id))return;
+        const action=this.targetActions(id)[0];
+        let serviceData={};
+        if(action?.field){
+          if(action.field.type==='fields')serviceData=Object.fromEntries(action.field.fields.filter(field=>field.defaultValue!==undefined).map(field=>[field.key,field.defaultValue]));
+          else if(action.field.defaultValue!==undefined)serviceData={[action.field.key]:action.field.defaultValue};
+        }
+        targetContainer.insertAdjacentHTML('beforeend',this.targetEditor({entity_id:id,service:action?.service||'homeassistant.turn_on',service_data:serviceData}));
+      });
+      this.bindTargets(dialog);
+      targetContainer.querySelectorAll('.remove,.entity,.entity-pick,.target-kind').forEach(element=>element.hidden=true);
+      const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
+      syncRoomChecks();
+    };
+    tree.querySelectorAll('[data-schedule-entity]').forEach(input=>input.addEventListener('change',syncTargets));
+    tree.querySelectorAll('[data-schedule-room]').forEach(room=>room.addEventListener('change',()=>{
+      const [floorId,areaId]=room.dataset.scheduleRoom.split('|');
+      tree.querySelectorAll('[data-schedule-entity]').forEach(input=>{
+        const item=available.find(entry=>entry.id===input.dataset.scheduleEntity);
+        if(item&&item.floor===floorId&&item.area===areaId)input.checked=room.checked;
+      });
+      syncTargets();
+    }));
+    dialog.querySelectorAll('#targets > .target-edit').forEach(row=>row.querySelectorAll('.remove,.entity,.entity-pick,.target-kind').forEach(element=>element.hidden=true));
+    const add=dialog.querySelector('#addTarget');if(add)add.hidden=true;
+    syncRoomChecks();
   }
   targetEditor(t) {
     const domain=(t.entity_id||'').split('.')[0],service=t.service||({cover:'cover.set_cover_position',light:'light.turn_on',climate:'climate.set_temperature',switch:'switch.turn_on',fan:'fan.set_percentage',number:'number.set_value',input_number:'input_number.set_value'}[domain]||'homeassistant.turn_on');
