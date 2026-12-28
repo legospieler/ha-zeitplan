@@ -1955,9 +1955,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         if(byLabel)row.dataset.entity='';
         this.renderTargetRow(row,service.value);
         this.updateSuggestedScheduleName();
+        this.renumberTargets(row.closest('#targets')||this);
       };
       kind.onchange=updateKind;
-      labelSelect.onchange=()=>{row.dataset.labelId=labelSelect.value;row.dataset.labelActions='{}';row.dataset.excludedEntityIds='[]';this.renderTargetRow(row);this.updateSuggestedScheduleName();};
+      labelSelect.onchange=()=>{row.dataset.labelId=labelSelect.value;row.dataset.labelActions='{}';row.dataset.excludedEntityIds='[]';this.renderTargetRow(row);this.updateSuggestedScheduleName();this.renumberTargets(row.closest('#targets')||this);};
       service.onchange=()=>{this.renderTargetRow(row,service.value);this.updateSuggestedScheduleName();};
       if(kind) { kind.value=row.dataset.labelId?'label':'entity'; updateKind(); }
       let storedData=null;try{storedData=JSON.parse(row.dataset.serviceData||'{}');}catch(e){}
@@ -1968,7 +1969,14 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     this.renumberTargets(container);
   }
   renumberTargets(container=this){
-    container.querySelectorAll('.target-edit .target-number').forEach((item,index)=>item.textContent=this.t('editor.action_number',{number:index+1}));
+    container.querySelectorAll('#targets > .target-edit').forEach(row=>{
+      const entityId=row.dataset.entity||'';
+      const labelId=row.dataset.labelId||'';
+      const label=(this.data?.labels||[]).find(item=>item.label_id===labelId);
+      const name=labelId?(label?.name||labelId):entityId?this.stateName(entityId):this.t('editor.select_entity');
+      const heading=row.querySelector('.target-number');
+      if(heading)heading.textContent=name;
+    });
   }
   openTargetPicker(row){
     const dialog=getZeitplanEntityPickerDialog(this,row.closest('dialog'));
@@ -1980,6 +1988,7 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
         row.querySelector('.entity-pick').textContent=this.stateName(next)+' · '+next;
         this.renderTargetRow(row);
         this.updateSuggestedScheduleName();
+        this.renumberTargets(row.closest('#targets')||this);
       },
     });
   }
