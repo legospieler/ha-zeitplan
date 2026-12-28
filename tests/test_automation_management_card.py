@@ -283,7 +283,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         selection = self.source.split("setupScheduleTargetSelection(dialog, schedule)", 1)[1].split("targetEditor(t)", 1)[0]
         for token in ("data-schedule-entity", "data-schedule-room", "data-schedule-label",
                       "selectedLabels", "excluded_entity_ids", "this.bindTargets(dialog)",
-                      "this.targetActions(id)[0]"):
+                      "const actions=this.targetActions(id)"):
             with self.subTest(token=token):
                 self.assertIn(token, selection)
         # Time trigger configuration and the legacy schedule save path remain intact.
