@@ -429,6 +429,10 @@ class ZeitplanCalendar(CalendarEntity):
 
     @callback
     def _handle_condition_state_change(self, _event: Any) -> None:
+        # Live-state leaves are part of the current armed snapshot. Invalidate
+        # before recalculating so a state transition is reflected immediately.
+        self._state_events_cache = None
+        self._state_events_cache_date = None
         self.hass.async_create_task(self._async_refresh_event_state())
 
     async def _calculate_armed_calendar_events(
