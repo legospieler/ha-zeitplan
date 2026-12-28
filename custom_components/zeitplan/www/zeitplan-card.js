@@ -281,6 +281,8 @@ function openZeitplanActionEntityPicker(host, dialog, {
   multiple = false,
   title,
   onSelect,
+  includeReadOnly = false,
+  excludeDomains = [],
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan action entity picker dialog is missing');
   const data = host.data || {};
@@ -290,7 +292,9 @@ function openZeitplanActionEntityPicker(host, dialog, {
     const state = states[id];
     if (!state) return false;
     const domain = id.split('.', 1)[0];
-    if (['sensor', 'binary_sensor', 'person', 'device_tracker', 'zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+    if (excludeDomains.includes(domain)) return false;
+    if (!includeReadOnly && ['sensor', 'binary_sensor', 'person', 'device_tracker', 'zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+    if (includeReadOnly) return true;
     try {
       return typeof host.targetActions === 'function' && host.targetActions(id).length > 0;
     } catch (_error) {
@@ -2045,29 +2049,44 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
   openTriggerEntityPicker(parent,selectedValues,triggerType,onUpdate,initialFilters,onFiltersChange){
     const dialog=getZeitplanEntityPickerDialog(this,parent);
     const presence=triggerType==='presence';
-    openZeitplanEntityPicker(this,dialog,{
-      current:[...selectedValues][0]||'',
+    if(presence){
+      openZeitplanEntityPicker(this,dialog,{
+        current:[...selectedValues][0]||'',
+        currentValues:[...selectedValues],
+        multiple:false,
+        title:this.t('automation.trigger_entities'),
+        presenceOnly:true,
+        initialFilters:{
+          status:initialFilters?.status||'',
+          type:initialFilters?.type||'',
+          area:initialFilters?.area||'',
+          floor:initialFilters?.floor||'',
+          group:initialFilters?.group||'',
+          label:initialFilters?.label||'',
+        },
+        requiredMessage:this.t('automation.choose_entity'),
+        onSelect:(entity,filters)=>{
+          selectedValues.clear();
+          (Array.isArray(entity)?entity:[entity]).forEach(id=>selectedValues.add(id));
+          onFiltersChange({
+            status:filters.status,type:filters.type,area:filters.area,
+            floor:filters.floor,group:filters.group,label:filters.label,
+          });
+          onUpdate();
+        },
+      });
+      return;
+    }
+    openZeitplanActionEntityPicker(this,dialog,{
       currentValues:[...selectedValues],
-      multiple:!presence,
+      multiple:true,
       title:this.t('automation.trigger_entities'),
-      presenceOnly:presence,
-      includeUngrouped:!presence,
-      initialFilters:{
-        status:initialFilters?.status||'',
-        type:initialFilters?.type||'',
-        area:initialFilters?.area||'',
-        floor:initialFilters?.floor||'',
-        group:initialFilters?.group||'',
-        label:initialFilters?.label||'',
-      },
-      requiredMessage:this.t('automation.choose_entity'),
-      onSelect:(entity,filters)=>{
+      includeReadOnly:true,
+      excludeDomains:['person','device_tracker','zone','sun','persistent_notification'],
+      onSelect:entities=>{
         selectedValues.clear();
-        (Array.isArray(entity)?entity:[entity]).forEach(id=>selectedValues.add(id));
-        onFiltersChange({
-          status:filters.status,type:filters.type,area:filters.area,
-          floor:filters.floor,group:filters.group,label:filters.label,
-        });
+        entities.forEach(id=>selectedValues.add(id));
+        onFiltersChange({status:'',type:'',area:'',floor:'',group:'',label:''});
         onUpdate();
       },
     });
