@@ -2288,7 +2288,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       dialog.querySelector('#event-selected-entities').textContent=values.length?values.map(id=>entityOptions.find(item=>item.id===id)?.name||id).join(', '):this.t('automation.choose_entity');
       const selectedNames=values.map(id=>entityOptions.find(item=>item.id===id)?.name||id);
       const showSensorNames=['state','numeric_state'].includes(type.value)&&values.length===1&&values[0].startsWith('sensor.');
-      dialog.querySelector('#event-pick-entities').textContent=showSensorNames?selectedNames.join(', '):this.t('automation.trigger_entities')+' ('+values.length+')';
+      dialog.querySelector('#event-pick-entities').textContent=showSensorNames?selectedNames.join(', '):this.t('automation.trigger_entities');
       renderStateFields();
       updateEventSummary();
     };
