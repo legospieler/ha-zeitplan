@@ -19,6 +19,7 @@ function openZeitplanEntityPicker(host, dialog, {
   presenceOnly = false,
   presenceAllEntities = false,
   presenceDomains = ['person', 'device_tracker'],
+  includeUngrouped = false,
   requiredMessage,
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan entity picker dialog is missing');
@@ -99,7 +100,7 @@ function openZeitplanEntityPicker(host, dialog, {
     const entityLabels = data.entity_labels || {};
     const domains = categories.find(item => item[0] === category.value)?.[2] || [];
     const groupMatches = id => !groupId
-      ? (presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
+      ? (includeUngrouped || presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
       : groupId === '__none__' ? (entityGroups[id] || []).length === 0
       : (entityGroups[id] || []).includes(groupId);
     const labelMatches = id => !labelId
@@ -117,6 +118,7 @@ function openZeitplanEntityPicker(host, dialog, {
       if (statusValue === 'available' && unavailable.includes(String(state.state || ''))) return false;
       if (statusValue === 'unavailable' && !unavailable.includes(String(state.state || ''))) return false;
       if (['zone', 'sun', 'persistent_notification'].includes(domain)) return false;
+      if (domains.length && !domains.includes(domain)) return false;
       if (!presenceOnly && ['person', 'device_tracker'].includes(domain)) return false;
       if (areaId === '__none__' && data.entity_areas?.[id]) return false;
       if (areaId && areaId !== '__none__' && data.entity_areas?.[id] !== areaId) return false;
@@ -2049,6 +2051,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       multiple:!presence,
       title:this.t('automation.trigger_entities'),
       presenceOnly:presence,
+      includeUngrouped:!presence,
       initialFilters:{
         status:initialFilters?.status||'',
         type:initialFilters?.type||'',
