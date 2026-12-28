@@ -235,7 +235,7 @@ class AutomationManagementCardTests(unittest.TestCase):
                 self.assertIn(token, self.source)
         # Both automation types keep their original data paths and shared controls.
         self.assertIn("this.openEditor()", self.source)
-        self.assertIn("this.openEventEditor()", self.source)
+        self.assertIn("this.openEventEditor(null,'presence')", self.source)
         self.assertIn('style.textContent=(":host .zp-creation-wizard', self.source)
         self.assertIn("mainDialog.classList.remove('zp-home-editor')", self.source)
         self.assertIn("this.querySelector('#dialog').classList.remove('zp-home-editor')", self.source)
@@ -302,7 +302,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         )[0]
         for kind in ("time", "presence", "device", "sensor"):
             with self.subTest(kind=kind):
-                self.assertIn(f'data-create-kind="{kind}"', wizard)
+                self.assertIn(f"['{kind}'", wizard)
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
