@@ -71,8 +71,9 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("attrs.max!==undefined", editor)
         self.assertIn('type="number" step="any"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=!numericWizard", editor)
-        self.assertIn("cfg.hysteresis=hysteresis", editor)
+        self.assertIn("dialog.querySelector('#event-numeric-fields').hidden=true", editor)
+        self.assertIn("readEntityTriggerConfigs()", editor)
+        self.assertIn("config.hysteresis=hysteresis", editor)
 
     def test_event_editor_uses_admin_websocket_api_and_shared_refresh(self):
         self.assertIn("zeitplan/automation/list", self.source)
