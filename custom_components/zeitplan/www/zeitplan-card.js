@@ -1086,7 +1086,7 @@ class ZeitplanCard extends HTMLElement {
     }));
     dialog.showModal();
   }
-  setupAppleHomeAutomationEditor(dialog, sections) {
+  setupAppleHomeAutomationEditor(dialog, sections, {hideTriggerKindPicker = false} = {}) {
     dialog.classList.add('zp-automation-home-editor');
     const [trigger,targets,actions,days,name,conditions]=sections;
     const roles=[
@@ -1098,7 +1098,11 @@ class ZeitplanCard extends HTMLElement {
       section.classList.add('zp-home-section');
     });
     const triggerType=dialog.querySelector('#event-trigger-type');
-    if(triggerType&&!dialog.querySelector('.zp-trigger-kind-picker')){
+    if(triggerType&&hideTriggerKindPicker){
+      triggerType.previousElementSibling?.classList.add('zp-visually-hidden');
+      triggerType.classList.add('zp-visually-hidden');
+    }
+    if(triggerType&&!hideTriggerKindPicker&&!dialog.querySelector('.zp-trigger-kind-picker')){
       triggerType.previousElementSibling?.classList.add('zp-visually-hidden');
       const picker=document.createElement('div');
       picker.className='zp-trigger-kind-picker';
@@ -2166,7 +2170,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
     targetSelectionSection.innerHTML='<h4>'+esc(this.t('automation.step_targets'))+'</h4><p class="muted-note">'+esc(this.t('automation.target_selection_help'))+'</p><div class="zp-target-selection-tree"></div>';
     actionSection.before(targetSelectionSection);
     actionSection.querySelector('h4').textContent=this.t('automation.step_actions');
-    this.setupAppleHomeAutomationEditor(dialog,[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection]);
+    const guidedSections=[triggerSection,targetSelectionSection,actionSection,weekdaysSection,nameSection,conditionsSection];
+    const presenceWizard=trigger.type==='presence';
+    this.setupAppleHomeAutomationEditor(dialog,guidedSections,{hideTriggerKindPicker:presenceWizard});
+    if(presenceWizard)this.setupGuidedSteps(dialog,guidedSections);
     dialog.querySelector('#event-direction').value=c.above!==undefined?'above':'below';
     dialog.querySelector('#event-presence').value=c.event||'arrival';
     const updateEventSummary=()=>{
