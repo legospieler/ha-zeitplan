@@ -303,7 +303,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         for kind in ("time", "presence", "device", "sensor"):
             with self.subTest(kind=kind):
                 self.assertIn(f"['{kind}'", wizard)
-        self.assertIn("this.openEditor()", wizard)
+        self.assertIn("this.openTimeCreationStep()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
         self.assertIn("this.openEventEditor(null,'sensor')", wizard)
