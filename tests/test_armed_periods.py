@@ -74,14 +74,14 @@ class ArmedPeriodTests(unittest.TestCase):
         self.end = datetime(2026, 12, 30, 0, tzinfo=BERLIN)
         self.engine = FakeEngine()
 
-    def run_calc(self, schedule, evaluator=always_true, hass=None):
+    def run_calc(self, schedule=None, evaluator=always_true, hass=None, automations=None):
         import homeassistant.util.dt as dt_util
         dt_util.as_local = lambda value: value.astimezone(BERLIN)
         dt_util.parse_datetime = lambda value: datetime.fromisoformat(value) if "T" in value else None
         dt_util.parse_date = lambda value: date.fromisoformat(value) if "T" not in value else None
         return asyncio.run(module.calculate_armed_periods(
-            hass or FakeHass(), [schedule], self.engine,
-            self.start, self.end, [], {}, evaluator,
+            hass or FakeHass(), [schedule] if schedule else [], self.engine,
+            self.start, self.end, [], {}, evaluator, automations=automations,
         ))
 
     def base(self, **kwargs):
@@ -144,6 +144,71 @@ class ArmedPeriodTests(unittest.TestCase):
         hass.states.get = lambda _entity_id: None
         schedule = self.base(condition={"type": "calendar", "calendar_entity_id": "calendar.vacation"})
         self.assertEqual(self.run_calc(schedule, hass=hass), [])
+
+    def event_automation(self, **kwargs):
+        return {
+            "id": "event-1",
+            "name": "Ereignis",
+            "type": "event",
+            "enabled": True,
+            "triggers": [{
+                "id": "trigger-1",
+                "type": "state",
+                "config": {"entity_ids": ["binary_sensor.motion"], "weekdays": [0]},
+            }],
+            "conditions": None,
+            "execution": {},
+            **kwargs,
+        }
+
+    def test_event_automation_without_window_is_armed_all_day(self):
+        periods = self.run_calc(automations=[self.event_automation()])
+        self.assertEqual(len(periods), 1)
+        self.assertEqual(periods[0]["start"], "2026-12-28T00:00:00+01:00")
+        self.assertEqual(periods[0]["end"], "2026-12-29T00:00:00+01:00")
+        self.assertTrue(periods[0]["all_day"])
+        self.assertEqual(periods[0]["automation_type"], "devices_sensors")
+
+    def test_event_automation_uses_execution_time_window(self):
+        automation = self.event_automation(execution={"time_window": {"start": "06:30", "end": "09:15"}})
+        periods = self.run_calc(automations=[automation])
+        self.assertEqual([(item["start"], item["end"]) for item in periods], [
+            ("2026-12-28T06:30:00+01:00", "2026-12-28T09:15:00+01:00"),
+        ])
+        self.assertFalse(periods[0]["all_day"])
+
+    def test_event_automation_overnight_window_continues_after_trigger_day(self):
+        automation = self.event_automation(execution={"time_window": {"start": "22:00", "end": "06:00"}})
+        periods = self.run_calc(automations=[automation])
+        self.assertEqual([(item["start"], item["end"]) for item in periods], [
+            ("2026-12-28T22:00:00+01:00", "2026-12-29T06:00:00+01:00"),
+        ])
+
+    def test_presence_automation_gets_presence_calendar_type(self):
+        automation = self.event_automation(triggers=[{
+            "id": "trigger-1", "type": "presence",
+            "config": {"entity_ids": ["person.alex"], "weekdays": [0]},
+        }])
+        periods = self.run_calc(automations=[automation])
+        self.assertEqual(periods[0]["automation_type"], "presence")
+
+    def test_season_condition_splits_armed_days_without_snapshot_flag(self):
+        async def winter_only(_hass, condition, evaluation_at=None, **kwargs):
+            return evaluation_at.date() == date(2026, 12, 28), "season"
+        automation = self.event_automation(conditions={"type": "season", "season": {"enabled": True}})
+        periods = self.run_calc(automations=[automation], evaluator=winter_only)
+        self.assertEqual([(item["start"], item["end"]) for item in periods], [
+            ("2026-12-28T00:00:00+01:00", "2026-12-29T00:00:00+01:00"),
+        ])
+        self.assertFalse(periods[0]["condition_snapshot"])
+
+    def test_vacation_switch_condition_is_marked_as_live_snapshot(self):
+        async def vacation_active(_hass, condition, **kwargs):
+            return condition.get("type") == "vacation", "vacation"
+        automation = self.event_automation(conditions={"type": "vacation", "vacation_mode": "during"})
+        periods = self.run_calc(automations=[automation], evaluator=vacation_active)
+        self.assertEqual(len(periods), 1)
+        self.assertTrue(periods[0]["condition_snapshot"])
 
 
 if __name__ == "__main__":

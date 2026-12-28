@@ -1,10 +1,4 @@
-"""Calculate ZeitPlan's effective armed intervals for calendar rendering.
-
-Intervals are derived from the same recurrence engine used for execution. Calendar
-conditions are evaluated at their actual event boundaries; season conditions are
-evaluated per local day. Dynamic entity conditions use their current HA state and
-are therefore explicitly marked as a snapshot.
-"""
+"""Calculate effective armed intervals for legacy schedules and event automations."""
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
@@ -21,10 +15,21 @@ def _calendar_ids(node: Any) -> set[str]:
             result.update(_calendar_ids(child))
         return result
     entity_id = node.get("calendar_entity_id")
-    return {entity_id} if node.get("type") == "calendar" and isinstance(entity_id, str) and entity_id.startswith("calendar.") else set()
+    return {
+        entity_id
+    } if node.get("type") == "calendar" and isinstance(entity_id, str) and entity_id.startswith("calendar.") else set()
 
 
-def _event_datetime(value: Any, tz: Any, *, end: bool = False) -> datetime | None:
+def _has_dynamic_condition(node: Any) -> bool:
+    """Whether a condition depends on live HA state rather than a dated interval."""
+    if not isinstance(node, dict):
+        return False
+    if node.get("operator") in ("and", "or"):
+        return any(_has_dynamic_condition(child) for child in node.get("children", []))
+    return node.get("type") not in {"calendar", "season"}
+
+
+def _event_datetime(value: Any, tz: Any) -> datetime | None:
     from homeassistant.util import dt as dt_util
 
     if not isinstance(value, str):
@@ -35,26 +40,60 @@ def _event_datetime(value: Any, tz: Any, *, end: bool = False) -> datetime | Non
     parsed_date = dt_util.parse_date(value)
     if parsed_date is None:
         return None
+    # Home Assistant calendar end dates are exclusive for all-day events.
     return datetime.combine(parsed_date, time.min, tzinfo=tz)
 
 
-def _window_for_day(day: date, schedule: dict[str, Any], tz: Any) -> tuple[datetime, datetime] | None:
-    """Return a daily execution window; missing window means the full local day."""
-    execution = schedule.get("execution") or {}
+def _window_for_day(day: date, execution: Any, tz: Any) -> tuple[datetime, datetime] | None:
+    """Apply the execution policy's optional HH:MM time window.
+
+    A missing time_window means the automation is armed for the complete local
+    day. This is intentionally not the legacy schedule's trigger time: the
+    calendar represents the armed period, not the instant an action fires.
+    """
     window = execution.get("time_window") if isinstance(execution, dict) else None
-    if not isinstance(window, dict):
-        start_time, end_time = time.min, time.min
-        start = datetime.combine(day, start_time, tzinfo=tz)
+    if window is None:
+        start = datetime.combine(day, time.min, tzinfo=tz)
         return start, start + timedelta(days=1)
+    if not isinstance(window, dict):
+        return None
     try:
         start_time = time.fromisoformat(window["start"])
         end_time = time.fromisoformat(window["end"])
     except (KeyError, TypeError, ValueError):
         return None
+    if start_time == end_time:
+        return None
     start = datetime.combine(day, start_time, tzinfo=tz)
     end_day = day + timedelta(days=1) if end_time <= start_time else day
     end = datetime.combine(end_day, end_time, tzinfo=tz)
     return (start, end) if end > start else None
+
+
+def _automation_trigger_weekdays(automation: dict[str, Any]) -> set[int]:
+    """Union the weekdays configured on its event triggers."""
+    weekdays: set[int] = set()
+    for trigger in automation.get("triggers", []):
+        if not isinstance(trigger, dict) or trigger.get("type") not in {"state", "numeric_state", "presence"}:
+            continue
+        config = trigger.get("config") or {}
+        values = config.get("weekdays", list(range(7))) if isinstance(config, dict) else list(range(7))
+        if isinstance(values, list):
+            weekdays.update(value for value in values if type(value) is int and 0 <= value <= 6)
+    return weekdays
+
+
+def _automation_calendar_type(automation: dict[str, Any]) -> str:
+    trigger_types = {
+        item.get("type")
+        for item in automation.get("triggers", [])
+        if isinstance(item, dict)
+    }
+    if trigger_types and trigger_types <= {"presence"}:
+        return "presence"
+    if trigger_types and trigger_types <= {"state", "numeric_state"}:
+        return "devices_sensors"
+    return "event"
 
 
 async def calculate_armed_periods(
@@ -66,21 +105,52 @@ async def calculate_armed_periods(
     season_days: list[dict[str, Any]],
     season_settings: dict[str, Any],
     condition_evaluator: Callable[..., Awaitable[tuple[bool, str]]],
+    automations: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return merged armed intervals intersecting [start, end).
 
-    Calendar events are fetched once per referenced calendar for the whole
-    requested range. Their starts/ends, local midnights and execution-window
-    edges form the exact evaluation boundaries (no minute-by-minute polling).
+    Legacy schedules use ScheduleEngine.due_for_day for recurrence, exclusions,
+    annual dates and schedule-level seasons. Event automations use the weekdays
+    on their event triggers. Both use the shared execution.time_window policy
+    and the same condition evaluator as actual automation dispatch.
     """
     from homeassistant.util import dt as dt_util
 
     start, end = dt_util.as_local(start), dt_util.as_local(end)
+    if start >= end:
+        return []
     tz = start.tzinfo or ZoneInfo(hass.config.time_zone)
-    calendar_ids: set[str] = set()
+    automations = automations or []
+
+    owners: list[dict[str, Any]] = []
     for schedule in schedules:
         if schedule.get("enabled", True):
-            calendar_ids.update(_calendar_ids(schedule.get("condition")))
+            owners.append({
+                "id": schedule["id"],
+                "name": schedule.get("name", "ZeitPlan"),
+                "condition": schedule.get("condition"),
+                "execution": schedule.get("execution") or {},
+                "kind": "schedule",
+                "calendar_type": "time",
+                "schedule": schedule,
+            })
+    for automation in automations:
+        if automation.get("enabled", True) and automation.get("type") == "event":
+            weekdays = _automation_trigger_weekdays(automation)
+            if weekdays:
+                owners.append({
+                    "id": automation["id"],
+                    "name": automation.get("name", "ZeitPlan"),
+                    "condition": automation.get("conditions"),
+                    "execution": automation.get("execution") or {},
+                    "kind": "event",
+                    "weekdays": weekdays,
+                    "calendar_type": _automation_calendar_type(automation),
+                })
+
+    calendar_ids: set[str] = set()
+    for owner in owners:
+        calendar_ids.update(_calendar_ids(owner["condition"]))
 
     calendar_cache: dict[str, list[dict[str, Any]]] = {}
     unavailable_calendars: set[str] = set()
@@ -100,47 +170,55 @@ async def calculate_armed_periods(
         except Exception:
             unavailable_calendars.add(entity_id)
 
-    result: list[dict[str, Any]] = []
     first_day = start.date() - timedelta(days=1)
     last_day = end.date()
     day_count = (last_day - first_day).days + 1
+    result: list[dict[str, Any]] = []
 
-    for schedule in schedules:
-        if not schedule.get("enabled", True):
+    for owner in owners:
+        condition = owner["condition"]
+        owner_calendars = _calendar_ids(condition)
+        if owner_calendars.intersection(unavailable_calendars):
+            # Do not advertise an automation as armed if a required calendar
+            # condition cannot be evaluated.
             continue
-        condition_calendars = _calendar_ids(schedule.get("condition"))
-        if condition_calendars.intersection(unavailable_calendars):
-            # Fail closed: never advertise a period as armed when its calendar
-            # condition could not be read.
-            continue
-        schedule_intervals: list[tuple[datetime, datetime]] = []
+
+        candidate_windows: list[tuple[datetime, datetime]] = []
         for offset in range(day_count):
             day = first_day + timedelta(days=offset)
-            if engine.due_for_day(schedule, day) is None:
-                continue
-            window = _window_for_day(day, schedule, tz)
-            if window is None:
-                continue
-            window_start, window_end = window
-            clip_start, clip_end = max(window_start, start), min(window_end, end)
-            if clip_start >= clip_end:
+            if owner["kind"] == "schedule":
+                # This is the same recurrence/eligibility gate used by the
+                # scheduler: start/end date, weekdays, interval, exclusions,
+                # annual recurrence and schedule-level season.
+                if engine.due_for_day(owner["schedule"], day) is None:
+                    continue
+            elif day.weekday() not in owner["weekdays"]:
                 continue
 
-            boundaries = {clip_start, clip_end}
-            cursor = clip_start.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
-            while cursor < clip_end:
+            window = _window_for_day(day, owner["execution"], tz)
+            if window is None:
+                continue
+            left, right = max(window[0], start), min(window[1], end)
+            if left < right:
+                candidate_windows.append((left, right))
+
+        active_intervals: list[tuple[datetime, datetime]] = []
+        for window_start, window_end in candidate_windows:
+            boundaries = {window_start, window_end}
+            cursor = window_start.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+            while cursor < window_end:
                 boundaries.add(cursor)
                 cursor += timedelta(days=1)
 
-            for entity_id in condition_calendars:
+            for entity_id in owner_calendars:
                 for event in calendar_cache.get(entity_id, []):
                     if not isinstance(event, dict):
                         continue
                     event_start = _event_datetime(event.get("start"), tz)
-                    event_end = _event_datetime(event.get("end"), tz, end=True)
-                    if event_start and clip_start < event_start < clip_end:
+                    event_end = _event_datetime(event.get("end"), tz)
+                    if event_start and window_start < event_start < window_end:
                         boundaries.add(event_start)
-                    if event_end and clip_start < event_end < clip_end:
+                    if event_end and window_start < event_end < window_end:
                         boundaries.add(event_end)
 
             ordered = sorted(boundaries)
@@ -150,7 +228,7 @@ async def calculate_armed_periods(
                 midpoint = left + (right - left) / 2
                 matched, _detail = await condition_evaluator(
                     hass,
-                    schedule.get("condition"),
+                    condition,
                     evaluation_at=midpoint,
                     calendar_cache=calendar_cache,
                     calendar_range=(start, end),
@@ -158,26 +236,31 @@ async def calculate_armed_periods(
                     season_settings=season_settings,
                 )
                 if matched:
-                    schedule_intervals.append((left, right))
+                    active_intervals.append((left, right))
 
-        schedule_intervals.sort(key=lambda item: item[0])
+        active_intervals.sort(key=lambda item: item[0])
         merged: list[list[datetime]] = []
-        for interval_start, interval_end in schedule_intervals:
+        for interval_start, interval_end in active_intervals:
             if merged and interval_start <= merged[-1][1]:
                 merged[-1][1] = max(merged[-1][1], interval_end)
             else:
                 merged.append([interval_start, interval_end])
+
         for interval_start, interval_end in merged:
+            duration = interval_end - interval_start
             result.append({
-                "schedule_id": schedule["id"],
-                "name": schedule.get("name", "ZeitPlan"),
+                "schedule_id": owner["id"],
+                "name": owner["name"],
                 "start": interval_start.isoformat(),
                 "end": interval_end.isoformat(),
                 "all_day": (
                     interval_start.time() == time.min
-                    and interval_end == interval_start.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+                    and interval_end.time() == time.min
+                    and duration.total_seconds() >= 86400
+                    and duration.total_seconds() % 86400 == 0
                 ),
-                "condition_snapshot": bool(schedule.get("condition")),
+                "automation_type": owner["calendar_type"],
+                "condition_snapshot": _has_dynamic_condition(condition),
             })
 
     return sorted(result, key=lambda item: (item["start"], item["schedule_id"]))

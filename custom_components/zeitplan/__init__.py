@@ -1123,6 +1123,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 _LOGGER.exception("Aktuelle Bedingungsprüfung fehlgeschlagen: %s", schedule.get("name"))
                 event["live_condition"] = {"status": "unknown", "ok": False, "details": [{"ok": False, "label": f"Prüfung nicht möglich: {type(err).__name__}"}]}
 
+        visible_automations = [
+            item.to_dict() for item in data["automations"]
+            if automation_usage_is_allowed(
+                item.to_dict(), profile, entity_groups, entity_areas, entity_floors
+            )
+        ]
         armed_periods = await calculate_armed_periods(
             hass,
             visible_schedules,
@@ -1132,6 +1138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data["season_days"],
             data["season_settings"],
             async_condition_matches,
+            automations=visible_automations,
         )
         upcoming_events = [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
         visible_conflicts = [
