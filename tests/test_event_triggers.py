@@ -187,6 +187,28 @@ class TriggerValidationTests(unittest.TestCase):
                 "entity_configs": {"light.living_room": {"type": "state", "to": "on"}},
             })
 
+    def test_entity_config_accepts_multiple_rules_and_attribute_changes(self):
+        result = triggers.validate_event_trigger("state", {
+            "entity_ids": ["light.living_room"],
+            "entity_configs": {
+                "light.living_room": [
+                    {"type": "state", "from": "off", "to": "on"},
+                    {"type": "state", "attribute": "brightness", "changed": True},
+                    {"type": "numeric_state", "attribute": "brightness", "above": 180},
+                ]
+            },
+        })
+        rules = result["entity_configs"]["light.living_room"]
+        self.assertEqual(len(rules), 3)
+        self.assertEqual(rules[1]["attribute"], "brightness")
+        self.assertTrue(triggers.matches_state_trigger(rules[1], state("on", brightness=100), state("on", brightness=150)))
+        self.assertFalse(triggers.matches_state_trigger(rules[1], state("on", brightness=100), state("on", brightness=100)))
+        with self.assertRaises(triggers.EventTriggerError):
+            triggers.validate_event_trigger("state", {
+                "entity_id": "light.living_room",
+                "entity_configs": {"light.living_room": [{"type": "state", "attribute": "brightness"}]},
+            })
+
     def test_numeric_equal_operator_validates(self):
         result = triggers.validate_event_trigger("numeric_state", {
             "entity_id": "sensor.temperature", "equal": 21.5, "hysteresis": 0.5
@@ -289,6 +311,27 @@ class EventTriggerManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.fire("sensor.target", state("20"), state("18.5"))
         await self.fire("sensor.target", state("18.5"), state("20"))
         self.assertEqual(len(self.dispatches), 2)
+
+    async def test_multiple_rules_for_one_entity_dispatch_once_per_event(self):
+        self.current_states["light.living_room"] = state("off", brightness=0)
+        self.automations = [automation("state", {
+            "entity_ids": ["light.living_room"],
+            "entity_configs": {
+                "light.living_room": [
+                    {"type": "state", "from": "off", "to": "on"},
+                    {"type": "state", "attribute": "brightness", "changed": True},
+                    {"type": "numeric_state", "attribute": "brightness", "above": 180},
+                ]
+            },
+        })]
+        self.manager.start()
+        await self.fire("light.living_room", state("off", brightness=0), state("on", brightness=120))
+        # The state and attribute rules both match, but the automation dispatches once.
+        self.assertEqual(len(self.dispatches), 1)
+        await self.fire("light.living_room", state("on", brightness=120), state("on", brightness=200))
+        # The attribute-change and numeric threshold rules both match; still one dispatch.
+        self.assertEqual(len(self.dispatches), 2)
+        self.assertEqual(self.dispatches[-1][0:2], ("automation.test", "trigger.one"))
 
     async def test_mixed_entity_trigger_configs_dispatch_independently(self):
         self.current_states.update({

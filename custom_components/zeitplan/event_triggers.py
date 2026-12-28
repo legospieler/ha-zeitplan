@@ -71,30 +71,43 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
             raise EventTriggerError("Each selected trigger entity requires its own configuration")
         normalized_configs = {}
         for selected_id in entity_ids:
-            raw = entity_configs[selected_id]
-            if not isinstance(raw, dict):
-                raise EventTriggerError("Entity trigger configuration must be an object")
-            entity_kind = raw.get("type", "state")
-            if entity_kind not in {"state", "numeric_state"}:
-                raise EventTriggerError("Entity trigger type must be state or numeric_state")
-            entity_values = {key: value for key, value in raw.items() if key != "type"}
-            entity_values.update({"entity_id": selected_id, "weekdays": result["weekdays"]})
-            normalized = validate_event_trigger(entity_kind, entity_values)
-            normalized_configs[selected_id] = {"type": entity_kind, **{
-                key: value for key, value in normalized.items()
-                if key not in {"entity_id", "entity_ids", "filters", "weekdays"}
-            }}
+            raw_rules = entity_configs[selected_id]
+            # A single object is the legacy format. New definitions store a list
+            # so one entity can independently contribute several OR-connected rules.
+            rules = raw_rules if isinstance(raw_rules, list) else [raw_rules]
+            if not rules or len(rules) > 20:
+                raise EventTriggerError("Each entity requires between 1 and 20 trigger rules")
+            normalized_rules = []
+            for raw in rules:
+                if not isinstance(raw, dict):
+                    raise EventTriggerError("Entity trigger configuration must be an object")
+                entity_kind = raw.get("type", "state")
+                if entity_kind not in {"state", "numeric_state"}:
+                    raise EventTriggerError("Entity trigger type must be state or numeric_state")
+                entity_values = {key: value for key, value in raw.items() if key != "type"}
+                entity_values.update({"entity_id": selected_id, "weekdays": result["weekdays"]})
+                normalized = validate_event_trigger(entity_kind, entity_values)
+                normalized_rules.append({"type": entity_kind, **{
+                    key: value for key, value in normalized.items()
+                    if key not in {"entity_id", "entity_ids", "filters", "weekdays"}
+                }})
+            normalized_configs[selected_id] = normalized_rules if isinstance(raw_rules, list) else normalized_rules[0]
         result["entity_configs"] = normalized_configs
     elif trigger_type == "state":
         attribute = result.get("attribute")
         if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
             raise EventTriggerError("State trigger attribute must be a non-empty string of at most 128 characters")
-        if "from" not in result and "to" not in result:
-            raise EventTriggerError("State trigger requires 'from' or 'to'")
+        if "from" not in result and "to" not in result and result.get("changed") is not True:
+            raise EventTriggerError("State trigger requires 'from', 'to' or changed=true")
+        if "changed" in result and type(result["changed"]) is not bool:
+            raise EventTriggerError("State trigger changed must be a boolean")
         for key in ("from", "to"):
             if key in result and not isinstance(result[key], str):
                 raise EventTriggerError(f"State trigger '{key}' must be a string")
     elif trigger_type == "numeric_state":
+        attribute = result.get("attribute")
+        if attribute is not None and (not isinstance(attribute, str) or not attribute or len(attribute) > 128):
+            raise EventTriggerError("Numeric trigger attribute must be a non-empty string of at most 128 characters")
         if sum(key in result for key in ("above", "below", "equal")) != 1:
             raise EventTriggerError("Numeric state trigger requires exactly one of 'above', 'below' or 'equal'")
         key = next(key for key in ("above", "below", "equal") if key in result)
@@ -153,9 +166,14 @@ def _state_value(state: Any) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def _numeric_state(state: Any) -> float | None:
-    value = _state_value(state)
+def _numeric_state(state: Any, attribute: str | None = None) -> float | None:
+    if attribute:
+        value = getattr(state, "attributes", {}).get(attribute) if state is not None else None
+    else:
+        value = _state_value(state)
     if value is None:
+        return None
+    if isinstance(value, bool):
         return None
     try:
         number = float(value)
@@ -197,6 +215,8 @@ def matches_state_trigger(config: dict[str, Any], old_state: Any, new_state: Any
     old_value, new_value = _trigger_value(old_state, attribute), _trigger_value(new_state, attribute)
     if old_value is None or new_value is None or old_value == new_value:
         return False
+    if config.get("changed") is True and "from" not in config and "to" not in config:
+        return True
     if "from" in config and old_value != config["from"]:
         return False
     if "to" in config and new_value != config["to"]:
@@ -308,8 +328,8 @@ class EventTriggerManager:
         self._zone_lookup = zone_lookup
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._unsubscribe: Callable[[], None] | None = None
-        self._triggers: dict[str, list[tuple[Any, str, str, dict[str, Any]]]] = {}
-        self._numeric: dict[tuple[str, str, str], _NumericState] = {}
+        self._triggers: dict[str, list[tuple[Any, str, str, dict[str, Any], int]]] = {}
+        self._numeric: dict[tuple[str, str, str, int], _NumericState] = {}
 
     def start(self) -> None:
         self.refresh()
@@ -334,25 +354,26 @@ class EventTriggerManager:
                 except EventTriggerError:
                     continue
                 for entity_id in config["entity_ids"]:
-                    specific = (config.get("entity_configs") or {}).get(entity_id)
-                    effective_type = specific.get("type", trigger_type) if specific else trigger_type
-                    entity_config = dict(config, entity_id=entity_id)
-                    if specific:
-                        entity_config.update({key: value for key, value in specific.items() if key != "type"})
-                    self._triggers.setdefault(entity_id, []).append((automation, trigger.id, effective_type, entity_config))
-                    entity_ids.add(entity_id)
-                    if effective_type == "numeric_state":
-                        current = _numeric_state(self._get_state(entity_id))
-                        threshold = next(entity_config[key] for key in ("above", "below", "equal") if key in entity_config)
-                        hysteresis = entity_config["hysteresis"]
-                        # At startup, any value on the non-triggered side arms the
-                        # first crossing. Hysteresis is used for re-arming after a fire.
-                        armed = current is not None and (
-                            current <= threshold if "above" in entity_config
-                            else current >= threshold if "below" in entity_config
-                            else current != threshold
-                        )
-                        self._numeric[(automation.id, trigger.id, entity_id)] = _NumericState(entity_config, armed)
+                    raw_specific = (config.get("entity_configs") or {}).get(entity_id)
+                    specific_rules = raw_specific if isinstance(raw_specific, list) else ([raw_specific] if raw_specific else [None])
+                    for rule_index, specific in enumerate(specific_rules):
+                        effective_type = specific.get("type", trigger_type) if specific else trigger_type
+                        entity_config = dict(config, entity_id=entity_id)
+                        if specific:
+                            entity_config.update({key: value for key, value in specific.items() if key != "type"})
+                        self._triggers.setdefault(entity_id, []).append((automation, trigger.id, effective_type, entity_config, rule_index))
+                        entity_ids.add(entity_id)
+                        if effective_type == "numeric_state":
+                            attribute = entity_config.get("attribute")
+                            current = _numeric_state(self._get_state(entity_id), attribute)
+                            threshold = next(entity_config[key] for key in ("above", "below", "equal") if key in entity_config)
+                            # Attribute-only numeric rules are armed from their current value too.
+                            armed = current is not None and (
+                                current <= threshold if "above" in entity_config
+                                else current >= threshold if "below" in entity_config
+                                else current != threshold
+                            )
+                            self._numeric[(automation.id, trigger.id, entity_id, rule_index)] = _NumericState(entity_config, armed)
         if entity_ids:
             self._unsubscribe = self._subscribe(entity_ids, self._async_state_changed)
 
@@ -364,7 +385,7 @@ class EventTriggerManager:
         if not isinstance(entity_id, str) or new_state is None:
             return
         dispatched_automations: set[str] = set()
-        for automation, trigger_id, trigger_type, config in tuple(self._triggers.get(entity_id, ())):
+        for automation, trigger_id, trigger_type, config, rule_index in tuple(self._triggers.get(entity_id, ())):
             if self._now().weekday() not in config.get("weekdays", range(7)):
                 continue
             if automation.id in dispatched_automations:
@@ -384,14 +405,15 @@ class EventTriggerManager:
                 except EventTriggerError:
                     matched = False
             elif trigger_type == "numeric_state":
-                key = (automation.id, trigger_id, entity_id)
+                key = (automation.id, trigger_id, entity_id, rule_index)
                 runtime = self._numeric.get(key)
                 if runtime is None:
                     continue
-                value = _numeric_state(new_state)
+                attribute = runtime.config.get("attribute")
+                value = _numeric_state(new_state, attribute)
                 if value is None:
                     continue
-                old_value = _numeric_state(old_state)
+                old_value = _numeric_state(old_state, attribute)
                 threshold = next(runtime.config[key] for key in ("above", "below", "equal") if key in runtime.config)
                 hysteresis = runtime.config["hysteresis"]
                 if "above" in runtime.config:
@@ -421,7 +443,7 @@ class EventTriggerManager:
                     "from_state": _state_value(old_state),
                     "to_state": _state_value(new_state),
                 }
-                if trigger_type == "state" and config.get("attribute"):
+                if config.get("attribute"):
                     event_payload["attribute"] = config["attribute"]
                     event_payload["from_attribute"] = _trigger_value(old_state, config["attribute"])
                     event_payload["to_attribute"] = _trigger_value(new_state, config["attribute"])
