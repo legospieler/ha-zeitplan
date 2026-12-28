@@ -12,7 +12,7 @@ from typing import Any, Awaitable, Callable
 
 
 SUPPORTED_TRIGGER_TYPES = frozenset({"state", "numeric_state", "presence"})
-PRESENCE_EVENTS = frozenset({"arrival", "departure", "any_arrival", "any_departure", "first_arrival", "last_departure", "enter_zone", "leave_zone"})
+PRESENCE_EVENTS = frozenset({"arrival", "departure", "any_arrival", "any_departure", "first_arrival", "last_departure", "enter_zone", "leave_zone", "zone_change"})
 
 
 class EventTriggerError(ValueError):
@@ -92,7 +92,29 @@ def validate_event_trigger(trigger_type: str, config: dict[str, Any]) -> dict[st
             raise EventTriggerError("Presence event must be a supported arrival, departure or zone event")
         if any(item.split(".", 1)[0] not in {"person", "device_tracker"} for item in entity_ids):
             raise EventTriggerError("Presence triggers require person or device_tracker entities")
-        if event in {"enter_zone", "leave_zone"}:
+        if event == "zone_change":
+            raw_entity_zones = result.get("entity_zones")
+            if not isinstance(raw_entity_zones, dict) or set(raw_entity_zones) - set(entity_ids):
+                raise EventTriggerError("Zone-change settings must be provided for selected entities only")
+            normalized_entity_zones = {}
+            for selected_id in entity_ids:
+                settings = raw_entity_zones.get(selected_id, {})
+                if not isinstance(settings, dict) or set(settings) - {"arrival_zone_entity_id", "leave_zone_entity_id"}:
+                    raise EventTriggerError("Invalid per-entity zone-change settings")
+                normalized = {}
+                for key in ("arrival_zone_entity_id", "leave_zone_entity_id"):
+                    zone_id = settings.get(key, "")
+                    if zone_id == "":
+                        normalized[key] = ""
+                    else:
+                        zone_id = _entity_id(zone_id, key)
+                        if not zone_id.startswith("zone."):
+                            raise EventTriggerError("Presence zones must be zone entities")
+                        normalized[key] = zone_id
+                normalized_entity_zones[selected_id] = normalized
+            result["entity_zones"] = normalized_entity_zones
+            result["zone_entity_ids"] = sorted({zone_id for settings in normalized_entity_zones.values() for zone_id in settings.values() if zone_id})
+        elif event in {"enter_zone", "leave_zone"}:
             raw_zones = result.get("zone_entity_ids")
             if raw_zones is None:
                 raw_zones = [result.get("zone_entity_id")]
@@ -199,6 +221,7 @@ def matches_presence_trigger(
     old_state: Any,
     new_state: Any,
     zone_lookup: Callable[[str], Any | None],
+    entity_id: str | None = None,
 ) -> bool:
     """Match arrival/departure or transitions into/out of a configured HA zone."""
     old_value, new_value = _state_value(old_state), _state_value(new_state)
@@ -207,10 +230,24 @@ def matches_presence_trigger(
     if old_value in {"unknown", "unavailable"} or new_value in {"unknown", "unavailable"}:
         return False
     event = config["event"]
+    if event == "zone_change":
+        settings = (config.get("entity_zones") or {}).get(entity_id or config.get("entity_id"), {})
+        arrival_zone = settings.get("arrival_zone_entity_id", "")
+        leave_zone = settings.get("leave_zone_entity_id", "")
+        def matches_zone(value: str, selected_zone: str) -> bool:
+            if not selected_zone:
+                return True
+            zone_value = _zone_value(selected_zone, zone_lookup)
+            if selected_zone == "zone.home":
+                zone_value = "home"
+            return zone_value is not None and value == zone_value
+        return matches_zone(new_value, arrival_zone) and matches_zone(old_value, leave_zone)
     if event in {"arrival", "any_arrival"}:
         return old_value != "home" and new_value == "home"
     if event in {"departure", "any_departure"}:
         return old_value == "home" and new_value != "home"
+    if event == "zone_change":
+        return False
     zone_ids = config.get("zone_entity_ids") or [config["zone_entity_id"]]
     for zone_entity_id in zone_ids:
         zone_value = _zone_value(zone_entity_id, zone_lookup)
@@ -318,7 +355,7 @@ class EventTriggerManager:
                             normalized, entity_id, old_state, new_state, self._get_state
                         )
                     else:
-                        matched = matches_presence_trigger(normalized, old_state, new_state, self._zone_lookup)
+                        matched = matches_presence_trigger(normalized, old_state, new_state, self._zone_lookup, entity_id)
                 except EventTriggerError:
                     matched = False
             elif trigger_type == "numeric_state":
