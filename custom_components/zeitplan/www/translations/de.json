@@ -847,5 +847,10 @@
   "automation.trigger_numeric_value": "Numerischer Wert",
   "automation.equal": "Ist gleich",
   "automation.hysteresis_enabled": "Hysterese aktivieren",
-  "automation.hysteresis_help": "Nach dem Auslösen wird erst erneut ausgelöst, wenn der Wert die Rücksetzschwelle erreicht hat."
+  "automation.hysteresis_help": "Nach dem Auslösen wird erst erneut ausgelöst, wenn der Wert die Rücksetzschwelle erreicht hat.",
+  "automation.trigger_attribute_changed": "Eigenschaft ändert sich",
+  "automation.add_trigger_rule": "Auslöser hinzufügen",
+  "automation.trigger_rule_limit": "Pro Entität sind höchstens 20 Auslöser möglich.",
+  "automation.trigger_rule_required": "Bitte mindestens einen Auslöser pro Entität hinzufügen.",
+  "automation.attribute_required": "Bitte eine Eigenschaft auswählen."
 }
