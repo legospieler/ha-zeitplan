@@ -2378,6 +2378,10 @@ d.querySelector('#addTarget').onclick=()=>{d.querySelector('#targets').insertAdj
       this.bindTargets(dialog);
       this.renumberTargets(dialog);
       dialog.querySelectorAll('#targets > .target-edit').forEach(row=>{
+        const kind=row.querySelector('.target-kind');
+        if(kind){kind.hidden=true;if(kind.previousElementSibling)kind.previousElementSibling.hidden=true;}
+        const entityPicker=row.querySelector('.entity-pick');if(entityPicker)entityPicker.hidden=true;
+        const labelPicker=row.querySelector('.label-pick');if(labelPicker)labelPicker.hidden=true;
         row.querySelector('.remove').onclick=()=>{row.remove();this.renumberTargets();bindActionOrder();};
         if(!row.querySelector('[data-action-up]'))row.querySelector('.target-edit-head')?.insertAdjacentHTML('beforeend','<span class="zp-action-order"><button type="button" data-action-up aria-label="↑">↑</button><button type="button" data-action-down aria-label="↓">↓</button></span>');
         row.querySelector('[data-action-up]').onclick=()=>{const previous=row.previousElementSibling;if(previous)row.parentElement.insertBefore(row,previous);bindActionOrder();};
