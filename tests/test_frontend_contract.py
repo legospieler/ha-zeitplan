@@ -762,8 +762,8 @@ class FrontendContractTests(unittest.TestCase):
         for token in (
             "Array.isArray(entityTriggerConfigs[id])",
             "triggerAttributeOptions",
-            "ha-switch",
-            "ha-slider",
+            "ha-control-switch",
+            "ha-control-slider",
             "data-trigger-state",
             "data-trigger-brightness-enabled",
             "data-trigger-numeric-enabled",
