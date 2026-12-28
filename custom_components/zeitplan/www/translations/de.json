@@ -795,11 +795,11 @@
   "wizard.choose_category_error": "Bitte wähle eine Kategorie.",
   "wizard.category_presence": "Anwesenheit",
   "wizard.category_presence_hint": "Wenn jemand nach Hause kommt oder das Haus verlässt.",
-  "wizard.category_sensor": "Sensor",
+  "wizard.category_sensor": "Sensoren",
   "wizard.category_sensor_hint": "Wenn ein Messwert einen Grenzwert erreicht oder sich ein Sensorzustand ändert.",
   "wizard.category_switch": "Gerät wird geschaltet",
   "wizard.category_switch_hint": "Wenn ein Licht, Schalter oder eine Steckdose ein- oder ausgeschaltet wird.",
-  "wizard.category_time": "Zeit / Ereignis",
+  "wizard.category_time": "Zeit",
   "wizard.category_time_hint": "Zu einer Uhrzeit, bei Sonnenaufgang oder Sonnenuntergang.",
   "wizard.category_other": "Weitere Zustände",
   "wizard.category_other_hint": "Für sonstige Zustandsänderungen und erweiterte Auslöser.",
@@ -814,5 +814,7 @@
   "picker.rooms": "Räume",
   "picker.devices": "Geräte",
   "picker.entities": "Entitäten",
-  "picker.selected_entity": "Ausgewählt"
+  "picker.selected_entity": "Ausgewählt",
+  "wizard.category_device": "Gerät wird gesteuert",
+  "wizard.category_device_hint": "Wenn ein Gerät ein- oder ausgeschaltet wird."
 }
