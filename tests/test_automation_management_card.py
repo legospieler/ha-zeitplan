@@ -308,6 +308,19 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("bindTargets(container=this)", self.source)
         self.assertIn("renumberTargets(container=this)", self.source)
 
+    def test_step_three_uses_curated_device_actions_not_all_integration_services(self):
+        actions = self.source.split("  targetActions(entityId, includeGeneric = true) {", 1)[1].split(
+            "  actionSummary(container) {", 1
+        )[0]
+        self.assertIn("this.targetActionsPreset(entityId,includeGeneric)", actions)
+        self.assertIn("registered[domain]?.[name]", actions)
+        self.assertNotIn("Object.entries(registered)", actions)
+        self.assertNotIn("const extra=", actions)
+        # Integration-specific actions such as TV art modes must not leak into
+        # the everyday device action selector.
+        self.assertIn("Integration-specific services", actions)
+        self.assertIn("targetActionsPreset(entityId", self.source)
+
     def test_schedule_action_editor_markup_matches_target_binding_contract(self):
         editor_markup = self.source.split("targetEditor(t) {", 2)[2].split("\n  }", 1)[0]
         for token in ('class="target-edit"', 'class="entity-pick"', 'class="target-kind"', 'class="service"', 'class="remove"'):
