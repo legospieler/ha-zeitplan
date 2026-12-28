@@ -146,8 +146,10 @@ class AutomationManagementCardTests(unittest.TestCase):
     def test_event_actions_reuse_schedule_target_editor_and_all_picker_filters(self):
         section = self.source.split("class ZeitplanCard extends HTMLElement", 1)[1].split("class ZeitplanAccessCard", 1)[0]
         automation_section = self.source.split("class ZeitplanAutomationsCard", 1)[1]
-        for token in ("this.targetEditor(", "this.bindTargets(dialog)", "this.renumberTargets(dialog)", "data-action-up", "data-action-down"):
+        for token in ("this.targetEditor(", "this.bindActionStepRows(dialog", "this.renumberTargets(dialog)"):
             self.assertIn(token, section)
+        self.assertNotIn("data-action-up", section)
+        self.assertNotIn("data-action-down", section)
         self.assertIn('<dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog>', automation_section)
         self.assertIn("this.querySelector('#automation-create').onclick=()=>this.openCreationWizard()", automation_section)
         for token in ('id="picker-floor"', 'id="picker-area"', 'id="picker-category"', 'id="picker-status"', 'id="picker-group"', 'id="picker-label"'):
@@ -177,7 +179,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn('resolve_label_target_action(target, entity_id)', integration)
         self.assertIn('Dem Label {label_id} sind keine aktiven Entitäten zugeordnet', integration)
         self.assertIn('Ein Label darf höchstens 500 aktive Entitäten schalten', integration)
-        self.assertIn('data-action-up', self.source)
+        self.assertNotIn('data-action-up', self.source)
         self.assertIn('continue_on_error:row.dataset.continueOnError', self.source)
         self.assertIn('Backward compatibility for automations saved by 0.7.0b1', integration)
         self.assertIn('normalized_actions.append({"id": action.id, "type": action.type, "config": normalized_config})', integration)
@@ -241,7 +243,9 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertNotIn("this.setupGuidedSteps(dialog,[triggerSection", editor)
         self.assertIn("zp-trigger-kind-picker", self.source)
         self.assertIn("button.dataset.triggerKind=value", self.source)
-        self.assertIn("zp-automation-presets", editor)
+        self.assertNotIn("zp-automation-presets", editor)
+        self.assertNotIn("data-event-preset", editor)
+        self.assertNotIn("data-presence-preset", editor)
         self.assertIn("event-weekdays", editor)
         self.assertIn("data-home-role", self.source)
         # Keep the existing shared entity picker and service-action editor.
@@ -282,7 +286,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("automation.step_actions", editor)
         selection = self.source.split("setupScheduleTargetSelection(dialog, schedule)", 1)[1].split("targetEditor(t)", 1)[0]
         for token in ("data-schedule-entity", "data-schedule-label",
-                      "selectedLabels", "excluded_entity_ids", "this.bindTargets(dialog)",
+                      "selectedLabels", "excluded_entity_ids", "this.bindActionStepRows(dialog",
                       "const actions=this.targetActions(id)", '<details class="zp-target-selection-room">',
                       "a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1"):
             with self.subTest(token=token):
@@ -304,12 +308,15 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn('excluded_entity_ids = set(configured_target.get("excluded_entity_ids", []))', execution)
         self.assertIn("entity_id not in excluded_entity_ids", execution)
 
-    def test_schedule_editor_add_action_binds_rows_inside_its_dialog(self):
+    def test_schedule_editor_uses_shared_action_step_and_removable_targets(self):
         editor = self.source.split("openEditor(existing)", 1)[1].split("targetActions(entityId", 1)[0]
-        self.assertIn("d.querySelector('#addTarget').onclick=", editor)
-        self.assertIn("this.bindTargets(d)", editor)
+        self.assertNotIn("addTarget", editor)
+        self.assertNotIn("editor.add_action", editor)
+        self.assertIn("this.bindActionStepRows(d,row=>", editor)
         self.assertIn("this.updateSuggestedScheduleName(d)", editor)
-        self.assertIn("this.targetEditor({entity_id:'',service:'homeassistant.turn_on',service_data:{}})", editor)
+        shared = self.source.split("bindActionStepRows(container,onRemove)", 1)[1].split("targetEditor(t)", 1)[0]
+        self.assertIn("remove.hidden=false", shared)
+        self.assertIn("remove.onclick=()=>onRemove?.(row)", shared)
         self.assertIn("bindTargets(container=this)", self.source)
         self.assertIn("renumberTargets(container=this)", self.source)
 
