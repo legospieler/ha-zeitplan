@@ -252,6 +252,10 @@ class ZeitplanCalendar(CalendarEntity):
 
         for schedule in self._data.get("schedules", []):
             visit(schedule.get("condition"))
+        for automation in self._data.get("automations", []):
+            raw = automation.to_dict() if hasattr(automation, "to_dict") else automation
+            if isinstance(raw, dict):
+                visit(raw.get("conditions"))
         return result
 
     async def _condition_visibility(
