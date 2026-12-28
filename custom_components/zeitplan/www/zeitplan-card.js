@@ -1062,7 +1062,7 @@ class ZeitplanCard extends HTMLElement {
   }
   weekdayLabels() { return ['mon','tue','wed','thu','fri','sat','sun'].map(day => this.t('weekday.'+day)); }
   openCreationWizard() {
-    // One shared entry point: show the four supported trigger families directly.
+    // One shared entry point: show the three supported trigger families directly.
     const previous=this.querySelector('#creation-wizard');
     if(previous)previous.remove();
     const dialog=document.createElement('dialog');
@@ -2225,7 +2225,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     dialog.addEventListener('change',event=>{if(event.target?.id==='event-time-window-enabled')dialog.querySelector('#event-time-window-fields').hidden=!event.target.checked;updateEventSummary();});
     dialog.addEventListener('input',updateEventSummary);
     dialog.addEventListener('click',updateEventSummary);
-    const selectedEntityValues=new Set(selectedEntityIds),entityZones=JSON.parse(JSON.stringify(c.entity_zones||{})),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||(preset==='sensor'?'sensor':''),area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
+    const selectedEntityValues=new Set(selectedEntityIds),entityZones=JSON.parse(JSON.stringify(c.entity_zones||{})),triggerFilterValues={status:triggerFilters.status||'',type:triggerFilters.type||'',area:triggerFilters.area||'',floor:triggerFilters.floor||'',group:triggerFilters.group||'',label:triggerFilters.label||''};
     updateEventSummary();
     const stateChoices=id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],attrs=state?.attributes||{};
