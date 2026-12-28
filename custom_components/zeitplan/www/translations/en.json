@@ -882,5 +882,12 @@
   "automation.trigger_watch_property": "Monitor property changes",
   "automation.trigger_choose_property": "Choose property",
   "automation.trigger_custom_state": "Monitor another state",
-  "automation.trigger_control_hint": "Choose device settings directly. Multiple enabled settings trigger the automation independently."
+  "automation.trigger_control_hint": "Choose device settings directly. Multiple enabled settings trigger the automation independently.",
+  "automation.trigger_brightness_change": "On every brightness change",
+  "automation.trigger_brightness_target": "Reach a specific brightness",
+  "automation.trigger_color_change": "On every color change",
+  "automation.trigger_color_target": "Reach a specific color",
+  "automation.trigger_color_temp_change": "On every color temperature change",
+  "automation.trigger_color_temp_target": "Reach a specific color temperature",
+  "automation.trigger_color_temp": "Color temperature"
 }
