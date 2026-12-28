@@ -272,4 +272,3 @@ def schedules_to_automations(schedules: list[dict[str, Any]]) -> list[Automation
         seen.add(automation.id)
         result.append(automation)
     return result
-)
