@@ -386,9 +386,12 @@ class EventTriggerManager:
             return
         dispatched_automations: set[str] = set()
         for automation, trigger_id, trigger_type, config, rule_index in tuple(self._triggers.get(entity_id, ())):
-            if self._now().date().isoformat() in getattr(automation, "excluded_dates", ()):
+            now = self._now()
+            if getattr(automation, "start_date", None) and now.date().isoformat() < automation.start_date:
                 continue
-            if self._now().weekday() not in config.get("weekdays", range(7)):
+            if now.date().isoformat() in getattr(automation, "excluded_dates", ()):
+                continue
+            if now.weekday() not in config.get("weekdays", range(7)):
                 continue
             if automation.id in dispatched_automations:
                 continue
