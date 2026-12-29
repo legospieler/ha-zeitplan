@@ -41,6 +41,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn(":host .zp-target-selection-tree[hidden]{display:none!important}", self.source)
         self.assertIn("const deviceTriggerWizard=trigger.type!=='presence'", editor)
         self.assertIn("if(deviceTriggerWizard)", editor)
+        self.assertIn("const ids=type.value==='presence'?[]:[...selectedEntityValues]", editor)
 
     def test_schedule_filters_include_home_assistant_labels(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
