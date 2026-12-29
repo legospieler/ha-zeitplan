@@ -458,17 +458,27 @@ class ZeitplanCalendar(CalendarEntity):
             item.to_dict() if hasattr(item, "to_dict") else item
             for item in data.get("automations", [])
         ]
-        periods = await calculate_armed_periods(
-            self.hass,
-            data.get("schedules", []),
-            engine,
-            start,
-            end,
-            data.get("season_days", []),
-            data.get("season_settings", {}),
-            async_condition_matches,
-            automations=automations,
-        )
+        async def calculate_periods():
+            return await calculate_armed_periods(
+                self.hass,
+                data.get("schedules", []),
+                engine,
+                start,
+                end,
+                data.get("season_days", []),
+                data.get("season_settings", {}),
+                async_condition_matches,
+                automations=automations,
+            )
+
+        cache = data.get("calendar_period_cache")
+        if cache is None:
+            periods = await calculate_periods()
+        else:
+            periods = await cache.async_get(
+                ("native-calendar", start.isoformat(), end.isoformat()),
+                calculate_periods,
+            )
         events: list[CalendarEvent] = []
         for period in periods:
             period_start = _local_datetime(period.get("start"))

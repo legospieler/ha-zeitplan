@@ -25,6 +25,7 @@ from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
 from .armed_periods import calculate_armed_periods
+from .calendar_cache import (CalendarPeriodCache, calendar_config_signature, calendar_dependency_entity_ids, invalidate_for_config_change)
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
 from .dispatcher import AutomationDispatcher
@@ -454,6 +455,54 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _register_label_cache_listeners(hass, entry, data["label_cache"])
 
+    data["calendar_period_cache"] = CalendarPeriodCache()
+    data["calendar_dependency_entities"] = set()
+    data["calendar_dependency_unsub"] = None
+    data["calendar_config_signature"] = calendar_config_signature(
+        data["schedules"],
+        [item.to_dict() for item in data["automations"]],
+        data["season_days"],
+        data["season_settings"],
+    )
+
+    from homeassistant.helpers.event import async_track_state_change_event
+
+    def refresh_calendar_dependency_listener() -> None:
+        entity_ids = calendar_dependency_entity_ids(
+            data["schedules"],
+            [item.to_dict() for item in data["automations"]],
+        )
+        if entity_ids == data["calendar_dependency_entities"]:
+            return
+        unsubscribe = data.get("calendar_dependency_unsub")
+        if unsubscribe is not None:
+            unsubscribe()
+        data["calendar_dependency_entities"] = entity_ids
+        data["calendar_dependency_unsub"] = (
+            async_track_state_change_event(
+                hass, entity_ids, handle_calendar_dependency_change
+            )
+            if entity_ids else None
+        )
+
+    @callback
+    def handle_calendar_dependency_change(event: Any) -> None:
+        entity_id = event.data.get("entity_id")
+        if isinstance(entity_id, str):
+            data["calendar_period_cache"].invalidate_for_dependency(
+                entity_id, data["calendar_dependency_entities"]
+            )
+
+    def unload_calendar_dependency_listener() -> None:
+        unsubscribe = data.get("calendar_dependency_unsub")
+        if unsubscribe is not None:
+            unsubscribe()
+            data["calendar_dependency_unsub"] = None
+        data["calendar_dependency_entities"] = set()
+
+    refresh_calendar_dependency_listener()
+    entry.async_on_unload(unload_calendar_dependency_listener)
+
     async def persist() -> None:
         async with data["persist_lock"]:
             payload = {
@@ -471,6 +520,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "roles_enabled": data["roles_enabled"],
             }
             await store.async_save(payload)
+            current_signature = calendar_config_signature(
+                data["schedules"],
+                [item.to_dict() for item in data["automations"]],
+                data["season_days"],
+                data["season_settings"],
+            )
+            if invalidate_for_config_change(
+                data["calendar_period_cache"],
+                data["calendar_config_signature"],
+                current_signature,
+            ):
+                data["calendar_config_signature"] = current_signature
+                refresh_calendar_dependency_listener()
             # Refresh native calendar subscribers after every persisted change.
             hass.bus.async_fire("zeitplan_calendar_updated")
 
@@ -1129,16 +1191,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 item.to_dict(), profile, entity_groups, entity_areas, entity_floors
             )
         ]
-        armed_periods = await calculate_armed_periods(
-            hass,
-            visible_schedules,
-            engine,
-            calendar_range[0],
-            calendar_range[1],
-            data["season_days"],
-            data["season_settings"],
-            async_condition_matches,
-            automations=visible_automations,
+        async def calculate_visible_armed_periods():
+            return await calculate_armed_periods(
+                hass,
+                visible_schedules,
+                engine,
+                calendar_range[0],
+                calendar_range[1],
+                data["season_days"],
+                data["season_settings"],
+                async_condition_matches,
+                automations=visible_automations,
+            )
+
+        cache_scope = (
+            tuple(sorted(visible_ids)),
+            tuple(sorted(item.get("id", "") for item in visible_automations)),
+        )
+        armed_periods = await data["calendar_period_cache"].async_get(
+            (calendar_range[0].isoformat(), calendar_range[1].isoformat(), cache_scope),
+            calculate_visible_armed_periods,
         )
         upcoming_events = [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
         visible_conflicts = [
@@ -1851,6 +1923,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # ConfigEntry unload callbacks are executed only after async_unload_entry succeeds.
     @callback
     def handle_core_config_update(_event) -> None:
+        # Solar schedules and local date boundaries depend on HA's location/time zone.
+        data["calendar_period_cache"].invalidate()
+        hass.bus.async_fire("zeitplan_calendar_updated")
         engine.reschedule()
 
     unsubscribe_core_config = hass.bus.async_listen(
