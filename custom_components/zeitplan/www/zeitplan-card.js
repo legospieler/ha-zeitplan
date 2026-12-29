@@ -790,15 +790,62 @@ class ZeitplanCard extends HTMLElement {
     const type=event.automation_type||'time';
     const colorClass=type==='presence'?'armed-presence':type==='devices_sensors'?'armed-device':'armed-time';
     const snapshot=event.condition_snapshot?'<small>Live-Bedingungen: aktueller Zustand als Momentaufnahme</small>':'';
-    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-start="'+esc(event.start)+'"><b>'+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
+    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'"><b>'+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
   }
   showArmedPeriodDetails(event) {
-    const dialog=document.createElement('dialog');dialog.className='zp-dialog';
+    const ownerKind=event.owner_kind||((this.data?.automations||[]).some(item=>item.id===event.schedule_id)?'automation':'schedule');
+    if(ownerKind==='schedule') {
+      const schedule=(this.data?.schedules||[]).find(item=>item.id===event.schedule_id);
+      if(schedule) {
+        this.openDetails(schedule,this.calendarKey(new Date(event.start)),event.start);
+        return;
+      }
+    }
+    const automation=(this.data?.automations||[]).find(item=>item.id===event.schedule_id);
+    if(automation) {
+      this.showAutomationPeriodDetails(event,automation);
+      return;
+    }
+    const d=this.querySelector('#dialog');
     const start=new Date(event.start),end=new Date(event.end);
     const fmt=value=>value.toLocaleString(this.getLocale(),{dateStyle:'medium',timeStyle:'short'});
-    const type=event.automation_type==='presence'?'Anwesenheit':event.automation_type==='devices_sensors'?'Geräte & Sensoren':'Zeit';
-    dialog.innerHTML='<div class="dialog-header"><h3>'+esc(event.name)+'</h3><button class="icon-button" data-close>✕</button></div><div class="dialog-body"><p><b>Typ:</b> '+type+'</p><p><b>Scharf von:</b> '+fmt(start)+'</p><p><b>Bis:</b> '+fmt(end)+'</p>'+(event.all_day?'<p>Ganztägig aktiv</p>':'')+(event.condition_snapshot?'<p class="muted">Dynamische Bedingungen werden anhand des aktuellen Zustands angezeigt und bei der tatsächlichen Ausführung erneut geprüft.</p>':'')+'</div>';
-    dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});this.shadowRoot.append(dialog);dialog.showModal();
+    d.innerHTML='<div class="detail-head"><div><h3>'+esc(event.name)+'</h3></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Scharf von:</b><br>'+esc(fmt(start))+'</p><p><b>Bis:</b><br>'+esc(fmt(end))+'</p><p class="muted">Die zugehörige Definition ist in den aktuell geladenen Daten nicht verfügbar.</p></div>';
+    if(!d.open)d.showModal();
+    d.querySelector('#detail-close').onclick=()=>d.close();
+  }
+  showAutomationPeriodDetails(period,automation) {
+    const d=this.querySelector('#dialog');
+    const start=new Date(period.start),end=new Date(period.end);
+    const fmt=value=>value.toLocaleString(this.getLocale(),{dateStyle:'medium',timeStyle:'short'});
+    const triggerEventLabels={arrival:'Ankunft',departure:'Abwesenheit',first_arrival:'Erste Ankunft',last_departure:'Letzter Weggang',zone_change:'Zonenwechsel',enter_zone:'Zone betreten',leave_zone:'Zone verlassen',any_arrival:'Jemand kommt nach Hause',any_departure:'Alle verlassen das Zuhause'};
+    const triggerRows=(automation.triggers||[]).map((trigger,index)=>{
+      const config=trigger.config||{},type=trigger.type;
+      const entityIds=config.entity_ids||[config.entity_id].filter(Boolean);
+      const entities=entityIds.map(id=>this.stateName(id)).join(', ');
+      const typeLabel=type==='state'?this.t('automation.trigger_state'):type==='numeric_state'?this.t('automation.trigger_sensor'):type==='presence'?this.t('automation.trigger_presence'):type;
+      let detail=entities;
+      if(type==='state') detail+=(config.from!==undefined||config.to!==undefined?' · '+(config.from??'*')+' → '+(config.to??'*'):'');
+      if(type==='numeric_state') detail+=' · '+(config.above!==undefined?'über '+config.above:'')+(config.above!==undefined&&config.below!==undefined?' und ':'')+(config.below!==undefined?'unter '+config.below:'');
+      if(type==='presence') detail+=(config.event?' · '+(triggerEventLabels[config.event]||config.event):'')+((config.zone_entity_ids||[]).length?' · Zonen: '+config.zone_entity_ids.map(id=>this.stateName(id)).join(', '):'');
+      const weekdays=Array.isArray(config.weekdays)&&config.weekdays.length?config.weekdays.map(day=>DAYS[day]).filter(Boolean).join(', '):'';
+      if(weekdays)detail+=' · '+weekdays;
+      return '<div class="execution-row"><b>'+esc((index+1)+'. '+typeLabel)+'</b><small>'+esc(detail||'Keine weiteren Angaben')+'</small></div>';
+    }).join('');
+    const actionRows=(automation.actions||[]).map((action,index)=>{
+      const config=action.config||{},target=config.target||(config.entity_id?{entity_id:config.entity_id,service:(config.domain||'homeassistant')+'.'+(config.service||'turn_on'),service_data:config.service_data||{}}:null);
+      return '<div class="execution-row"><b>'+esc((index+1)+'. '+(action.type==='service'?'Aktion':action.type))+'</b>'+(target?this.targetValueHtml(target):'<small>'+esc(action.type)+'</small>')+(config.continue_on_error?'<small>Bei Fehlern fortfahren</small>':'')+'</div>';
+    }).join('');
+    const conditions=automation.conditions?this.conditionLabel(automation.conditions):'Keine zusätzlichen Bedingungen';
+    const execution=automation.execution||{},window=execution.time_window;
+    const executionRows=[
+      window?'<p><b>Ausführungszeit:</b><br>'+esc(window.start)+' – '+esc(window.end)+'</p>':'<p><b>Ausführungszeit:</b><br>Ganztägig innerhalb der konfigurierten Wochentage</p>',
+      execution.max_runs?'<p><b>Ausführungslimit:</b><br>'+esc(execution.max_runs)+' pro '+esc(execution.period||'Zeitraum')+'</p>':'',
+      execution.cooldown_seconds?'<p><b>Abkühlzeit:</b><br>'+esc(execution.cooldown_seconds)+' Sekunden</p>':''
+    ].join('');
+    const type=period.automation_type==='presence'?'Anwesenheit':period.automation_type==='devices_sensors'?'Geräte & Sensoren':'Ereignis';
+    d.innerHTML='<div class="detail-head"><div><h3>'+esc(automation.name||period.name)+'</h3><span class="muted">'+(automation.enabled?'● Aktiv':'○ Deaktiviert')+' · '+type+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Aktiv im Kalender:</b><br>'+esc(fmt(start))+' – '+esc(fmt(end))+(period.all_day?' · Ganztägig':'')+'</p><b>Auslöser</b>'+(triggerRows||'<p class="muted">Keine Auslöser konfiguriert.</p>')+'<p><b>Bedingungen</b><br>'+esc(conditions)+'</p><b>Aktionen</b>'+(actionRows||'<p class="muted">Keine Aktionen konfiguriert.</p>')+executionRows+(period.condition_snapshot?'<p class="muted-note">Dynamische Bedingungen werden mit dem aktuellen Zustand ausgewertet und bei der tatsächlichen Ausführung erneut geprüft.</p>':'')+'</div>';
+    if(!d.open)d.showModal();
+    d.querySelector('#detail-close').onclick=()=>d.close();
   }
   renderCalendar() {
     const d=new Date(this._calendarDate),today=this.calendarKey(new Date()),view=this._calendarView,body=this.querySelector('#calendar-body');
@@ -809,7 +856,7 @@ class ZeitplanCard extends HTMLElement {
     else if(view==='week'){const start=new Date(d);start.setDate(start.getDate()-((start.getDay()+6)%7));body.innerHTML='<div class="cal-week">'+Array.from({length:7},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);const allDay=events.filter(e=>e.all_day),timed=events.filter(e=>!e.all_day);return '<div class="cal-week-day '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+DAYS[i]+' '+day.getDate()+'.</button></strong>'+(allDay.length?'<div class="cal-all-day-lane">'+allDay.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(timed.length?'<div class="cal-timed-lane">'+timed.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(!events.length?'<span class="muted">–</span>':'')+'</div>';}).join('')+'</div>';}
     else {const first=new Date(d.getFullYear(),d.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);const labels=this.weekdayShortLabels().map(day=>'<div class="cal-month-label">'+day+'</div>').join('');const cells=Array.from({length:42},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);return '<div class="cal-month-day '+(day.getMonth()===d.getMonth()?'':'outside')+' '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+day.getDate()+'</button></strong><div class="cal-month-events">'+(events.length?events.map(event=>this.calendarEvent(event)).join(''):'<span class="muted">–</span>')+'</div></div>';}).join('');body.innerHTML='<div class="cal-month">'+labels+cells+'</div>';}
     body.querySelectorAll('[data-cal-date]').forEach(button=>button.onclick=()=>{this._calendarDate=this.calendarDate(button.dataset.calDate);this._calendarView='day';this.renderCalendar();});
-    body.querySelectorAll('[data-armed-period]').forEach(button=>button.onclick=()=>{const event=(this.data?.armed_periods||[]).find(item=>item.schedule_id===button.dataset.armedPeriod&&item.start===button.dataset.armedStart);if(event)this.showArmedPeriodDetails(event);});
+    body.querySelectorAll('[data-armed-period]').forEach(button=>button.onclick=()=>{const event=(this.data?.armed_periods||[]).find(item=>item.schedule_id===button.dataset.armedPeriod&&item.start===button.dataset.armedStart&&(!button.dataset.armedKind||item.owner_kind===button.dataset.armedKind));if(event)this.showArmedPeriodDetails(event);});
   }
   shiftCalendar(direction) { const d=new Date(this._calendarDate);if(this._calendarView==='month')d.setMonth(d.getMonth()+direction);else if(this._calendarView==='week')d.setDate(d.getDate()+7*direction);else d.setDate(d.getDate()+direction);this._calendarDate=d;this.renderCalendar(); }
   presenceEntities() {
@@ -1037,7 +1084,7 @@ class ZeitplanCard extends HTMLElement {
     const p=this._accessPermissions||{};
     const detailActions=(p.canToggle?'<button id="detail-toggle">'+(schedule.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+(p.canCreate?'<button id="detail-copy">Kopieren</button>':'')+(p.canEdit?'<button id="detail-edit">Bearbeiten</button>':'');
     const detailChanges=(p.canEdit?(excluded?'<button id="detail-restore-day">'+this.t('detail.restore_action')+'</button>':'<button id="detail-delete-day" class="danger">'+this.t('detail.exclude_action')+'</button>'):'')+(p.canDelete?'<button id="detail-delete-series" class="danger">'+this.t('detail.delete_action')+'</button>':'');
-    d.innerHTML='<div class="detail-head"><div><h3>'+esc(schedule.name)+'</h3><span class="muted">'+(schedule.enabled?'● Aktiv':'○ Deaktiviert')+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Dieser Termin</b><br>'+esc(dateLabel)+' · '+esc(timeLabel)+(excluded?' · <b>Ausgesetzt</b>':'')+'</p><p><b>Wiederholung</b><br>'+esc(weekdays)+' · alle '+schedule.interval_weeks+' Woche(n)</p><p><b>Gültigkeit</b><br>Ab '+esc(schedule.start_date)+(schedule.end_date?' '+this.t('detail.until_label')+' '+esc(schedule.end_date):' · '+this.t('detail.no_end_label'))+'</p><b>Zielaktionen</b><div class="targets">'+targets+'</div>'+liveSection+'</div>'+(detailActions?'<div class="actions detail-actions">'+detailActions+'</div>':'')+(detailChanges?'<div class="detail-delete">'+detailChanges+'</div>':'')+(p.canEdit?'':'<p class="muted-note">Du hast für diesen Zeitplan nur Leserechte.</p>')+'<p class="muted-note">'+(excluded?this.t('detail.excluded'):this.t('detail.exclude_hint'))+'</p>';
+    d.innerHTML='<div class="detail-head"><div><h3>'+esc(schedule.name)+'</h3><span class="muted">'+(schedule.enabled?'● Aktiv':'○ Deaktiviert')+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Dieser Termin</b><br>'+esc(dateLabel)+' · '+esc(timeLabel)+(excluded?' · <b>Ausgesetzt</b>':'')+'</p><p><b>Wiederholung</b><br>'+esc(weekdays)+' · alle '+schedule.interval_weeks+' Woche(n)</p><p><b>Gültigkeit</b><br>Ab '+esc(schedule.start_date)+(schedule.end_date?' '+this.t('detail.until_label')+' '+esc(schedule.end_date):' · '+this.t('detail.no_end_label'))+'</p><p><b>Bedingungen</b><br>'+esc(this.conditionLabel(schedule.condition))+'</p>'+(schedule.season?'<p><b>Saison / Zeitraum</b><br>'+esc((schedule.season.start_anchor==='fixed'?schedule.season.start_date:schedule.season.start_anchor)+' bis '+(schedule.season.end_anchor==='fixed'?schedule.season.end_date:schedule.season.end_anchor)+(schedule.season.invert?' · außerhalb':' · innerhalb'))+'</p>':'')+'<b>Zielaktionen</b><div class="targets">'+targets+'</div>'+liveSection+'</div>'+(detailActions?'<div class="actions detail-actions">'+detailActions+'</div>':'')+(detailChanges?'<div class="detail-delete">'+detailChanges+'</div>':'')+(p.canEdit?'':'<p class="muted-note">Du hast für diesen Zeitplan nur Leserechte.</p>')+'<p class="muted-note">'+(excluded?this.t('detail.excluded'):this.t('detail.exclude_hint'))+'</p>';
     if(!d.open)d.showModal();
     d.querySelector('#detail-close').onclick=()=>d.close();
     const liveRefresh=d.querySelector('#detail-live-refresh');if(liveRefresh)liveRefresh.onclick=async()=>{try{await this.refresh();this.openDetails(schedule,occurrenceDate,occurrenceAt);}catch(e){alert(this.t('error.condition_refresh',{error:e.message}));}};
