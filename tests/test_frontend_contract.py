@@ -911,7 +911,7 @@ class ExecutionHistoryContractTests(unittest.TestCase):
 
     def test_execution_history_exposes_three_summary_states_and_expandable_details(self):
         self.assertIn("executed:'Ausgeführt',partial:'Teilweise ausgeführt',skipped:'Übersprungen'", self.source)
-        self.assertIn("<details class=\\\"history-run\\\">", self.source)
+        self.assertIn('<details class="history-run">', self.source)
         self.assertIn("history-run-details", self.source)
         self.assertIn("executionHistoryHtml(executionHistory)", self.source)
 
