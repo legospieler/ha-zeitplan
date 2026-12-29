@@ -117,3 +117,14 @@ def calendar_dependency_entity_ids(
         if isinstance(raw, dict):
             visit(raw.get("conditions"))
     return result
+
+def invalidate_for_config_change(
+    cache: CalendarPeriodCache,
+    previous_signature: str,
+    current_signature: str,
+) -> bool:
+    """Invalidate only when persisted calendar inputs actually changed."""
+    if previous_signature == current_signature:
+        return False
+    cache.invalidate()
+    return True
