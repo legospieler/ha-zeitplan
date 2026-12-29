@@ -253,6 +253,7 @@ async def calculate_armed_periods(
             duration = interval_end - interval_start
             result.append({
                 "schedule_id": owner["id"],
+                "owner_kind": "schedule" if owner["kind"] == "schedule" else "automation",
                 "name": owner["name"],
                 "start": interval_start.isoformat(),
                 "end": interval_end.isoformat(),
