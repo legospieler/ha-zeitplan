@@ -5,6 +5,8 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, Awaitable, Callable
 from zoneinfo import ZoneInfo
 
+from .performance import calendar_candidate_days
+
 
 def _calendar_ids(node: Any) -> set[str]:
     if not isinstance(node, dict):
@@ -185,19 +187,31 @@ async def calculate_armed_periods(
             continue
 
         candidate_windows: list[tuple[datetime, datetime]] = []
-        for offset in range(day_count):
-            day = first_day + timedelta(days=offset)
+        if owner["kind"] == "schedule":
+            # Weekly recurrence metadata can skip most days before invoking
+            # the full scheduler. The scheduler remains authoritative for
+            # exclusions, seasons, solar times and DST.
+            candidate_days = calendar_candidate_days(
+                owner["schedule"], first_day, day_count
+            )
+        else:
+            candidate_days = [
+                first_day + timedelta(days=offset)
+                for offset in range(day_count)
+                if (first_day + timedelta(days=offset)).weekday() in owner["weekdays"]
+            ]
+        for day in candidate_days:
             if owner["kind"] == "schedule":
                 # Legacy time schedules represent one execution occurrence,
                 # not an all-day armed interval. Keep the actual due time in
                 # the calendar, matching ScheduleEngine and the former view.
+                if day.isoformat() in owner["schedule"].get("excluded_dates", []):
+                    continue
                 due = engine.due_for_day(owner["schedule"], day)
                 if due is None:
                     continue
                 window = (due, due + timedelta(minutes=1))
             else:
-                if day.weekday() not in owner["weekdays"]:
-                    continue
                 window = _window_for_day(day, owner["execution"], tz)
             if window is None:
                 continue
