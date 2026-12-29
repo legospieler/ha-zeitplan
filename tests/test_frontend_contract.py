@@ -896,6 +896,25 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (this.isConnected && this._hass) this.refresh()", refresh)
         self.assertIn("clearTimeout(this._calendarStartupRetryTimer)", self.source)
 
+
+
+class ExecutionHistoryContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        cls.source = (Path(__file__).parents[1] / "custom_components/zeitplan/www/zeitplan-card.js").read_text(encoding="utf-8")
+
+    def test_execution_history_is_grouped_by_automation_and_run_timestamp(self):
+        self.assertIn("function summarizeExecutionHistory(history)", self.source)
+        self.assertIn("(entry.schedule_id || entry.name || 'unknown') + '|' + entry.at", self.source)
+        self.assertIn("entry.event_type !== 'execution'", self.source)
+
+    def test_execution_history_exposes_three_summary_states_and_expandable_details(self):
+        self.assertIn("executed:'Ausgeführt',partial:'Teilweise ausgeführt',skipped:'Übersprungen'", self.source)
+        self.assertIn('<details class="history-run">', self.source)
+        self.assertIn("history-run-details", self.source)
+        self.assertIn("executionHistoryHtml(executionHistory)", self.source)
+
 if __name__ == "__main__":
     unittest.main()
 
