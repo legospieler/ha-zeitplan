@@ -582,8 +582,8 @@ class ZeitplanCard extends HTMLElement {
     if (!this._loaded) { this._loaded = true; this._liveSignature = this.liveConditionSignature(); this.refresh(); }
     else { const signature = this.liveConditionSignature(); if (signature !== this._liveSignature) { this._liveSignature = signature; this.refresh(); } }
   }
-  connectedCallback() { CARD_INSTANCES.add(this); if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => { if (this._loaded && this._hass) this.refresh(); }, 60000); }
-  disconnectedCallback() { CARD_INSTANCES.delete(this); if (this._liveRefreshTimer) clearInterval(this._liveRefreshTimer); this._liveRefreshTimer = null; }
+  connectedCallback() { CARD_INSTANCES.add(this); if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => { if (this._loaded && this._hass) this.refresh(); }, 60000); if (this._calendarStartupRetryAttempt && this._hass) this.scheduleCalendarStartupRetry(); }
+  disconnectedCallback() { CARD_INSTANCES.delete(this); if (this._liveRefreshTimer) clearInterval(this._liveRefreshTimer); this._liveRefreshTimer = null; if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer); this._calendarStartupRetryTimer = null; }
   liveConditionSignature() {
     if (!this._hass) return '';
     const ids = new Set(['switch.zeitplan_urlaub', 'zone.home']);
@@ -606,6 +606,8 @@ class ZeitplanCard extends HTMLElement {
   getCardSize() { return 8; }
   async ws(message) { return this._hass.callWS(message); }
   async refresh() {
+    if (this._refreshing) return;
+    this._refreshing = true;
     try {
       const hass = this._hass;
       if (!hass) return;
@@ -613,6 +615,9 @@ class ZeitplanCard extends HTMLElement {
       // A card can be rebound while a request is in flight. Never render data
       // fetched for the previous Home Assistant connection.
       if (this._hass !== hass) return;
+      if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer);
+      this._calendarStartupRetryTimer = null;
+      this._calendarStartupRetryAttempt = 0;
       // Never replace the card DOM while an editor/detail dialog or native
       // entity-picker overlay is in use. HA state updates otherwise dismiss
       // the native picker on mobile Safari.
@@ -627,8 +632,33 @@ class ZeitplanCard extends HTMLElement {
         this._pendingRender = true;
         return;
       }
-      this.innerHTML = '<ha-card><div style="padding:16px">'+this.t('error.integration_unavailable')+' '+esc(e.message)+'</div></ha-card>';
+      const notReady = e?.code === 'not_loaded' ||
+        /integration is (currently )?not loaded|zeitplan integration ist derzeit nicht geladen/i.test(String(e?.message || e));
+      if ((this.config?.card_view || 'combined') === 'calendar' && notReady) {
+        // The dashboard can be restored before ZeitPlan has finished setting up
+        // its WebSocket handlers. Render an empty calendar immediately and
+        // retry until the integration becomes available instead of showing an
+        // error that remains until the next manual reload.
+        this.data = this.data || {schedules: [], history: [], upcoming: [], armed_periods: []};
+        this._pendingRender = false;
+        this.render();
+        this.scheduleCalendarStartupRetry();
+      } else {
+        this.innerHTML = '<ha-card><div style="padding:16px">'+this.t('error.integration_unavailable')+' '+esc(e.message)+'</div></ha-card>';
+      }
+    } finally {
+      this._refreshing = false;
     }
+  }
+  scheduleCalendarStartupRetry() {
+    if (this._calendarStartupRetryTimer || !this.isConnected || !this._hass) return;
+    const delays = [1000, 2000, 5000, 10000, 15000];
+    const delay = delays[Math.min(this._calendarStartupRetryAttempt || 0, delays.length - 1)];
+    this._calendarStartupRetryAttempt = (this._calendarStartupRetryAttempt || 0) + 1;
+    this._calendarStartupRetryTimer = setTimeout(() => {
+      this._calendarStartupRetryTimer = null;
+      if (this.isConnected && this._hass) this.refresh();
+    }, delay);
   }
   sortSchedules(items) {
     const nextAt=new Map();
