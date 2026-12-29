@@ -59,6 +59,18 @@ class AutomationModelTests(unittest.TestCase):
         result = automation.validate_automation(original)
         self.assertEqual(result.to_dict(), original)
 
+    def test_start_date_round_trip_and_validate(self):
+        data = self.valid()
+        data["start_date"] = "2026-12-29"
+        result = automation.validate_automation(data)
+        self.assertEqual(result.start_date, "2026-12-29")
+        self.assertEqual(result.to_dict()["start_date"], "2026-12-29")
+        for invalid in ("29.12.2026", "2026-02-30", 20261229):
+            invalid_data = self.valid()
+            invalid_data["start_date"] = invalid
+            with self.subTest(value=invalid), self.assertRaises(automation.AutomationError):
+                automation.validate_automation(invalid_data)
+
     def test_excluded_dates_round_trip_and_validate(self):
         data = self.valid()
         data["excluded_dates"] = ["2026-12-29", "2026-12-28", "2026-12-29"]
