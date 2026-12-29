@@ -883,6 +883,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (this.data) this.render()", translation_loader)
         self.assertIn("else this.refresh()", translation_loader)
 
+
+    def test_calendar_waits_for_integration_startup_and_retries_without_error_screen(self):
+        refresh = self.source.split("  async refresh() {", 1)[1].split(
+            "  sortSchedules(", 1
+        )[0]
+        self.assertIn("e?.code === 'not_loaded'", refresh)
+        self.assertIn("this.scheduleCalendarStartupRetry()", refresh)
+        self.assertIn("this.data = this.data || {schedules: [], history: [], upcoming: [], armed_periods: []}", refresh)
+        self.assertIn("this.render()", refresh)
+        self.assertIn("const delays = [1000, 2000, 5000, 10000, 15000]", refresh)
+        self.assertIn("if (this.isConnected && this._hass) this.refresh()", refresh)
+        self.assertIn("clearTimeout(this._calendarStartupRetryTimer)", self.source)
+
 if __name__ == "__main__":
     unittest.main()
 
