@@ -59,6 +59,18 @@ class AutomationModelTests(unittest.TestCase):
         result = automation.validate_automation(original)
         self.assertEqual(result.to_dict(), original)
 
+    def test_excluded_dates_round_trip_and_validate(self):
+        data = self.valid()
+        data["excluded_dates"] = ["2026-12-29", "2026-12-28", "2026-12-29"]
+        result = automation.validate_automation(data)
+        self.assertEqual(result.excluded_dates, ("2026-12-28", "2026-12-29"))
+        self.assertEqual(result.to_dict()["excluded_dates"], ["2026-12-28", "2026-12-29"])
+        for invalid in (["29.12.2026"], "2026-12-29", [None], ["2026-02-30"]):
+            invalid_data = self.valid()
+            invalid_data["excluded_dates"] = invalid
+            with self.subTest(value=invalid), self.assertRaises(automation.AutomationError):
+                automation.validate_automation(invalid_data)
+
     def test_validation_rejects_missing_stable_ids_and_duplicate_ids(self):
         data = self.valid()
         data["triggers"][0]["id"] = data["id"]
