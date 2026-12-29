@@ -2851,7 +2851,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         if(!actions.length)throw new Error(this.t('validation.target_required'));
         const conditions=buildEventConditions();
         const execution={};if(dialog.querySelector('#event-limit-enabled').checked){const maxRuns=Number(dialog.querySelector('#event-limit-count').value);if(!Number.isInteger(maxRuns)||maxRuns<1||maxRuns>100000)throw new Error(this.t('automation.limit_invalid'));execution.max_runs=maxRuns;execution.period=dialog.querySelector('#event-limit-period').value;}if(dialog.querySelector('#event-time-window-enabled').checked){const start=dialog.querySelector('#event-time-window-start').value,end=dialog.querySelector('#event-time-window-end').value;if(!start||!end||start===end)throw new Error(this.t('automation.time_window_invalid'));execution.time_window={start,end};}
-        const payload={schema_version:1,id:current?.id||uid(),name,type:'event',enabled:dialog.querySelector('#event-enabled').checked,excluded_dates:current?.excluded_dates||[],triggers:[{id:trigger.id||uid(),type:kind,config:cfg}],conditions,actions,source:current?.source||{},execution};
+        const payload={schema_version:1,id:current?.id||uid(),name,type:'event',enabled:dialog.querySelector('#event-enabled').checked,start_date:current?.start_date||new Date().toLocaleDateString("en-CA"),excluded_dates:current?.excluded_dates||[],triggers:[{id:trigger.id||uid(),type:kind,config:cfg}],conditions,actions,source:current?.source||{},execution};
         await this.ws({type:'zeitplan/automation/save',automation:payload});dialog.close();await this.refreshAll();
       }catch(error){alert(this.t('automation.save_error',{error:error.message}));}
     };

@@ -81,6 +81,7 @@ class AutomationDefinition:
     execution: dict[str, Any] = field(default_factory=dict)
     schema_version: int = AUTOMATION_SCHEMA_VERSION
     excluded_dates: tuple[str, ...] = ()
+    start_date: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         result = {
@@ -98,6 +99,8 @@ class AutomationDefinition:
             result["execution"] = deepcopy(self.execution)
         if self.excluded_dates:
             result["excluded_dates"] = list(self.excluded_dates)
+        if self.start_date:
+            result["start_date"] = self.start_date
         return result
 
 
@@ -203,6 +206,17 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
     execution = normalized_execution
 
 
+    raw_start_date = data.get("start_date")
+    start_date = None
+    if raw_start_date is not None:
+        if not isinstance(raw_start_date, str):
+            raise AutomationError("Automation start date must use YYYY-MM-DD")
+        from datetime import date as date_type
+        try:
+            start_date = date_type.fromisoformat(raw_start_date).isoformat()
+        except ValueError as err:
+            raise AutomationError("Automation start date must use YYYY-MM-DD") from err
+
     raw_excluded_dates = data.get("excluded_dates", [])
     if not isinstance(raw_excluded_dates, list) or len(raw_excluded_dates) > 5000:
         raise AutomationError("Excluded automation dates must be a list of at most 5000 dates")
@@ -228,6 +242,7 @@ def validate_automation(data: dict[str, Any]) -> AutomationDefinition:
         execution=execution,
         schema_version=version,
         excluded_dates=tuple(sorted(excluded_dates)),
+        start_date=start_date,
     )
 
 
