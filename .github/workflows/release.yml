@@ -5,13 +5,15 @@ on:
     branches:
       - main
       - beta
-    paths:
-      - "custom_components/zeitplan/manifest.json"
-      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# Serialize release attempts per branch; never cancel an in-progress publish.
+concurrency:
+  group: zeitplan-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release-main:
