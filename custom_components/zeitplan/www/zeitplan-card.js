@@ -2440,12 +2440,14 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const renderEntityTriggerConfigs=()=>{
       const container=dialog.querySelector('#event-entity-configs');
       if(!container)return;
+      // Presence selections are people/trackers, not device-state trigger entities.
+      const isPresenceTrigger=type.value==='presence';
       if(!dialog.querySelector('#zp-trigger-config-style')){
         const style=dialog.ownerDocument.createElement('style');style.id='zp-trigger-config-style';
         style.textContent='.zp-trigger-entity-configs{display:grid;gap:14px;margin-top:12px}.zp-trigger-entity-config{border:1px solid var(--divider-color);border-radius:16px;padding:14px;display:grid;gap:12px}.zp-trigger-entity-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.zp-trigger-entity-heading>div{display:grid;gap:3px}.zp-trigger-entity-heading small{color:var(--secondary-text-color);font-size:11px}.zp-trigger-current-state{font-size:12px;color:var(--secondary-text-color);white-space:nowrap}.zp-trigger-control{display:grid;gap:9px;padding:12px;border-radius:12px;background:var(--secondary-background-color)}.zp-trigger-control-title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}.zp-trigger-control-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.zp-trigger-control-row label{margin:0}.zp-trigger-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.zp-trigger-control ha-slider{width:100%;display:block}.zp-trigger-control[hidden]{display:none}';
         dialog.append(style);
       }
-      const ids=[...selectedEntityValues];
+      const ids=isPresenceTrigger?[]:[...selectedEntityValues];
       ids.forEach(id=>{
         if(entityTriggerConfigs[id]?.length)return;
         const oldKind=trigger.type==='numeric_state'?'numeric_state':'state';
