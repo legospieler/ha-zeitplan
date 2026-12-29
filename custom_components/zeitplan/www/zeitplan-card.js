@@ -781,7 +781,7 @@ class ZeitplanCard extends HTMLElement {
   }
   calendarSunIcon(type) { return type==='sunrise'||type==='sunset'?'☀️':''; }
   calendarSunIcon(type) { return type==='sunrise'||type==='sunset'?'☀️':''; }
-  calendarEvent(event) {
+  calendarEvent(event, calendarDate) {
     const start=event._start||new Date(event.start),end=event._end||new Date(event.end);
     const allDay=!!event.all_day;
     const time=allDay?'Ganztägig':start.toLocaleTimeString(this.getLocale(),{hour:'2-digit',minute:'2-digit'})+' – '+end.toLocaleTimeString(this.getLocale(),{hour:'2-digit',minute:'2-digit'});
@@ -790,20 +790,20 @@ class ZeitplanCard extends HTMLElement {
     const type=event.automation_type||'time';
     const colorClass=type==='presence'?'armed-presence':type==='devices_sensors'?'armed-device':'armed-time';
     const snapshot=event.condition_snapshot?'<small>Live-Bedingungen: aktueller Zustand als Momentaufnahme</small>':'';
-    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'"><b>'+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
+    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
   }
-  showArmedPeriodDetails(event) {
+  showArmedPeriodDetails(event, selectedDate) {
     const ownerKind=event.owner_kind||((this.data?.automations||[]).some(item=>item.id===event.schedule_id)?'automation':'schedule');
     if(ownerKind==='schedule') {
       const schedule=(this.data?.schedules||[]).find(item=>item.id===event.schedule_id);
       if(schedule) {
-        this.openDetails(schedule,this.calendarKey(new Date(event.start)),event.start);
+        this.openDetails(schedule,selectedDate||this.calendarKey(new Date(event.start)),event.start);
         return;
       }
     }
     const automation=(this.data?.automations||[]).find(item=>item.id===event.schedule_id);
     if(automation) {
-      this.showAutomationPeriodDetails(event,automation);
+      this.showAutomationPeriodDetails(event,automation,selectedDate);
       return;
     }
     const d=this.querySelector('#dialog');
@@ -813,7 +813,7 @@ class ZeitplanCard extends HTMLElement {
     if(!d.open)d.showModal();
     d.querySelector('#detail-close').onclick=()=>d.close();
   }
-  showAutomationPeriodDetails(period,automation) {
+  showAutomationPeriodDetails(period,automation,selectedDate) {
     const d=this.querySelector('#dialog');
     const start=new Date(period.start),end=new Date(period.end);
     const fmt=value=>value.toLocaleString(this.getLocale(),{dateStyle:'medium',timeStyle:'short'});
@@ -843,7 +843,7 @@ class ZeitplanCard extends HTMLElement {
       execution.cooldown_seconds?'<p><b>Abkühlzeit:</b><br>'+esc(execution.cooldown_seconds)+' Sekunden</p>':''
     ].join('');
     const type=period.automation_type==='presence'?'Anwesenheit':period.automation_type==='devices_sensors'?'Geräte & Sensoren':'Ereignis';
-    const occurrenceDate=this.calendarKey(start),excluded=(automation.excluded_dates||[]).includes(occurrenceDate),dateLabel=start.toLocaleDateString(this.getLocale(),{weekday:'long',day:'2-digit',month:'long',year:'numeric'}),p=this._accessPermissions||{};
+    const occurrenceDate=selectedDate||this.calendarKey(start),occurrenceDay=this.calendarDate(occurrenceDate),excluded=(automation.excluded_dates||[]).includes(occurrenceDate),dateLabel=occurrenceDay.toLocaleDateString(this.getLocale(),{weekday:'long',day:'2-digit',month:'long',year:'numeric'}),p=this._accessPermissions||{};
     const detailActions=(p.canToggle?'<button id="detail-toggle">'+(automation.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+(p.canCreate?'<button id="detail-copy">Kopieren</button>':'')+(p.canEdit?'<button id="detail-edit">Bearbeiten</button>':'');
     const detailChanges=(p.canEdit?(excluded?'<button id="detail-restore-day">Termin wieder aktivieren</button>':'<button id="detail-delete-day" class="danger">Termin aussetzen</button>'):'')+(p.canDelete?'<button id="detail-delete-series" class="danger">Automation löschen</button>':'');
     d.innerHTML='<div class="detail-head"><div><h3>'+esc(automation.name||period.name)+'</h3><span class="muted">'+(automation.enabled?'● Aktiv':'○ Deaktiviert')+' · '+type+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Dieser Termin:</b><br>'+esc(dateLabel)+' · '+esc(fmt(start))+' – '+esc(fmt(end))+(period.all_day?' · Ganztägig':'')+(excluded?' · <b>Ausgesetzt</b>':'')+'</p><b>Auslöser</b>'+(triggerRows||'<p class="muted">Keine Auslöser konfiguriert.</p>')+'<p><b>Bedingungen</b><br>'+esc(conditions)+'</p><b>Aktionen</b>'+(actionRows||'<p class="muted">Keine Aktionen konfiguriert.</p>')+executionRows+(period.condition_snapshot?'<p class="muted-note">Dynamische Bedingungen werden mit dem aktuellen Zustand ausgewertet und bei der tatsächlichen Ausführung erneut geprüft.</p>':'')+'</div>'+(detailActions?'<div class="actions detail-actions">'+detailActions+'</div>':'')+(detailChanges?'<div class="detail-delete">'+detailChanges+'</div>':'');
@@ -861,11 +861,11 @@ class ZeitplanCard extends HTMLElement {
     this.querySelector('#cal-title').textContent=this.calendarTitle();
     this.querySelectorAll('[data-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.view===view));button.onclick=()=>{this._calendarView=button.dataset.view;this.renderCalendar();};});
     this.querySelector('#cal-prev').onclick=()=>this.shiftCalendar(-1);this.querySelector('#cal-next').onclick=()=>this.shiftCalendar(1);this.querySelector('#cal-today').onclick=()=>{this._calendarDate=new Date();this.renderCalendar();};
-    if(view==='day'){const events=this.calendarEvents(d),allDay=events.filter(e=>e.all_day),timed=events.filter(e=>!e.all_day);body.innerHTML=(allDay.length?'<div class="cal-all-day-lane"><strong>Ganztägig scharf</strong>'+allDay.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(timed.length?'<div class="cal-timed-lane">'+timed.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(!events.length?'<p class="muted">Keine scharfen Automationen an diesem Tag.</p>':'');}
-    else if(view==='week'){const start=new Date(d);start.setDate(start.getDate()-((start.getDay()+6)%7));body.innerHTML='<div class="cal-week">'+Array.from({length:7},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);const allDay=events.filter(e=>e.all_day),timed=events.filter(e=>!e.all_day);return '<div class="cal-week-day '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+DAYS[i]+' '+day.getDate()+'.</button></strong>'+(allDay.length?'<div class="cal-all-day-lane">'+allDay.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(timed.length?'<div class="cal-timed-lane">'+timed.map(e=>this.calendarEvent(e)).join('')+'</div>':'')+(!events.length?'<span class="muted">–</span>':'')+'</div>';}).join('')+'</div>';}
-    else {const first=new Date(d.getFullYear(),d.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);const labels=this.weekdayShortLabels().map(day=>'<div class="cal-month-label">'+day+'</div>').join('');const cells=Array.from({length:42},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);return '<div class="cal-month-day '+(day.getMonth()===d.getMonth()?'':'outside')+' '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+day.getDate()+'</button></strong><div class="cal-month-events">'+(events.length?events.map(event=>this.calendarEvent(event)).join(''):'<span class="muted">–</span>')+'</div></div>';}).join('');body.innerHTML='<div class="cal-month">'+labels+cells+'</div>';}
+    if(view==='day'){const events=this.calendarEvents(d),allDay=events.filter(e=>e.all_day),timed=events.filter(e=>!e.all_day);body.innerHTML=(allDay.length?'<div class="cal-all-day-lane"><strong>Ganztägig scharf</strong>'+allDay.map(e=>this.calendarEvent(e,this.calendarKey(d))).join('')+'</div>':'')+(timed.length?'<div class="cal-timed-lane">'+timed.map(e=>this.calendarEvent(e,this.calendarKey(d))).join('')+'</div>':'')+(!events.length?'<p class="muted">Keine scharfen Automationen an diesem Tag.</p>':'');}
+    else if(view==='week'){const start=new Date(d);start.setDate(start.getDate()-((start.getDay()+6)%7));body.innerHTML='<div class="cal-week">'+Array.from({length:7},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);const allDay=events.filter(e=>e.all_day),timed=events.filter(e=>!e.all_day);return '<div class="cal-week-day '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+DAYS[i]+' '+day.getDate()+'.</button></strong>'+(allDay.length?'<div class="cal-all-day-lane">'+allDay.map(e=>this.calendarEvent(e,key)).join('')+'</div>':'')+(timed.length?'<div class="cal-timed-lane">'+timed.map(e=>this.calendarEvent(e,key)).join('')+'</div>':'')+(!events.length?'<span class="muted">–</span>':'')+'</div>';}).join('')+'</div>';}
+    else {const first=new Date(d.getFullYear(),d.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);const labels=this.weekdayShortLabels().map(day=>'<div class="cal-month-label">'+day+'</div>').join('');const cells=Array.from({length:42},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);const key=this.calendarKey(day),events=this.calendarEvents(day);return '<div class="cal-month-day '+(day.getMonth()===d.getMonth()?'':'outside')+' '+(key===today?'today':'')+'"><strong><button data-cal-date="'+key+'">'+day.getDate()+'</button></strong><div class="cal-month-events">'+(events.length?events.map(event=>this.calendarEvent(event,key)).join(''):'<span class="muted">–</span>')+'</div></div>';}).join('');body.innerHTML='<div class="cal-month">'+labels+cells+'</div>';}
     body.querySelectorAll('[data-cal-date]').forEach(button=>button.onclick=()=>{this._calendarDate=this.calendarDate(button.dataset.calDate);this._calendarView='day';this.renderCalendar();});
-    body.querySelectorAll('[data-armed-period]').forEach(button=>button.onclick=()=>{const event=(this.data?.armed_periods||[]).find(item=>item.schedule_id===button.dataset.armedPeriod&&item.start===button.dataset.armedStart&&(!button.dataset.armedKind||item.owner_kind===button.dataset.armedKind));if(event)this.showArmedPeriodDetails(event);});
+    body.querySelectorAll('[data-armed-period]').forEach(button=>button.onclick=()=>{const event=(this.data?.armed_periods||[]).find(item=>item.schedule_id===button.dataset.armedPeriod&&item.start===button.dataset.armedStart&&(!button.dataset.armedKind||item.owner_kind===button.dataset.armedKind));if(event)this.showArmedPeriodDetails(event,button.dataset.armedDate);});
   }
   shiftCalendar(direction) { const d=new Date(this._calendarDate);if(this._calendarView==='month')d.setMonth(d.getMonth()+direction);else if(this._calendarView==='week')d.setDate(d.getDate()+7*direction);else d.setDate(d.getDate()+direction);this._calendarDate=d;this.renderCalendar(); }
   presenceEntities() {
