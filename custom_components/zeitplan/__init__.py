@@ -1923,6 +1923,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # ConfigEntry unload callbacks are executed only after async_unload_entry succeeds.
     @callback
     def handle_core_config_update(_event) -> None:
+        # Solar schedules and local date boundaries depend on HA's location/time zone.
+        data["calendar_period_cache"].invalidate()
+        hass.bus.async_fire("zeitplan_calendar_updated")
         engine.reschedule()
 
     unsubscribe_core_config = hass.bus.async_listen(
