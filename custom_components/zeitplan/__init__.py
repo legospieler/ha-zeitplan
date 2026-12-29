@@ -25,7 +25,7 @@ from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
 from .armed_periods import calculate_armed_periods
-from .calendar_cache import CalendarPeriodCache, calendar_config_signature, calendar_dependency_entity_ids
+from .calendar_cache import (CalendarPeriodCache, calendar_config_signature, calendar_dependency_entity_ids, invalidate_for_config_change)
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
 from .dispatcher import AutomationDispatcher
@@ -526,8 +526,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 data["season_days"],
                 data["season_settings"],
             )
-            if current_signature != data["calendar_config_signature"]:
-                data["calendar_period_cache"].invalidate()
+            if invalidate_for_config_change(
+                data["calendar_period_cache"],
+                data["calendar_config_signature"],
+                current_signature,
+            ):
                 data["calendar_config_signature"] = current_signature
                 refresh_calendar_dependency_listener()
             # Refresh native calendar subscribers after every persisted change.
