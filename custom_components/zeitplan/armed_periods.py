@@ -148,6 +148,7 @@ async def calculate_armed_periods(
                     "execution": automation.get("execution") or {},
                     "kind": "event",
                     "weekdays": weekdays,
+                    "excluded_dates": automation.get("excluded_dates", []),
                     "calendar_type": _automation_calendar_type(automation),
                 })
 
@@ -212,6 +213,8 @@ async def calculate_armed_periods(
                     continue
                 window = (due, due + timedelta(minutes=1))
             else:
+                if day.isoformat() in owner.get("excluded_dates", []):
+                    continue
                 window = _window_for_day(day, owner["execution"], tz)
             if window is None:
                 continue
