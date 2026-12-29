@@ -32,6 +32,14 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("event-add-action", editor)
         self.assertIn("excluded_entity_ids", editor)
 
+    def test_presence_trigger_hides_device_trigger_settings_step(self):
+        editor = self.source.split("  openEventEditor(item=null,preset=null)", 1)[1].split(
+            "  targetActionsPreset(entityId", 1
+        )[0]
+        self.assertIn("if(triggerConfigSection)triggerConfigSection.hidden=presenceSelection", editor)
+        self.assertIn("const deviceTriggerWizard=trigger.type!=='presence'", editor)
+        self.assertIn("if(deviceTriggerWizard)", editor)
+
     def test_schedule_filters_include_home_assistant_labels(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("this._labelFilter=defaults.label||'*'", self.source)
