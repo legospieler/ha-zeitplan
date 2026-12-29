@@ -24,7 +24,7 @@ function executionHistoryHtml(runs) {
       const status = entry.status === 'executed' ? 'Ausgeführt' : entry.status === 'error' ? 'Fehler' : entry.status === 'aborted' ? 'Abgebrochen' : 'Übersprungen';
       return '<div class="history-run-detail"><b>'+esc(status)+'</b><small>'+esc(entry.message || entry.status)+'</small></div>';
     }).join('');
-    return '<details class="history-run"><summary><span class="history-run-title"><b>'+esc(run.name)+'</b><small>'+esc(new Date(run.at).toLocaleString())+'</small></span><span class="history-run-status '+run.status+'">'+labels[run.status]+'</span></summary><div class="history-run-details">'+details+'</div></details>';
+    return '<details class="history-run"><summary><span class="history-run-title"><b>'+esc(run.name)+'</b><small>'+esc(new Date(run.at).toLocaleString())+'</small></span><span class="history-status history-run-status '+run.status+'">'+labels[run.status]+'</span></summary><div class="history-run-details">'+details+'</div></details>';
   }).join('')+'</div>';
 }
 const DAYS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
