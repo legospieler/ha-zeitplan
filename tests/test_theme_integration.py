@@ -36,6 +36,21 @@ class ThemeIntegrationTests(unittest.TestCase):
         self.assertIn("--warning-color,#b7791f", self.source)
         self.assertIn("--error-color,#cf4545", self.source)
 
+    def test_selected_soft_backgrounds_keep_primary_text_color(self):
+        expected = (
+            ".entity-picker-option.selected",
+            ".entity-picker-entity.selected",
+            ".zp-wizard-choices label:has(input:checked)",
+            ".zp-wizard-category:has(input:checked)",
+            ".repeat-presets label:has(input:checked)",
+            ".zp-automation-home-editor #event-weekdays label:has(input:checked)",
+            ".time-type-choices label:has(input:checked)",
+            "color:var(--zp-text-primary)!important",
+        )
+        for token in expected:
+            with self.subTest(token=token):
+                self.assertIn(token, self.source)
+
     def test_typography_tokens_cover_body_heading_sizes_and_weights(self):
         expected = (
             "--ha-font-family-body",
