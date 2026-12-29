@@ -10,6 +10,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parents[1] / "custom_components" / "zeitplan"
+package = types.ModuleType("zeitplan")
+package.__path__ = [str(ROOT)]
+sys.modules["zeitplan"] = package
 BERLIN = ZoneInfo("Europe/Berlin")
 
 
@@ -28,7 +31,7 @@ def install_ha_stubs():
 
 
 install_ha_stubs()
-spec = importlib.util.spec_from_file_location("zeitplan_armed_periods", ROOT / "armed_periods.py")
+spec = importlib.util.spec_from_file_location("zeitplan.armed_periods", ROOT / "armed_periods.py")
 module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module
 spec.loader.exec_module(module)
