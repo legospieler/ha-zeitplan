@@ -165,6 +165,10 @@ class ArmedPeriodTests(unittest.TestCase):
             **kwargs,
         }
 
+    def test_event_automation_excluded_date_is_not_armed(self):
+        automation = self.event_automation(excluded_dates=["2026-12-28"])
+        self.assertEqual(self.run_calc(automations=[automation]), [])
+
     def test_event_automation_without_window_is_armed_all_day(self):
         periods = self.run_calc(automations=[self.event_automation()])
         self.assertEqual(len(periods), 1)
