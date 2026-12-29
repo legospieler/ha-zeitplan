@@ -37,6 +37,8 @@ class FrontendContractTests(unittest.TestCase):
             "  targetActionsPreset(entityId", 1
         )[0]
         self.assertIn("if(triggerConfigSection)triggerConfigSection.hidden=presenceSelection", editor)
+        self.assertIn("const triggerSelectionTree=dialog.querySelector('#event-trigger-selection-tree');if(triggerSelectionTree)triggerSelectionTree.hidden=presenceSelection", editor)
+        self.assertIn(":host .zp-target-selection-tree[hidden]{display:none!important}", self.source)
         self.assertIn("const deviceTriggerWizard=trigger.type!=='presence'", editor)
         self.assertIn("if(deviceTriggerWizard)", editor)
 
