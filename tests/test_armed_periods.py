@@ -97,6 +97,7 @@ class ArmedPeriodTests(unittest.TestCase):
         self.assertEqual(periods[0]["start"], "2026-12-28T07:00:00+01:00")
         self.assertEqual(periods[0]["end"], "2026-12-28T07:01:00+01:00")
         self.assertFalse(periods[0]["all_day"])
+        self.assertEqual(periods[0]["owner_kind"], "schedule")
 
     def test_time_window_is_a_continuous_interval(self):
         automation = self.event_automation(execution={"time_window": {"start": "06:30", "end": "09:15"}})
@@ -168,6 +169,7 @@ class ArmedPeriodTests(unittest.TestCase):
         self.assertEqual(periods[0]["end"], "2026-12-29T00:00:00+01:00")
         self.assertTrue(periods[0]["all_day"])
         self.assertEqual(periods[0]["automation_type"], "devices_sensors")
+        self.assertEqual(periods[0]["owner_kind"], "automation")
 
     def test_event_automation_uses_execution_time_window(self):
         automation = self.event_automation(execution={"time_window": {"start": "06:30", "end": "09:15"}})
