@@ -2267,7 +2267,8 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const service=t.service||(labelId?'homeassistant.turn_on':'');
     const serviceData=JSON.stringify(t.service_data||{});
     const labelActions=JSON.stringify(t.label_actions||{});
-    const excludedEntityIds=JSON.stringify(t.excluded_entity_ids||[]);\n    const entityOverrides=JSON.stringify(t.entity_overrides||{});
+    const excludedEntityIds=JSON.stringify(t.excluded_entity_ids||[]);
+    const entityOverrides=JSON.stringify(t.entity_overrides||{});
     const labelOptions='<option value="">'+this.t('target.choose_label')+'</option>'+(this.data?.labels||[]).map(item=>'<option value="'+esc(item.label_id)+'" '+(item.label_id===labelId?'selected':'')+'>'+esc(item.name)+'</option>').join('');
     const isAdmin=!!(this.data?.access_profile?.admin||this.data?.access_profile?.unrestricted);
     const kindOptions='<option value="entity" '+(!labelId?'selected':'')+'>'+this.t('target.kind_entity')+'</option>'+(isAdmin?'<option value="label" '+(labelId?'selected':'')+'>'+this.t('target.kind_label')+'</option>':'');
