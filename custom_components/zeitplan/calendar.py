@@ -1,6 +1,7 @@
 """Read-only native Home Assistant calendar for Zeitplan schedules."""
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -9,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 
 from .const import DOMAIN
 from .armed_periods import calculate_armed_periods
@@ -216,6 +217,8 @@ class ZeitplanCalendar(CalendarEntity):
         # Schedule/history changes invalidate it through EVENT_CALENDAR_UPDATED.
         self._state_events_cache: list[CalendarEvent] | None = None
         self._state_events_cache_date = None
+        self._state_events_generation = 0
+        self._state_refresh_lock = asyncio.Lock()
         self._condition_state_unsub = None
         self._condition_listener_entities: set[str] = set()
 
@@ -439,11 +442,22 @@ class ZeitplanCalendar(CalendarEntity):
         self._condition_listener_entities = set()
 
     @callback
-    def _handle_condition_state_change(self, _event: Any) -> None:
-        # Live-state leaves are part of the current armed snapshot. Invalidate
-        # before recalculating so a state transition is reflected immediately.
+    def _invalidate_state_events_cache(self) -> None:
+        """Invalidate the native snapshot and supersede any calculation in flight."""
+        self._state_events_generation += 1
         self._state_events_cache = None
         self._state_events_cache_date = None
+
+    @callback
+    def _handle_condition_state_change(self, _event: Any) -> None:
+        # Only entities referenced by live conditions are subscribed here.
+        self._invalidate_state_events_cache()
+        self.hass.async_create_task(self._async_refresh_event_state())
+
+    @callback
+    def _handle_midnight(self, _now: datetime | None = None) -> None:
+        """Rebuild the rolling 400-day snapshot at the start of each local day."""
+        self._invalidate_state_events_cache()
         self.hass.async_create_task(self._async_refresh_event_state())
 
     async def _calculate_armed_calendar_events(
@@ -517,16 +531,29 @@ class ZeitplanCalendar(CalendarEntity):
         return sorted(events, key=lambda item: _utc(_calendar_boundary(item.start)))
 
     async def _async_refresh_event_state(self) -> None:
-        """Refresh next-event state from calculated armed intervals."""
-        now = dt_util.now()
-        start = now - timedelta(days=1)
-        end = now + timedelta(days=400)
-        if self._state_events_cache is None or self._state_events_cache_date != now.date():
-            self._state_events_cache = await self._calculate_armed_calendar_events(start, end)
-            self._state_events_cache_date = now.date()
-        self._visible_events = list(self._state_events_cache)
-        self._visibility_initialized = True
-        self.async_write_ha_state()
+        """Refresh next-event state without duplicate or superseded calculations."""
+        async with self._state_refresh_lock:
+            while True:
+                now = dt_util.now()
+                snapshot_date = now.date()
+                if (
+                    self._state_events_cache is None
+                    or self._state_events_cache_date != snapshot_date
+                ):
+                    generation = self._state_events_generation
+                    start = now - timedelta(days=1)
+                    end = now + timedelta(days=400)
+                    events = await self._calculate_armed_calendar_events(start, end)
+                    # A condition/configuration change or midnight may have happened
+                    # while calendar services were being queried. Discard stale work.
+                    if generation != self._state_events_generation:
+                        continue
+                    self._state_events_cache = events
+                    self._state_events_cache_date = snapshot_date
+                self._visible_events = list(self._state_events_cache or [])
+                self._visibility_initialized = True
+                self.async_write_ha_state()
+                return
 
     @property
     def _data(self) -> dict[str, Any]:
@@ -710,13 +737,17 @@ class ZeitplanCalendar(CalendarEntity):
 
         @callback
         def handle_update(_event: Any) -> None:
-            self._state_events_cache = None
-            self._state_events_cache_date = None
+            self._invalidate_state_events_cache()
             self._subscribe_condition_state_changes()
             self.hass.async_create_task(self._async_refresh_event_state())
 
         self.async_on_remove(self.hass.bus.async_listen(EVENT_CALENDAR_UPDATED, handle_update))
         self.async_on_remove(self._unsubscribe_condition_state_changes)
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._handle_midnight, hour=0, minute=0, second=5
+            )
+        )
         self._subscribe_condition_state_changes()
         self.hass.async_create_task(self._async_refresh_event_state())
 

@@ -25,7 +25,7 @@ from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
 from .armed_periods import calculate_armed_periods
-from .calendar_cache import (CalendarPeriodCache, calendar_config_signature, calendar_dependency_entity_ids, invalidate_for_config_change)
+from .calendar_cache import (CalendarPeriodCache, calendar_config_signature, calendar_history_signature, calendar_dependency_entity_ids, invalidate_for_config_change)
 from .automation import schedule_to_automation, validate_automation, AutomationError
 from .event_triggers import EventTriggerManager, EventTriggerError, validate_event_trigger
 from .dispatcher import AutomationDispatcher
@@ -464,6 +464,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data["season_days"],
         data["season_settings"],
     )
+    data["calendar_history_signature"] = calendar_history_signature(data["history"])
 
     from homeassistant.helpers.event import async_track_state_change_event
 
@@ -526,15 +527,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 data["season_days"],
                 data["season_settings"],
             )
-            if invalidate_for_config_change(
+            config_changed = invalidate_for_config_change(
                 data["calendar_period_cache"],
                 data["calendar_config_signature"],
                 current_signature,
-            ):
+            )
+            if config_changed:
                 data["calendar_config_signature"] = current_signature
                 refresh_calendar_dependency_listener()
-            # Refresh native calendar subscribers after every persisted change.
-            hass.bus.async_fire("zeitplan_calendar_updated")
+
+            current_history_signature = calendar_history_signature(data["history"])
+            history_changed = (
+                current_history_signature != data["calendar_history_signature"]
+            )
+            if history_changed:
+                data["calendar_history_signature"] = current_history_signature
+
+            # Native calendar snapshots depend on schedule configuration and
+            # execution history, not on unrelated persisted settings.
+            if config_changed or history_changed:
+                hass.bus.async_fire("zeitplan_calendar_updated")
 
     pruned_history = prune_history_entries(data["history"], data["history_retention_days"])
     history_was_pruned = len(pruned_history) != len(data["history"])

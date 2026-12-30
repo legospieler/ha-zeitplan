@@ -60,6 +60,7 @@ def install_home_assistant_stubs():
     entity_platform.AddEntitiesCallback = object
     event_helper = types.ModuleType("homeassistant.helpers.event")
     event_helper.async_track_state_change_event = lambda hass, entity_ids, callback: (lambda: None)
+    event_helper.async_track_time_change = lambda hass, callback, **kwargs: (lambda: None)
 
     util = types.ModuleType("homeassistant.util")
     dt_util = types.ModuleType("homeassistant.util.dt")
@@ -126,6 +127,10 @@ class FakeHass:
         self.data = {"zeitplan": {"entry-1": data}}
         self.states = FakeStates()
         self.config_entries = FakeConfigEntries(options)
+
+    def async_create_task(self, coroutine):
+        import asyncio
+        return asyncio.create_task(coroutine)
 
 
 class CalendarTests(unittest.TestCase):
@@ -246,6 +251,72 @@ class CalendarTests(unittest.TestCase):
             len(entity._data["engine"].calls), calls_after_first_refresh
         )
 
+
+    def test_midnight_handler_invalidates_and_rebuilds_rolling_snapshot(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+        asyncio.run(entity._async_refresh_event_state())
+        calls_before = len(entity._data["engine"].calls)
+
+        async def trigger_midnight():
+            entity._handle_midnight()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+
+        asyncio.run(trigger_midnight())
+        self.assertGreater(len(entity._data["engine"].calls), calls_before)
+        self.assertEqual(entity._state_events_cache_date, NOW.date())
+
+    def test_concurrent_refreshes_share_one_snapshot_rebuild(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+        started = asyncio.Event()
+        release = asyncio.Event()
+        calls = 0
+
+        async def calculate(_start, _end):
+            nonlocal calls
+            calls += 1
+            started.set()
+            await release.wait()
+            return ["shared-snapshot"]
+
+        entity._calculate_armed_calendar_events = calculate
+
+        async def run():
+            first = asyncio.create_task(entity._async_refresh_event_state())
+            await started.wait()
+            second = asyncio.create_task(entity._async_refresh_event_state())
+            await asyncio.sleep(0)
+            release.set()
+            await asyncio.gather(first, second)
+
+        asyncio.run(run())
+        self.assertEqual(calls, 1)
+        self.assertEqual(entity._state_events_cache, ["shared-snapshot"])
+
+    def test_superseded_snapshot_calculation_is_discarded(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+        calls = 0
+
+        async def calculate(_start, _end):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                entity._invalidate_state_events_cache()
+            return [f"generation-{calls}"]
+
+        entity._calculate_armed_calendar_events = calculate
+        asyncio.run(entity._async_refresh_event_state())
+        self.assertEqual(calls, 2)
+        self.assertEqual(entity._state_events_cache, ["generation-2"])
 
     def test_condition_description_shows_configured_home_requirement_only(self):
         entity = self.entity()
