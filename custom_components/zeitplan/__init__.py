@@ -960,12 +960,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             })
         return events
 
-    def calendar_events(days_back: int = 45, days_forward: int = 180) -> list[dict[str, Any]]:
-        """Build live occurrences and retain past occurrences from execution history."""
+    def calendar_events(
+        days_back: int = 45,
+        days_forward: int = 180,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
+    ) -> list[dict[str, Any]]:
+        """Build only occurrences inside the requested visible calendar range."""
         from homeassistant.util import dt as dt_util
         now = dt_util.now()
-        start = now - timedelta(days=days_back)
-        end = now + timedelta(days=days_forward)
+        start = dt_util.as_local(start_at) if start_at is not None else now - timedelta(days=days_back)
+        end = dt_util.as_local(end_at) if end_at is not None else now + timedelta(days=days_forward)
         execution_statuses = {"executed", "error", "skipped"}
         history = [
             item for item in data["history"]
@@ -1183,7 +1188,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             days_back = max(0, (now.date() - range_start.date()).days)
             days_forward = max(0, (range_end.date() - now.date()).days)
             events = [
-                event for event in calendar_events(days_back=days_back, days_forward=days_forward)
+                event for event in calendar_events(start_at=range_start, end_at=range_end)
                 if event.get("schedule_id") in visible_ids and not event.get("deleted")
             ]
         else:
