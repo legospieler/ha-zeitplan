@@ -793,7 +793,8 @@ class FrontendContractTests(unittest.TestCase):
         for token in (
             "Array.isArray(entityTriggerConfigs[id])",
             "triggerAttributeOptions",
-            "ha-control-switch",
+            'type="checkbox" data-trigger-state="on"',
+            'type="checkbox" data-trigger-numeric-enabled',
             "ha-control-slider",
             "data-trigger-state",
             "data-trigger-brightness-enabled",
@@ -804,6 +805,7 @@ class FrontendContractTests(unittest.TestCase):
             "trigger_control_hint",
         ):
             self.assertIn(token, editor)
+        self.assertNotIn("ha-control-switch", editor)
         self.assertNotIn("data-trigger-attribute-enabled", editor)
         self.assertNotIn("data-trigger-custom-enabled", editor)
         self.assertNotIn("trigger_watch_property", editor)
