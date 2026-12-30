@@ -3454,7 +3454,7 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
             return '<article class="used-event-trigger-card presence"><div class="used-event-trigger-heading"><span class="used-event-trigger-icon">'+event[1]+'</span><span><small>ANWESENHEITSEREIGNIS</small><b>'+esc(event[0])+'</b></span></div><div class="used-event-chip-list">'+ids.map(entityChip).join('')+'</div>'+zoneRows+(perEntityZones?'<div class="used-event-subrow"><small>Zonen je Person</small>'+perEntityZones+'</div>':'')+weekdayHtml+'</article>';
           }
           const entityRows=ids.map(id=>{
-            const raw=Object.entries(c.entity_configs||{}).find(([entityId])=>entityId===id)?.[1]??(ids.length===1?c:null);
+            const raw=Object.entries(c.entity_configs||{}).find(([entityId])=>entityId===id)?.[1]??c;
             const rules=(Array.isArray(raw)?raw:[raw]).filter(Boolean).map(rule=>{
               const attribute=rule.attribute?' · Attribut: '+rule.attribute:'';
               let description='';
@@ -3473,10 +3473,10 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
           return '<article class="used-event-trigger-card device"><div class="used-event-trigger-heading"><span class="used-event-trigger-icon">'+(type==='numeric_state'?'↗':'◉')+'</span><span><small>GERÄTE- & SENSOR-AUSLÖSER</small><b>'+esc(triggerTitle)+'</b></span></div><div class="used-event-entity-rules">'+entityRows+'</div>'+weekdayHtml+'</article>';
         }).join('');
         const actionCards=(automation.actions||[]).map((action,index)=>{
-          const cfg=action.config||{},target=cfg.target||cfg;
+          const cfg=action.config||{},target=cfg.target||(cfg.entity_id?{entity_id:cfg.entity_id,service:(cfg.domain||'homeassistant')+'.'+(cfg.service||'turn_on'),service_data:cfg.service_data||{}}:null)||{};
           const entityIds=[...(Array.isArray(target.entity_ids)?target.entity_ids:[]),target.entity_id].filter((id,i,all)=>typeof id==='string'&&all.indexOf(id)===i);
           const targetHtml=target.label_id?this.targetValueHtml({label_id:target.label_id,label_actions:target.label_actions,service:target.service}):entityIds.length?entityIds.map(id=>this.targetValueHtml({entity_id:id,service:target.service||cfg.service||'',service_data:target.service_data||cfg.service_data||{},value_label:target.value_label})).join(''):'<div class="used-event-action-fallback">'+esc(target.service||cfg.service||action.type||'Aktion')+'</div>';
-          return '<div class="used-event-action-card"><span class="used-event-step">'+(index+1)+'</span><div class="used-event-action-content"><small>AKTION</small>'+targetHtml+'</div></div>';
+          return '<div class="used-event-action-card"><span class="used-event-step">'+(index+1)+'</span><div class="used-event-action-content"><small>AKTION</small>'+targetHtml+(cfg.continue_on_error?'<span class="used-event-action-note">Bei Fehlern fortfahren</span>':'')+'</div></div>';
         }).join('');
         const conditionNodes=automation.conditions?[automation.conditions]:[];
         const conditionCards=conditionNodes.map(node=>'<div class="used-event-condition-card"><span class="used-event-condition-icon">◇</span><span>'+esc(this.conditionLabel(node))+'</span></div>').join('');
