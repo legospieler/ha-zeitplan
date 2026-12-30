@@ -829,7 +829,7 @@ class ZeitplanCard extends HTMLElement {
     }).map(period=>({...period,_start:new Date(period.start),_end:new Date(period.end)}))
       .sort((a,b)=>a._start-b._start);
   }
-  executionStatus(event) { const logs=event.execution_log||[];if(!logs.length)return new Date(event.at)<new Date()?'?':'◷';const statuses=logs.map(item=>item.status);if(statuses.includes('error')&&statuses.includes('executed'))return '✓!';if(statuses.includes('error'))return '!';if(statuses.includes('executed'))return '✓';if(statuses.includes('skipped'))return '⊘';return '?'; }
+  executionStatus(event) { const logs=event.execution_log||[];if(!logs.length)return new Date(event.at||event.start)<new Date()?'?':'◷';const statuses=logs.map(item=>item.status);if(statuses.includes('error')&&statuses.includes('executed'))return '✓!';if(statuses.includes('error'))return '!';if(statuses.includes('executed'))return statuses.some(status=>['skipped','aborted','stopped','cooldown','limit','time_window'].includes(status))?'✓!':'✓';if(statuses.some(status=>['skipped','aborted','stopped','cooldown','limit','time_window'].includes(status)))return '⊘';return '?'; }
   calendarConditionClass(event) { if(!event.enabled)return 'disabled';const types=new Set();const walk=node=>{if(!node||typeof node!=='object')return;if(node.type==='home'||node.type==='away')types.add(node.type);if(Array.isArray(node.children))node.children.forEach(walk);};walk(event.condition);if(types.has('home'))return 'presence-home';if(types.has('away'))return 'presence-away';return 'presence-always';}
   liveConditionClass(event) { const status=event.live_condition?.status;return status==='ok'?'live-ok':status==='blocked'?'live-blocked':status==='disabled'?'live-disabled':'live-unknown'; }
   liveConditionIcon(event) {
@@ -849,7 +849,10 @@ class ZeitplanCard extends HTMLElement {
     const type=event.automation_type||'time';
     const colorClass=type==='presence'?'armed-presence':type==='devices_sensors'?'armed-device':'armed-time';
     const snapshot=event.condition_snapshot?'<small>Live-Bedingungen: aktueller Zustand als Momentaufnahme</small>':'';
-    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
+    const execution=this.executionStatus(event);
+    const executionLabels={'✓':'Ausgeführt','✓!':'Teilweise ausgeführt','!':'Fehler','⊘':'Übersprungen','?':'Ausführungsstatus unbekannt','◷':'Noch nicht ausgeführt'};
+    const executionBadge='<span class="cal-status" role="img" aria-label="'+executionLabels[execution]+'" title="'+executionLabels[execution]+'">'+execution+'</span>';
+    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+executionBadge+' '+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
   }
   showArmedPeriodDetails(event, selectedDate) {
     const ownerKind=event.owner_kind||((this.data?.automations||[]).some(item=>item.id===event.schedule_id)?'automation':'schedule');
