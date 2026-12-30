@@ -884,7 +884,7 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_calendar_request_range_matches_current_view(self):
         range_method = self.source.split("  calendarRequestRange() {", 1)[1].split("  calendarKey(", 1)[0]
-        self.assertIn("this._calendarView === 'day'", range_method)
+        self.assertIn("(this._calendarView || 'month') === 'day'", range_method)
         self.assertIn("this._calendarView === 'week'", range_method)
         self.assertIn("end.setDate(end.getDate() + 42)", range_method)
         self.assertIn("this._calendarRangeKey !== range.key", self.source)
