@@ -406,7 +406,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn(": [];", actions)
         self.assertIn("this.targetActions(id,false)", label_editor)
         self.assertIn("this.actionFieldHtml(f,v,'label-value')", label_editor)
-        self.assertIn("field.type==='fields'?Object.fromEntries", label_editor)
+        self.assertIn("f.type==='fields'?Object.fromEntries", label_editor)
         self.assertIn("this.bindActionField(fields,f,'label-value')", label_editor)
         self.assertIn('class="label-custom-json"', label_editor)
         self.assertIn('class="label-entity-mode"', label_editor)
