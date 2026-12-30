@@ -333,6 +333,55 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
             clean_target["label_id"] = label_id
             if clean_label_actions is not None:
                 clean_target["label_actions"] = clean_label_actions
+            excluded = target.get("excluded_entity_ids", [])
+            if not isinstance(excluded, list) or len(excluded) > 500 or any(
+                not isinstance(item, str) or item.count(".") != 1
+                or len(item) > 255 or any(not part for part in item.split(".", 1))
+                for item in excluded
+            ) or len(set(excluded)) != len(excluded):
+                raise ScheduleError("Label-Ausnahmen müssen eine eindeutige Liste gültiger Entitäten sein (maximal 500)")
+            clean_target["excluded_entity_ids"] = list(excluded)
+            overrides = target.get("entity_overrides", {})
+            if not isinstance(overrides, dict) or len(overrides) > 500:
+                raise ScheduleError("Individuelle Label-Aktionen müssen ein Objekt mit höchstens 500 Entitäten sein")
+            clean_overrides = {}
+            for override_entity, override in overrides.items():
+                if (
+                    not isinstance(override_entity, str) or override_entity.count(".") != 1
+                    or len(override_entity) > 255
+                    or any(not part for part in override_entity.split(".", 1))
+                    or not isinstance(override, dict)
+                ):
+                    raise ScheduleError("Ungültige individuelle Label-Ausnahme")
+                mode = override.get("mode")
+                if mode == "skip":
+                    clean_overrides[override_entity] = {"mode": "skip"}
+                    continue
+                if mode != "custom":
+                    raise ScheduleError("Individuelle Label-Aktionen benötigen den Modus skip oder custom")
+                entity_domain = override_entity.split(".", 1)[0]
+                action_service = override.get("service")
+                if not isinstance(action_service, str) or action_service.count(".") != 1:
+                    raise ScheduleError(f"Für {override_entity} muss ein gültiger Dienst ausgewählt sein")
+                service_domain = action_service.split(".", 1)[0]
+                if service_domain != entity_domain and not (
+                    service_domain == "homeassistant" and action_service in ALLOWED_HOMEASSISTANT_SERVICES
+                ):
+                    raise ScheduleError(f"Der Dienst {action_service} passt nicht zur Entität {override_entity}")
+                if service_domain == "homeassistant" and action_service not in ALLOWED_HOMEASSISTANT_SERVICES:
+                    raise ScheduleError(f"Der allgemeine Home-Assistant-Dienst {action_service} ist nicht freigegeben")
+                action_data = override.get("service_data", {})
+                if not isinstance(action_data, dict) or not _json_safe(action_data):
+                    raise ScheduleError(f"Ungültige Aktionsdaten für {override_entity}")
+                if forbidden.intersection(action_data):
+                    raise ScheduleError("Zielauswahl darf nur über die ausgewählte Entität erfolgen")
+                clean_overrides[override_entity] = {
+                    "mode": "custom",
+                    "service": action_service,
+                    "service_data": dict(action_data),
+                    "value_label": str(override.get("value_label", action_service))[:100],
+                }
+            clean_target["entity_overrides"] = clean_overrides
         else:
             clean_target["entity_id"] = entity_id
         clean_targets.append(clean_target)
@@ -472,21 +521,34 @@ def validate_schedule(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def resolve_label_target_action(target: dict[str, Any], entity_id: str) -> dict[str, Any]:
-    """Resolve the action for one expanded label member; missing types default to no action."""
+    """Resolve a label member using entity override, exclusion, then domain default."""
     label_id = target.get("label_id")
+    base = {
+        "entity_id": entity_id,
+        "label_id": label_id,
+        "continue_on_error": target.get("continue_on_error", True),
+    }
+    if entity_id in target.get("excluded_entity_ids", []):
+        return {**base, "_no_action": True, "_skip_reason": "explizit ausgeschlossen"}
+    override = target.get("entity_overrides", {}).get(entity_id)
+    if isinstance(override, dict):
+        if override.get("mode") == "skip":
+            return {**base, "_no_action": True, "_skip_reason": "individuell deaktiviert"}
+        if override.get("mode") == "custom":
+            return {
+                **base,
+                "service": override["service"],
+                "service_data": dict(override.get("service_data", {})),
+                "value_label": override.get("value_label", override["service"]),
+            }
     label_actions = target.get("label_actions")
     if not isinstance(label_actions, dict):
         return {**target, "entity_id": entity_id}
     action = label_actions.get(entity_id.split(".", 1)[0])
     if not isinstance(action, dict) or action.get("action") == "none":
-        return {
-            "entity_id": entity_id,
-            "label_id": label_id,
-            "_no_action": True,
-            "continue_on_error": target.get("continue_on_error", True),
-        }
+        return {**base, "_no_action": True, "_skip_reason": "keine Typ-Aktion"}
     return {
-        **target,
+        **base,
         **action,
         "entity_id": entity_id,
         "label_id": label_id,

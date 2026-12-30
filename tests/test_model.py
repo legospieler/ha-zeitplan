@@ -148,6 +148,66 @@ class ScheduleModelTests(unittest.TestCase):
             model.validate_schedule(s)
 
 
+    def test_label_entity_overrides_are_validated_and_preserved(self):
+        s = self.base()
+        s["targets"] = [{
+            "label_id": "covers",
+            "label_actions": {
+                "cover": {"service": "cover.close_cover", "service_data": {}},
+            },
+            "excluded_entity_ids": ["cover.old_blind"],
+            "entity_overrides": {
+                "cover.office": {"mode": "skip"},
+                "cover.kitchen": {
+                    "mode": "custom",
+                    "service": "cover.set_cover_position",
+                    "service_data": {"position": 40},
+                    "value_label": "Position: 40",
+                },
+            },
+        }]
+        target = model.validate_schedule(s)["targets"][0]
+        self.assertEqual(target["excluded_entity_ids"], ["cover.old_blind"])
+        self.assertEqual(target["entity_overrides"]["cover.office"], {"mode": "skip"})
+        self.assertEqual(target["entity_overrides"]["cover.kitchen"]["service_data"], {"position": 40})
+
+    def test_label_entity_override_precedence_and_skip(self):
+        target = {
+            "label_id": "covers",
+            "label_actions": {"cover": {"service": "cover.close_cover", "service_data": {}}},
+            "entity_overrides": {
+                "cover.office": {"mode": "skip"},
+                "cover.kitchen": {
+                    "mode": "custom",
+                    "service": "cover.set_cover_position",
+                    "service_data": {"position": 40},
+                },
+            },
+        }
+        skipped = model.resolve_label_target_action(target, "cover.office")
+        self.assertTrue(skipped["_no_action"])
+        custom = model.resolve_label_target_action(target, "cover.kitchen")
+        self.assertEqual(custom["service"], "cover.set_cover_position")
+        self.assertEqual(custom["service_data"], {"position": 40})
+        default = model.resolve_label_target_action(target, "cover.bedroom")
+        self.assertEqual(default["service"], "cover.close_cover")
+        excluded = model.resolve_label_target_action(
+            {**target, "excluded_entity_ids": ["cover.bedroom"]}, "cover.bedroom"
+        )
+        self.assertTrue(excluded["_no_action"])
+
+    def test_label_entity_override_rejects_cross_domain_service(self):
+        s = self.base()
+        s["targets"] = [{
+            "label_id": "covers",
+            "entity_overrides": {
+                "cover.office": {"mode": "custom", "service": "light.turn_on", "service_data": {}},
+            },
+        }]
+        with self.assertRaises(model.ScheduleError):
+            model.validate_schedule(s)
+
+
 
     def test_allows_sequential_actions_on_same_entity(self):
         s = self.base(); s["targets"].append({"entity_id":"cover.kueche", "service":"cover.close_cover", "service_data":{}})
