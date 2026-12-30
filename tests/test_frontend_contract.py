@@ -209,7 +209,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("openZeitplanEntityPicker(this,dialog,{", self.source)
         self.assertIn("dialog.querySelector('#event-pick-entities').onclick=()=>this.openTriggerEntityPicker", self.source)
         self.assertIn("#event-pick-entities:not([hidden]){", self.source)
-        self.assertIn("dialog.querySelector('#event-pick-entities').hidden=presenceSelection", self.source)
+        self.assertIn("dialog.querySelector('#event-pick-entities').hidden=deviceTriggerWizard||presenceSelection", self.source)
         self.assertIn("this.t('automation.trigger_entities')", self.source)
         self.assertNotIn("this.t('automation.trigger_entities')+' ('+values.length+')'", self.source)
         self.assertIn("button.onclick=()=>this.openTargetPicker(row)", self.source)
@@ -222,7 +222,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
     def test_schedule_and_automation_target_trees_use_group_filtered_catalogue(self):
-        self.assertIn("const available=getZeitplanSelectableEntities(this.data||{}).map(id=>{", self.source)
+        self.assertIn("const available=getZeitplanSelectableEntities(this.data||{},tree.dataset.showAll==='true').map(id=>{", self.source)
         self.assertIn("const entityOptions=getZeitplanSelectableEntities(this.data||{}).map(id=>{", self.source)
         self.assertIn("if(configContainer)triggerSection.append(configContainer);", self.source)
         self.assertIn("triggerConfigSection=null;", self.source)
