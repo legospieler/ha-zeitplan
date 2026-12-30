@@ -141,7 +141,7 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_legacy_frontend_resources_are_removed_before_current_resource_is_added(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
-        cleanup = integration.index("for legacy_url in LEGACY_CARD_RESOURCE_URLS:")
+        cleanup = integration.index("for legacy_url in (*LEGACY_CARD_RESOURCE_URLS, CARD_RESOURCE_URL):")
         registration = integration.index("await resources.async_create_item(")
         self.assertLess(cleanup, registration)
         self.assertIn('"/zeitplan/zeitplan-card-0.5.6.js"', integration)
