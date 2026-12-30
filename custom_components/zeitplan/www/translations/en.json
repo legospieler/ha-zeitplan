@@ -473,7 +473,7 @@
   "access.user_col": "User",
   "access.roles_col": "Roles",
   "access.no_role": "No role assigned",
-  "entities.title": "Used target entities",
+  "entities.title": "Used entities",
   "entities.empty": "No target entities found for the selected filters.",
   "entities.add": "＋ Schedule",
   "entities.group": "Group",
@@ -761,8 +761,8 @@
   "automation.limit_help": "Applies to the entire automation. Each complete run counts once. The limit resets at the start of the period. Unlimited by default.",
   "automation.limit_invalid": "Enter a whole number between 1 and 100000.",
   "entities.schedules": "Schedules",
-  "entities.automation_target": "Automation – target",
-  "entities.automation_trigger": "Automation – trigger",
+  "entities.automation_target": "Target",
+  "entities.automation_trigger": "Trigger",
   "entities.usages": "usages",
   "editor.quickstart": "Use a template",
   "editor.quickstart_weekday": "Weekdays · 07:00",
@@ -890,5 +890,6 @@
   "automation.trigger_color_temp_change": "On every color temperature change",
   "automation.trigger_color_temp_target": "Reach a specific color temperature",
   "automation.trigger_color_temp": "Color temperature",
-  "calendar.loading": "Loading data …"
+  "calendar.loading": "Loading data …",
+  "entities.automation": "Automation"
 }
