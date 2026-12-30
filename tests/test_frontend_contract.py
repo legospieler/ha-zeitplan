@@ -1019,7 +1019,7 @@ if __name__ == "__main__":
         overview = self.source.split("class ZeitplanEntitiesCard", 1)[1].split("class ZeitplanSchedulesCard", 1)[0]
         self.assertIn("Object.entries(c.entity_configs||{})", overview)
         self.assertIn("descriptions.join(' · ')", overview)
-        self.assertIn("class=\"used-entity-series used-automation-series\"", self.source)
+        self.assertIn('class=\\"used-entity-series used-automation-series', overview)
         self.assertIn("const targetCards=scheduleCards+automationCards(targets)", self.source)
         self.assertIn("c.entity_configs||{}", self.source)
         self.assertIn("class=\"used-automation-details\"", self.source)
