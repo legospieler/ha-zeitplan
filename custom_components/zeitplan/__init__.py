@@ -15,7 +15,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers import area_registry, device_registry, entity_registry, floor_registry, label_registry
 from homeassistant.helpers import config_validation as cv
 from homeassistant.components import websocket_api, persistent_notification
-from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components.frontend import remove_extra_js_url
+from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
@@ -72,27 +73,49 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     return True
 
 
-def _register_frontend_module(hass: HomeAssistant, domain_data: dict[str, Any]) -> None:
-    """Register the card module once for this Home Assistant runtime.
-
-    The browser keeps custom element definitions for the lifetime of its document.
-    Removing the backend URL on ConfigEntry unload cannot unload those definitions
-    and makes a subsequent integration reload needlessly dependent on a new page load.
-    Keep the module URL registered across entry unload/reload; a fresh Home Assistant
-    runtime starts with empty domain data and registers it again.
-    """
-    if domain_data.get("frontend_module_registered"):
-        return
-
-    # Clean up resource URLs used by earlier stable and beta builds before registering this version.
-    for legacy_url in LEGACY_CARD_RESOURCE_URLS:
+async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
+    """Register the bundled card as a dashboard resource before Lovelace renders it."""
+    # Remove obsolete early-loaded modules from previous releases. Those URLs use
+    # extra_module_url, whose parallel startup loading can race Lovelace's registry.
+    for legacy_url in (*LEGACY_CARD_RESOURCE_URLS, CARD_RESOURCE_URL):
         try:
             remove_extra_js_url(hass, legacy_url)
         except KeyError:
-            # The legacy URL is not present in every Home Assistant runtime.
             pass
-    add_extra_js_url(hass, CARD_RESOURCE_URL)
-    domain_data["frontend_module_registered"] = True
+
+    lovelace = hass.data.get(LOVELACE_DATA)
+    resources = getattr(lovelace, "resources", None) if lovelace is not None else None
+    if resources is None or not hasattr(resources, "async_create_item"):
+        _LOGGER.warning(
+            "ZeitPlan cards are not registered automatically because Lovelace "
+            "resources are YAML-managed. Add %s as a JavaScript module under "
+            "lovelace: resources in configuration.yaml.",
+            CARD_RESOURCE_URL,
+        )
+        return
+
+    # ResourceStorageCollection loads lazily. Ensure existing resources are loaded
+    # before checking or creating an entry, otherwise an early create can overwrite
+    # the user's saved resource collection.
+    await resources.async_get_info()
+    existing = list(resources.async_items())
+    current = next(
+        (
+            item for item in existing
+            if item.get("url", "").startswith("/zeitplan/zeitplan-card-")
+        ),
+        None,
+    )
+    if current is None:
+        await resources.async_create_item(
+            {"res_type": "module", "url": CARD_RESOURCE_URL}
+        )
+        _LOGGER.info("Registered ZeitPlan Lovelace resource: %s", CARD_RESOURCE_URL)
+    elif current.get("url") != CARD_RESOURCE_URL or current.get("res_type") != "module":
+        await resources.async_update_item(
+            current["id"], {"res_type": "module", "url": CARD_RESOURCE_URL}
+        )
+        _LOGGER.info("Updated ZeitPlan Lovelace resource: %s", CARD_RESOURCE_URL)
 
 
 def _device_entries_by_id(hass: HomeAssistant, device_ids: set[str]) -> dict[str, Any]:
@@ -394,7 +417,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ])
         domain_data["translations_registered"] = True
 
-    _register_frontend_module(hass, domain_data)
+    await _async_register_lovelace_resource(hass)
 
     store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     saved = await store.async_load() or {}

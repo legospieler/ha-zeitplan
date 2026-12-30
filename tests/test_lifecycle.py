@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 
 INIT = Path(__file__).parents[1] / "custom_components" / "zeitplan" / "__init__.py"
-HELPERS = {"_register_label_cache_listeners", "_register_runtime_cleanup", "_register_frontend_module", "async_unload_entry"}
+HELPERS = {"_register_label_cache_listeners", "_register_runtime_cleanup", "_async_register_lovelace_resource", "async_unload_entry"}
 
 
 class FakeBus:
@@ -51,6 +51,31 @@ class FakeEngine:
         self.stop_calls += 1
 
 
+class FakeLovelaceResources:
+    def __init__(self):
+        self.items = []
+        self.create_calls = 0
+        self.update_calls = 0
+
+    async def async_get_info(self):
+        return {}
+
+    def async_items(self):
+        return list(self.items)
+
+    async def async_create_item(self, data):
+        self.create_calls += 1
+        item = {**data, "id": f"resource-{self.create_calls}"}
+        self.items.append(item)
+        return item
+
+    async def async_update_item(self, item_id, data):
+        self.update_calls += 1
+        item = next(item for item in self.items if item["id"] == item_id)
+        item.update(data)
+        return item
+
+
 def load_production_helpers(namespace):
     source = ast.parse(INIT.read_text(encoding="utf-8"))
     functions = [
@@ -85,8 +110,8 @@ class LifecycleTests(unittest.TestCase):
             interval_unsubscribed[0] += 1
 
         self.interval_unsubscribed_count = lambda: interval_unsubscribed[0]
-        self.frontend_added = []
         self.frontend_removed = []
+        self.resources = FakeLovelaceResources()
 
         def remove_frontend_url(_hass, url):
             self.frontend_removed.append(url)
@@ -100,7 +125,8 @@ class LifecycleTests(unittest.TestCase):
                 "/zeitplan/zeitplan-card-0.5.6.js",
                 "/zeitplan/zeitplan-card-0.5.9.js",
             ),
-            "add_extra_js_url": lambda _hass, url: self.frontend_added.append(url),
+            "LOVELACE_DATA": "lovelace",
+            "_LOGGER": SimpleNamespace(info=lambda *args: None, warning=lambda *args: None),
             "remove_extra_js_url": remove_frontend_url,
             "PLATFORMS": ["switch"],
             "label_registry": SimpleNamespace(
@@ -127,39 +153,54 @@ class LifecycleTests(unittest.TestCase):
             self.bus.async_listen("core_config_updated", lambda _event: None),
         )
 
-    def test_frontend_module_is_registered_only_once_per_home_assistant_runtime(self):
-        domain_data = {}
-        hass = SimpleNamespace()
-
-        self.namespace["_register_frontend_module"](hass, domain_data)
-        self.namespace["_register_frontend_module"](hass, domain_data)
-
-        self.assertEqual(
-            self.frontend_removed,
-            [
-                "/zeitplan/zeitplan-card-0.5.6.js",
-                "/zeitplan/zeitplan-card-0.5.9.js",
-            ],
+    def test_lovelace_resource_is_registered_once_and_reused_on_reload(self):
+        hass = SimpleNamespace(
+            data={"lovelace": SimpleNamespace(resources=self.resources)}
         )
-        self.assertEqual(
-            self.frontend_added,
-            ["/zeitplan/zeitplan-card-0.5.9-beta.3.js"],
-        )
-        self.assertTrue(domain_data["frontend_module_registered"])
 
-    def test_successful_integration_unload_keeps_frontend_module_for_reload(self):
+        asyncio.run(self.namespace["_async_register_lovelace_resource"](hass))
+        asyncio.run(self.namespace["_async_register_lovelace_resource"](hass))
+
+        self.assertEqual(self.resources.create_calls, 1)
+        self.assertEqual(self.resources.update_calls, 0)
+        self.assertEqual(
+            self.resources.items,
+            [{
+                "id": "resource-1",
+                "res_type": "module",
+                "url": "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
+            }],
+        )
+        self.assertEqual(self.frontend_removed, [
+            "/zeitplan/zeitplan-card-0.5.6.js",
+            "/zeitplan/zeitplan-card-0.5.9.js",
+            "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
+            "/zeitplan/zeitplan-card-0.5.6.js",
+            "/zeitplan/zeitplan-card-0.5.9.js",
+            "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
+        ])
+
+    def test_successful_integration_unload_keeps_lovelace_resource(self):
         domain_data = {
             "frontend_registered": True,
-            "frontend_module_registered": True,
             "entry-1": {"websocket_active": True},
         }
 
         async def unload_platforms(_entry, _platforms):
             return True
 
+        resource = {
+            "id": "resource-existing",
+            "res_type": "module",
+            "url": "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
+        }
+        self.resources.items.append(resource)
         hass = SimpleNamespace(
             config_entries=SimpleNamespace(async_unload_platforms=unload_platforms),
-            data={"zeitplan": domain_data},
+            data={
+                "zeitplan": domain_data,
+                "lovelace": SimpleNamespace(resources=self.resources),
+            },
         )
         entry = SimpleNamespace(entry_id="entry-1")
 
@@ -167,12 +208,8 @@ class LifecycleTests(unittest.TestCase):
 
         self.assertTrue(result)
         self.assertNotIn("entry-1", domain_data)
-        self.assertTrue(domain_data["frontend_module_registered"])
+        self.assertEqual(self.resources.items, [resource])
         self.assertEqual(self.frontend_removed, [])
-
-        # The next setup in the same HA runtime must reuse the existing registration.
-        self.namespace["_register_frontend_module"](hass, domain_data)
-        self.assertEqual(self.frontend_added, [])
 
     def test_successful_unload_releases_all_seven_resources(self):
         self.assertEqual(len(self.entry.unload_callbacks), 7)
