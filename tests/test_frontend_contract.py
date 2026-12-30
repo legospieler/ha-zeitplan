@@ -221,6 +221,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("allowedDomains", picker)
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
+    def test_action_target_and_trigger_pick_use_the_same_filtered_entity_catalogue(self):
+        self.assertIn("function getZeitplanSelectableEntities(data, showAllEntities = false)", self.source)
+        self.assertIn("const allowed = getZeitplanSelectableEntities(data, showAllEntities)", self.source)
+        self.assertNotIn("title:this.t('automation.trigger_entities')", self.source)
+
     def test_entity_group_picker_defaults_to_groups_and_exposes_admin_only_all_entities_toggle(self):
         picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split("// Action-target picker", 1)[0]
         action_picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split("// Track live card instances", 1)[0]
@@ -229,7 +234,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("data.all_entities_allowed && !presenceOnly", picker)
         self.assertIn("showAllEntities || includeUngrouped", picker)
         self.assertIn("id=\"picker-show-all-entities\"", picker)
-        self.assertIn("data.predefined_entities || data.all_entities", action_picker)
+        self.assertIn("getZeitplanSelectableEntities(data, showAllEntities)", action_picker)
         self.assertIn("id=\"zp-action-show-all-entities\"", action_picker)
         self.assertIn("showAllEntities: showAllToggle.checked", action_picker)
         self.assertIn("can_show_all_entities(profile, bool(data[\"access_control\"][\"groups\"]))", integration)

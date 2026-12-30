@@ -36,6 +36,13 @@ function getZeitplanEntityPickerDialog(host, parent = null) {
   return parent?.querySelector('#entityPicker') || host.querySelector('#entityPicker');
 }
 
+// Keep trigger and action-target pickers on the same group/access-filtered catalogue.
+function getZeitplanSelectableEntities(data, showAllEntities = false) {
+  return showAllEntities && data.all_entities_allowed
+    ? (data.all_entities || [])
+    : (data.predefined_entities || data.all_entities || []);
+}
+
 // Shared ZeitPlan entity picker used by target editors and automation triggers.
 function openZeitplanEntityPicker(host, dialog, {
   current = '',
@@ -322,9 +329,7 @@ function openZeitplanActionEntityPicker(host, dialog, {
   const data = host.data || {};
   const states = host._hass?.states || {};
   const selected = new Set(multiple ? currentValues : [current].filter(Boolean));
-  const allowed = showAllEntities && data.all_entities_allowed
-    ? (data.all_entities || [])
-    : (data.predefined_entities || data.all_entities || []);
+  const allowed = getZeitplanSelectableEntities(data, showAllEntities);
   const controllable = allowed.filter(id => {
     const state = states[id];
     if (!state) return false;
@@ -2320,7 +2325,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         current:[...selectedValues][0]||'',
         currentValues:[...selectedValues],
         multiple:false,
-        title:this.t('automation.trigger_entities'),
+        title:this.t('picker.title'),
         presenceOnly:true,
         initialFilters:{
           status:initialFilters?.status||'',
@@ -2346,7 +2351,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     openZeitplanActionEntityPicker(this,dialog,{
       currentValues:[...selectedValues],
       multiple:true,
-      title:this.t('automation.trigger_entities'),
+      title:this.t('picker.title'),
       includeReadOnly:true,
       summaryMode:'names',
       excludeDomains:['person','device_tracker','zone','sun','persistent_notification'],
