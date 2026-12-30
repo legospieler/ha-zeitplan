@@ -1788,7 +1788,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
   setupScheduleTargetSelection(dialog, schedule) {
     const tree=dialog.querySelector('#schedule-target-tree');
     if(!tree)return;
-    const available=(this.data?.all_entities||[]).map(id=>{
+    const available=getZeitplanSelectableEntities(this.data||{}).map(id=>{
       const state=this._hass?.states?.[id],domain=id.split('.')[0];
       return {id,domain,name:state?.attributes?.friendly_name||id,
         floor:this.data?.entity_floors?.[id]||'__no_floor__',
@@ -2393,7 +2393,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const selectedZoneIds=c.zone_entity_ids||[c.zone_entity_id].filter(Boolean);
     const triggerFilters=c.filters||{};
     const filterOptions=(items,key,label)=>'<option value="">'+esc(this.t('automation.filter_any'))+'</option>'+items.map(item=>'<option value="'+esc(item[key])+'">'+esc(item.name)+'</option>').join('');
-    const entityOptions=(this.data?.all_entities||[]).map(id=>{
+    const entityOptions=getZeitplanSelectableEntities(this.data||{}).map(id=>{
       const state=this._hass.states[id],domain=id.split('.')[0],groups=this.data?.entity_groups?.[id]||[],labels=this.data?.entity_labels?.[id]||[];
       const status=!state||['unknown','unavailable','none',''].includes(String(state.state||''))?'unavailable':'available';
       return {id,name:state?.attributes?.friendly_name||id,domain,status,area:this.data?.entity_areas?.[id]||'',floor:this.data?.entity_floors?.[id]||'',groups,labels};
@@ -2488,10 +2488,10 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const deviceTriggerWizard=trigger.type!=='presence';
     if(deviceTriggerWizard){
       const configContainer=triggerSection.querySelector('#event-entity-configs');
-      triggerConfigSection=dialog.ownerDocument.createElement('section');
-      triggerConfigSection.className='editor-section zp-trigger-config-step';
-      triggerConfigSection.innerHTML='<h4>'+esc(this.t('automation.trigger_entities'))+'</h4><p class="muted-note">'+esc(this.t('automation.trigger_value_type'))+'</p>';
-      if(configContainer)triggerConfigSection.append(configContainer);
+      // Keep per-entity trigger settings inside the existing trigger step;
+      // a second "trigger entities" subsection duplicates the entity selection.
+      if(configContainer)triggerSection.append(configContainer);
+      triggerConfigSection=null;
       const triggerPickerButton=triggerSection.querySelector('#event-pick-entities');
       if(triggerPickerButton){
         triggerPickerButton.hidden=true;

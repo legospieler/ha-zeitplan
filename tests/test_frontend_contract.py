@@ -221,6 +221,12 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("allowedDomains", picker)
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
+    def test_schedule_and_automation_target_trees_use_group_filtered_catalogue(self):
+        self.assertIn("const available=getZeitplanSelectableEntities(this.data||{}).map(id=>{", self.source)
+        self.assertIn("const entityOptions=getZeitplanSelectableEntities(this.data||{}).map(id=>{", self.source)
+        self.assertIn("if(configContainer)triggerSection.append(configContainer);", self.source)
+        self.assertIn("triggerConfigSection=null;", self.source)
+
     def test_action_target_and_trigger_pick_use_the_same_filtered_entity_catalogue(self):
         self.assertIn("function getZeitplanSelectableEntities(data, showAllEntities = false)", self.source)
         self.assertIn("const allowed = getZeitplanSelectableEntities(data, showAllEntities)", self.source)
