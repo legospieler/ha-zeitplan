@@ -622,7 +622,10 @@ class ZeitplanCard extends HTMLElement {
     // The visible calendar range is refreshed in the background; do not blank
     // the card while Home Assistant restores the dashboard.
     if (this._hasConnectedOnce && this._hass) {
-      if (this.data) this.render();
+      if (this.data) {
+        if (typeof this.renderAutomations === 'function') this.renderAutomations();
+        else this.render();
+      }
       this.refresh();
     }
     this._hasConnectedOnce = true;
