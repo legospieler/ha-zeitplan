@@ -2626,8 +2626,6 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const stateRules=rules.filter(rule=>(rule.type||'state')==='state'&&!rule.attribute&&!rule.changed);
         const onRule=stateRules.some(rule=>rule.to==='on');
         const offRule=stateRules.some(rule=>rule.to==='off');
-        const customRule=stateRules.find(rule=>!['on','off'].includes(rule.to));
-        const attributeRule=rules.find(rule=>rule.type==='state'&&rule.attribute&&rule.changed===true&&!['brightness','hs_color','color_temp_kelvin','color_temp'].includes(rule.attribute));
         const brightnessRule=rules.find(rule=>rule.type==='numeric_state'&&rule.attribute==='brightness');
         const brightnessChanged=rules.some(rule=>rule.type==='state'&&rule.attribute==='brightness'&&rule.changed===true);
         const colorChanged=rules.some(rule=>rule.type==='state'&&rule.attribute==='hs_color'&&rule.changed===true);
@@ -2648,7 +2646,6 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const numericAttrs=triggerAttributeOptions(state,true);
         const raw=state?.state;
         const mainNumeric=raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(String(raw))&&Number.isFinite(Number(raw));
-        const attributeOptions=triggerAttributeOptions(state);
         const numericOptions=numericAttrs.filter(key=>key!=='brightness');
         const selectedAttribute=numericRule?.attribute||'';
         const direction=rule=>rule?.above!==undefined?'above':rule?.below!==undefined?'below':rule?.equal!==undefined?'equal':'above';
@@ -2665,10 +2662,8 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         const numericValue=numericRule?threshold(numericRule):Number(raw||0);
         const numericControl=(numericOptions.length||mainNumeric||['sensor','number','input_number','counter'].includes(domain))?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_watch_value'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_watch_value'))+'" data-trigger-numeric-enabled '+(numericEnabled?'checked':'')+'></ha-control-switch></div><div data-trigger-numeric-fields '+(numericEnabled?'':'hidden')+'>'+(numericOptions.length?'<label>'+esc(this.t('automation.trigger_property'))+'</label><select data-trigger-numeric-attribute><option value="">'+esc(this.t('automation.trigger_entity_value'))+'</option>'+numericOptions.map(key=>'<option value="'+esc(key)+'" '+(selectedAttribute===key?'selected':'')+'>'+esc(key)+'</option>').join('')+'</select>':'')+'<div class="zp-trigger-control-grid"><div><label>'+esc(this.t('automation.trigger_condition'))+'</label><select data-trigger-numeric-direction><option value="above" '+(numericRule&&direction(numericRule)==='above'?'selected':'')+'>'+esc(this.t('automation.trigger_rises_above'))+'</option><option value="below" '+(numericRule&&direction(numericRule)==='below'?'selected':'')+'>'+esc(this.t('automation.trigger_falls_below'))+'</option><option value="equal" '+(numericRule&&direction(numericRule)==='equal'?'selected':'')+'>'+esc(this.t('automation.equal'))+'</option></select></div><div><label>'+esc(this.t('automation.trigger_value'))+'</label><input data-trigger-numeric-value type="number" step="any" value="'+esc(numericValue)+'"></div></div></div></section>':'';
         const attributeEnabled=Boolean(attributeRule);
-        const attributeControl=attributeOptions.length?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_watch_property'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_watch_property'))+'" data-trigger-attribute-enabled '+(attributeEnabled?'checked':'')+'></ha-control-switch></div><div data-trigger-attribute-fields '+(attributeEnabled?'':'hidden')+'><label>'+esc(this.t('automation.trigger_property'))+'</label><select data-trigger-attribute><option value="">'+esc(this.t('automation.trigger_choose_property'))+'</option>'+attributeOptions.map(key=>'<option value="'+esc(key)+'" '+(attributeRule?.attribute===key?'selected':'')+'>'+esc(key)+'</option>').join('')+'</select></div></section>':'';
-        const customControl=isBinary?'<section class="zp-trigger-control"><div class="zp-trigger-control-row"><label>'+esc(this.t('automation.trigger_custom_state'))+'</label><ha-control-switch label="'+esc(this.t('automation.trigger_custom_state'))+'" data-trigger-custom-enabled '+(customRule?'checked':'')+'></ha-control-switch></div><div data-trigger-custom-fields '+(customRule?'':'hidden')+' class="zp-trigger-control-grid"><div><label>'+esc(this.t('automation.from_state'))+'</label><input data-trigger-custom-from value="'+esc(customRule?.from??'')+'"></div><div><label>'+esc(this.t('automation.to_state'))+'</label><input data-trigger-custom-to value="'+esc(customRule?.to??'')+'"></div></div></section>':'';
         const name=state?.attributes?.friendly_name||id,current=state?String(state.state??''):'';
-        return '<article class="zp-trigger-entity-config" data-trigger-config-entity="'+esc(id)+'"><div class="zp-trigger-entity-heading"><div><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div><span class="zp-trigger-current-state">'+esc(current)+(attrs.unit_of_measurement?' '+esc(attrs.unit_of_measurement):'')+'</span></div>'+stateControl+brightnessControl+colorControl+colorTempControl+numericControl+attributeControl+customControl+'<p class="muted-note">'+esc(this.t('automation.trigger_control_hint'))+'</p></article>';
+        return '<article class="zp-trigger-entity-config" data-trigger-config-entity="'+esc(id)+'"><div class="zp-trigger-entity-heading"><div><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div><span class="zp-trigger-current-state">'+esc(current)+(attrs.unit_of_measurement?' '+esc(attrs.unit_of_measurement):'')+'</span></div>'+stateControl+brightnessControl+colorControl+colorTempControl+numericControl+'<p class="muted-note">'+esc(this.t('automation.trigger_control_hint'))+'</p></article>';
       };
       container.innerHTML=ids.map(id=>ruleHtml(id,entityTriggerConfigs[id]||[])).join('');
       container.querySelectorAll('[data-trigger-config-entity]').forEach(row=>{
@@ -2688,8 +2683,6 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
           const update=()=>{output.textContent=Math.round(Number(colorTempSlider.value)||0)+' K';};
           colorTempSlider.addEventListener('slider-moved',event=>{output.textContent=Math.round(Number(event.detail?.value??colorTempSlider.value)||0)+' K';});colorTempSlider.addEventListener('value-changed',update);
         }
-        toggle('[data-trigger-attribute-enabled]','[data-trigger-attribute-fields]');
-        toggle('[data-trigger-custom-enabled]','[data-trigger-custom-fields]');
         const slider=row.querySelector('[data-trigger-brightness]');
         if(slider){
           const output=row.querySelector('[data-trigger-brightness-output]');
@@ -2736,18 +2729,6 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
           const raw=row.querySelector('[data-trigger-numeric-value]').value,threshold=Number(raw),direction=row.querySelector('[data-trigger-numeric-direction]').value,attribute=row.querySelector('[data-trigger-numeric-attribute]')?.value||'';
           if(validate&&(!raw.trim()||!Number.isFinite(threshold)))throw new Error(this.t('automation.threshold_required'));
           if(raw.trim()&&Number.isFinite(threshold))rules.push({type:'numeric_state',[direction]:threshold,...(attribute?{attribute}:{}),hysteresis:0});
-        }
-        const attributeEnabled=row.querySelector('[data-trigger-attribute-enabled]');
-        if(attributeEnabled?.checked){
-          const attribute=row.querySelector('[data-trigger-attribute]')?.value||'';
-          if(validate&&!attribute)throw new Error(this.t('automation.attribute_required'));
-          if(attribute)rules.push({type:'state',attribute,changed:true});
-        }
-        const customEnabled=row.querySelector('[data-trigger-custom-enabled]');
-        if(customEnabled?.checked){
-          const from=row.querySelector('[data-trigger-custom-from]').value.trim(),to=row.querySelector('[data-trigger-custom-to]').value.trim();
-          if(validate&&!from&&!to)throw new Error(this.t('automation.state_required'));
-          if(from||to)rules.push({type:'state',...(from?{from}:{}),...(to?{to}:{})});
         }
         if(validate&&!rules.length)throw new Error(this.t('automation.trigger_rule_required'));
         result[id]=rules;
