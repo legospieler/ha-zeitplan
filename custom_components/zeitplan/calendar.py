@@ -734,8 +734,7 @@ class ZeitplanCalendar(CalendarEntity):
 
         @callback
         def handle_update(_event: Any) -> None:
-            self._state_events_cache = None
-            self._state_events_cache_date = None
+            self._invalidate_state_events_cache()
             self._subscribe_condition_state_changes()
             self.hass.async_create_task(self._async_refresh_event_state())
 
