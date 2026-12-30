@@ -449,16 +449,19 @@ const CARD_INSTANCES = new Set();
 // while a request is in flight. This prevents a dashboard containing several
 // ZeitPlan cards from starting identical, expensive backend work in parallel.
 const ZEITPLAN_LIST_REQUESTS = new WeakMap();
-function requestZeitplanList(hass) {
-  const pending = ZEITPLAN_LIST_REQUESTS.get(hass);
-  if (pending) return pending;
-
-  const request = Promise.resolve().then(() => hass.callWS({type: 'zeitplan/list'}));
-  ZEITPLAN_LIST_REQUESTS.set(hass, request);
+function requestZeitplanList(hass, message = {type: 'zeitplan/list'}) {
+  const key = JSON.stringify(message);
+  let pending = ZEITPLAN_LIST_REQUESTS.get(hass);
+  if (!pending) {
+    pending = new Map();
+    ZEITPLAN_LIST_REQUESTS.set(hass, pending);
+  }
+  if (pending.has(key)) return pending.get(key);
+  const request = Promise.resolve().then(() => hass.callWS(message));
+  pending.set(key, request);
   const clear = () => {
-    if (ZEITPLAN_LIST_REQUESTS.get(hass) === request) {
-      ZEITPLAN_LIST_REQUESTS.delete(hass);
-    }
+    if (pending.get(key) === request) pending.delete(key);
+    if (!pending.size) ZEITPLAN_LIST_REQUESTS.delete(hass);
   };
   request.then(clear, clear);
   return request;
@@ -615,18 +618,11 @@ class ZeitplanCard extends HTMLElement {
     if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => {
       if (this._loaded && this._hass) this.refresh();
     }, 60000);
-    // Lovelace may detach cards when navigating between dashboards and reuse the
-    // same element when the view is opened again. Do not leave the previous
-    // dashboard's cached data visible while the connection is being restored.
-    // Render a valid empty state immediately, then fetch the current data.
+    // Reuse the last successful response when Lovelace reconnects the card.
+    // The visible calendar range is refreshed in the background; do not blank
+    // the card while Home Assistant restores the dashboard.
     if (this._hasConnectedOnce && this._hass) {
-      this.data = {schedules: [], history: [], upcoming: [], armed_periods: []};
-      if (typeof this.renderAutomations === 'function') {
-        this.automations = [];
-        this.renderAutomations();
-      } else {
-        this.render();
-      }
+      if (this.data) this.render();
       this.refresh();
     }
     this._hasConnectedOnce = true;
@@ -660,7 +656,15 @@ class ZeitplanCard extends HTMLElement {
     try {
       const hass = this._hass;
       if (!hass) return;
-      this.data = await requestZeitplanList(hass);
+      const request = {type: 'zeitplan/list'};
+      if ((this.config?.card_view || 'combined') === 'calendar') {
+        const range = this.calendarRequestRange();
+        request.calendar_start = range.start;
+        request.calendar_end = range.end;
+        request.calendar_only = true;
+        this._calendarRangeKey = range.key;
+      }
+      this.data = await requestZeitplanList(hass, request);
       // A card can be rebound while a request is in flight. Never render data
       // fetched for the previous Home Assistant connection.
       if (this._hass !== hass) return;
@@ -827,6 +831,25 @@ class ZeitplanCard extends HTMLElement {
       const remove=el.querySelector('.delete');if(remove)remove.onclick=async()=>{if(confirm(this.t('confirm.delete'))){await this.ws({type:'zeitplan/delete',schedule_id:s.id});await this.refresh();}};
     });
   }
+  calendarRequestRange() {
+    const date = new Date(this._calendarDate || new Date());
+    let start, end;
+    if ((this._calendarView || 'month') === 'day') {
+      start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      end = new Date(start); end.setDate(end.getDate() + 1);
+    } else if (this._calendarView === 'week') {
+      start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+      end = new Date(start); end.setDate(end.getDate() + 7);
+    } else {
+      const first = new Date(date.getFullYear(), date.getMonth(), 1);
+      start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+      end = new Date(start); end.setDate(end.getDate() + 42);
+    }
+    const toLocalIso = value => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString();
+    const startIso = toLocalIso(start), endIso = toLocalIso(end);
+    return {start: startIso, end: endIso, key: startIso + '|' + endIso};
+  }
   calendarKey(date) { return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'); }
   calendarDate(key) { const parts=key.split('-').map(Number);return new Date(parts[0],parts[1]-1,parts[2]); }
   weekdayShortLabels() {
@@ -941,6 +964,13 @@ class ZeitplanCard extends HTMLElement {
   }
   renderCalendar() {
     const d=new Date(this._calendarDate),today=this.calendarKey(new Date()),view=this._calendarView,body=this.querySelector('#calendar-body');
+    const range = this.calendarRequestRange();
+    if (this._calendarRangeKey && this._calendarRangeKey !== range.key) {
+      this.data = {...(this.data || {}), armed_periods: [], calendar_events: []};
+      this._calendarRangeKey = range.key;
+      this.renderCalendarEmptyRange?.();
+      this.refresh();
+    }
     this.querySelector('#cal-title').textContent=this.calendarTitle();
     this.querySelectorAll('[data-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.view===view));button.onclick=()=>{this._calendarView=button.dataset.view;this.renderCalendar();};});
     this.querySelector('#cal-prev').onclick=()=>this.shiftCalendar(-1);this.querySelector('#cal-next').onclick=()=>this.shiftCalendar(1);this.querySelector('#cal-today').onclick=()=>{this._calendarDate=new Date();this.renderCalendar();};
