@@ -923,6 +923,30 @@ class FrontendContractTests(unittest.TestCase):
 
 
 
+    def test_calendar_refreshes_on_mobile_resume_and_queues_stale_requests(self):
+        connected = self.source.split("  connectedCallback() {", 1)[1].split(
+            "  disconnectedCallback()", 1
+        )[0]
+        disconnected = self.source.split("  disconnectedCallback()", 1)[1].split(
+            "  liveConditionSignature()", 1
+        )[0]
+        resume = self.source.split("  handlePageResume() {", 1)[1].split(
+            "  liveConditionSignature()", 1
+        )[0]
+        refresh = self.source.split("  async refresh() {", 1)[1].split(
+            "  scheduleCalendarStartupRetry()", 1
+        )[0]
+        self.assertIn("document.addEventListener('visibilitychange'", connected)
+        self.assertIn("window.addEventListener('pageshow'", connected)
+        self.assertIn("window.addEventListener('focus'", connected)
+        self.assertIn("document.removeEventListener('visibilitychange'", disconnected)
+        self.assertIn("document.visibilityState !== 'visible'", resume)
+        self.assertIn("this.render()", resume)
+        self.assertIn("this.refresh()", resume)
+        self.assertIn("this._refreshQueued = true", refresh)
+        self.assertIn("Promise.resolve().then(() => this.refresh())", refresh)
+
+
 class ExecutionHistoryContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
