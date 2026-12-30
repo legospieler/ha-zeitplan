@@ -443,6 +443,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     for raw in saved.get("automations", []):
         try:
             automation = validate_automation(raw)
+            normalized_payload = automation.to_dict()
+            for stored_action in normalized_payload["actions"]:
+                stored_target = stored_action.get("config", {}).get("target")
+                if isinstance(stored_target, dict) and stored_target.get("label_id"):
+                    try:
+                        stored_target.update(validate_label_entity_overrides(stored_target))
+                    except ScheduleError as err:
+                        raise AutomationError(str(err)) from err
+            automation = validate_automation(normalized_payload)
             if automation.id in used_automation_ids:
                 raise AutomationError(f"Duplicate automation ID: {automation.id}")
             used_automation_ids.add(automation.id)
@@ -1495,9 +1504,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     labels, entity_labels = _get_cached_label_data(hass, data["label_cache"])
                     if label_id not in {label["label_id"] for label in labels}:
                         raise ScheduleError(f"Label {label_id} ist nicht vorhanden")
+                    excluded_ids = set(target.get("excluded_entity_ids", []))
                     matching_ids = [
                         entity_id for entity_id, assigned in entity_labels.items()
-                        if label_id in assigned and hass.states.get(entity_id) is not None
+                        if label_id in assigned and entity_id not in excluded_ids
+                        and hass.states.get(entity_id) is not None
                     ]
                     if not matching_ids:
                         raise ScheduleError(f"Dem Label {label_id} sind keine aktiven Entitäten zugeordnet")
@@ -1514,6 +1525,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                             service_domain, service_name = action["service"].split(".", 1)
                             if not hass.services.has_service(service_domain, service_name):
                                 raise ScheduleError(f"Home-Assistant-Dienst {action['service']} ist für {domain} nicht registriert")
+                    for override_entity, override in target["entity_overrides"].items():
+                        if override["mode"] != "custom":
+                            continue
+                        override_domain, override_service = override["service"].split(".", 1)
+                        if not hass.services.has_service(override_domain, override_service):
+                            raise ScheduleError(
+                                f"Individueller Dienst {override['service']} für {override_entity} ist nicht registriert"
+                            )
                     continue
                 if hass.states.get(target["entity_id"]) is None:
                     raise ScheduleError(f"Zielentität {target['entity_id']} ist in Home Assistant nicht vorhanden")
