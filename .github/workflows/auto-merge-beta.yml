@@ -1,0 +1,127 @@
+name: Auto-merge beta PR and publish next beta
+
+on:
+  workflow_run:
+    workflows:
+      - Validate Zeitplan
+      - Validate with hassfest
+      - Validate with HACS
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: zeitplan-auto-beta-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge-and-release:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the beta pull request for this commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          PR_NUMBER="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.base.ref == "beta" and .head.sha == env.SHA and .state == "open" and .draft == false)][0].number // empty')"
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No open, ready beta PR found for $SHA; nothing to merge."
+            exit 0
+          fi
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for all required checks to finish successfully
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          RUNS="$(gh api --paginate "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs')"
+          for NAME in "Validate Zeitplan" "Validate with hassfest" "Validate with HACS"; do
+            RESULT="$(jq -r --arg name "$NAME" '[.[] | select(.name == $name and .event == "pull_request")] | sort_by(.run_number) | last // empty | .conclusion // "missing"' <<< "$RUNS")"
+            echo "$NAME: $RESULT"
+            if [[ "$RESULT" != "success" ]]; then
+              echo "Required check $NAME is not successful yet. A later workflow_run will re-evaluate the PR."
+              exit 0
+            fi
+          done
+
+      - name: Merge the verified PR
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          REPO: ${{ github.repository }}
+        run: gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --delete-branch=false
+
+      - name: Check out the updated beta branch
+        if: steps.pr.outputs.number != ''
+        uses: actions/checkout@v4
+        with:
+          ref: beta
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Increment beta version and publish release
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_FILE="custom_components/zeitplan/manifest.json"
+          FRONTEND_FILE="custom_components/zeitplan/__init__.py"
+          CURRENT="$(python -c 'import json; print(json.load(open("custom_components/zeitplan/manifest.json", encoding="utf-8"))["version"])')"
+          if [[ ! "$CURRENT" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-beta\.([0-9]+)$ ]]; then
+            echo "::error::Unexpected beta version: $CURRENT"
+            exit 1
+          fi
+          NEXT="${BASH_REMATCH[1]}-beta.$((BASH_REMATCH[2] + 1))"
+          if git ls-remote --exit-code --tags origin "refs/tags/$NEXT" >/dev/null 2>&1; then
+            echo "::error::Release tag $NEXT already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Frontend URL first; manifest last so the release tag points to a consistent tree.
+          python - "$FRONTEND_FILE" "$CURRENT" "$NEXT" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          old, new = sys.argv[2:]
+          text = path.read_text(encoding="utf-8")
+          old_url = f"/zeitplan/zeitplan-card-{old}.js"
+          new_url = f"/zeitplan/zeitplan-card-{new}.js"
+          if old_url not in text:
+              raise SystemExit(f"Expected frontend URL not found: {old_url}")
+          path.write_text(text.replace(old_url, new_url, 1), encoding="utf-8")
+          PY
+          git add "$FRONTEND_FILE"
+          git commit -m "Update frontend resource URL for $NEXT"
+          git push origin HEAD:beta
+
+          python - "$VERSION_FILE" "$NEXT" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["version"] = sys.argv[2]
+          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          git add "$VERSION_FILE"
+          git commit -m "Bump beta version to $NEXT"
+          git push origin HEAD:beta
+          git tag "$NEXT" HEAD
+          git push origin "refs/tags/$NEXT"
+          gh release create "$NEXT" --title "ZeitPlan $NEXT" --prerelease --verify-tag --notes "Beta-Release von ZeitPlan unter der GNU Affero General Public License v3.0 (AGPL-3.0-only).
+
+          Lizenztext: LICENSE
+          Hinweise zu Drittanbieter-Komponenten: THIRD_PARTY_NOTICES.md"
