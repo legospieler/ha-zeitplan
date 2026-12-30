@@ -734,7 +734,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if target.get("_no_action"):
                 log(
                     schedule, "skipped",
-                    f"Aktion {index}: {entity_id}: Für den Typ {entity_id.split('.', 1)[0]} ist „Keine Aktion“ festgelegt",
+                    f"Aktion {index}: {entity_id}: {target.get('_skip_reason', 'Keine Aktion')}",
                     due, entity_id=entity_id, label_id=target.get("label_id"),
                 )
                 await persist()
@@ -863,7 +863,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         break
                     entity_id = resolved.get("entity_id")
                     if resolved.get("_no_action"):
-                        log(audit_context, "skipped", f"Ereignisaktion {index}: {entity_id}: Keine Aktion für diesen Entitätstyp", triggered_at, entity_id=entity_id, label_id=label_id)
+                        log(audit_context, "skipped", f"Ereignisaktion {index}: {entity_id}: {resolved.get('_skip_reason', 'Keine Aktion für diesen Entitätstyp')}", triggered_at, entity_id=entity_id, label_id=label_id)
                         continue
                     service_name = resolved.get("service")
                     if not isinstance(entity_id, str) or not isinstance(service_name, str) or "." not in service_name:
