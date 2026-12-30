@@ -1016,6 +1016,9 @@ if __name__ == "__main__":
     def test_used_entities_overview_unifies_automation_types_and_expands_details(self):
         self.assertIn("const scheduleCards=ordered.map(schedule=>", self.source)
         self.assertIn("const automationDetailHtml=(automation)=>", self.source)
+        overview = self.source.split("class ZeitplanEntitiesCard", 1)[1].split("class ZeitplanSchedulesCard", 1)[0]
+        self.assertIn("Object.entries(c.entity_configs||{})", overview)
+        self.assertIn("descriptions.join(' · ')", overview)
         self.assertIn("class=\"used-entity-series used-automation-series\"", self.source)
         self.assertIn("const targetCards=scheduleCards+automationCards(targets)", self.source)
         self.assertIn("c.entity_configs||{}", self.source)
