@@ -159,22 +159,25 @@ class FrontendContractTests(unittest.TestCase):
         manifest = (JS.parents[1] / "manifest.json").read_text(encoding="utf-8")
         version = re.search(r'"version":\s*"([^"]+)"', manifest).group(1)
         self.assertIn(f'CARD_RESOURCE_URL = "/zeitplan/zeitplan-card-{version}.js"', integration)
-        self.assertIn("_register_frontend_module(hass, domain_data)", integration)
-        unload = integration.split("async def async_unload_entry", 1)[1]
-        self.assertNotIn("remove_extra_js_url(hass, CARD_RESOURCE_URL)", unload)
-        self.assertIn('domain_data["frontend_module_registered"] = True', integration)
+        self.assertIn("await _async_register_lovelace_resource(hass)", integration)
+        self.assertIn("from homeassistant.components.lovelace.const import LOVELACE_DATA", integration)
+        self.assertIn("await resources.async_get_info()", integration)
+        self.assertIn('{"res_type": "module", "url": CARD_RESOURCE_URL}', integration)
+        self.assertIn("await resources.async_create_item(", integration)
+        self.assertIn("await resources.async_update_item(", integration)
+        self.assertIn("YAML-managed", integration)
 
     def test_legacy_frontend_resources_are_removed_before_current_resource_is_added(self):
         integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
         cleanup = integration.index("for legacy_url in LEGACY_CARD_RESOURCE_URLS:")
-        registration = integration.index("add_extra_js_url(hass, CARD_RESOURCE_URL)")
+        registration = integration.index("await resources.async_create_item(")
         self.assertLess(cleanup, registration)
         self.assertIn('"/zeitplan/zeitplan-card-0.5.6.js"', integration)
         self.assertIn('"/zeitplan/zeitplan-card-0.5.9.js"', integration)
         self.assertIn('"/zeitplan/zeitplan-card-0.5.9-beta.3.js"', integration)
         self.assertIn('"/zeitplan/zeitplan-card-0.5.9-beta.4.js"', integration)
         self.assertIn("remove_extra_js_url(hass, legacy_url)", integration)
-        self.assertIn('if domain_data.get("frontend_module_registered"):', integration)
+        self.assertNotIn("add_extra_js_url(hass, CARD_RESOURCE_URL)", integration)
 
     def test_advanced_attendance_has_optional_device_tracker_allowlist(self):
         self.assertIn("openAttendanceDevices()", self.source)
