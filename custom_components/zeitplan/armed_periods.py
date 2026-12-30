@@ -184,11 +184,9 @@ async def calculate_armed_periods(
     for owner in owners:
         condition = owner["condition"]
         owner_calendars = _calendar_ids(condition)
-        if owner_calendars.intersection(unavailable_calendars):
-            # Do not advertise an automation as armed if a required calendar
-            # condition cannot be evaluated.
-            continue
-
+        # Unavailable calendar conditions are handled by the shared visibility
+        # evaluator as unknown, so the event remains visible rather than being
+        # silently removed from the calendar.
         candidate_windows: list[tuple[datetime, datetime]] = []
         if owner["kind"] == "schedule":
             # Weekly recurrence metadata can skip most days before invoking
