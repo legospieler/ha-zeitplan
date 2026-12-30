@@ -196,7 +196,7 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("validate_label_entity_overrides(target)", integration)
         self.assertIn('excluded_entity_ids = target["excluded_entity_ids"]', integration)
         self.assertIn("entity_id not in excluded_set", integration)
-        self.assertIn("entity_id not in excluded_entity_ids", integration)
+        self.assertIn("entity_id not in excluded_ids", integration)
         self.assertIn("openZeitplanActionEntityPicker(this,dialog", self.source)
         self.assertIn("this.openLabelExclusionPicker(row)", self.source)
         self.assertIn("data-excluded-entity-ids", self.source)
