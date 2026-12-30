@@ -38,6 +38,7 @@ jobs:
           echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Wait for all required checks to finish successfully
+        id: checks
         if: steps.pr.outputs.number != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,13 +51,15 @@ jobs:
             RESULT="$(jq -r --arg name "$NAME" '[.[] | select(.name == $name and .event == "pull_request")] | sort_by(.run_number) | last // empty | .conclusion // "missing"' <<< "$RUNS")"
             echo "$NAME: $RESULT"
             if [[ "$RESULT" != "success" ]]; then
+              echo "ready=false" >> "$GITHUB_OUTPUT"
               echo "Required check $NAME is not successful yet. A later workflow_run will re-evaluate the PR."
               exit 0
             fi
           done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Merge the verified PR
-        if: steps.pr.outputs.number != ''
+        if: steps.pr.outputs.number != '' && steps.checks.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -64,7 +67,7 @@ jobs:
         run: gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --delete-branch=false
 
       - name: Check out the updated beta branch
-        if: steps.pr.outputs.number != ''
+        if: steps.pr.outputs.number != '' && steps.checks.outputs.ready == 'true'
         uses: actions/checkout@v4
         with:
           ref: beta
@@ -72,7 +75,7 @@ jobs:
           token: ${{ github.token }}
 
       - name: Increment beta version and publish release
-        if: steps.pr.outputs.number != ''
+        if: steps.pr.outputs.number != '' && steps.checks.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
