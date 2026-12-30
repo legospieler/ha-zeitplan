@@ -988,7 +988,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
             candidate_days = calendar_candidate_days(
-                schedule, start.date(), days_back + days_forward + 1
+                schedule,
+                start.date(),
+                max(1, (end.date() - start.date()).days + (0 if start_at is not None and end_at is not None else 1)),
             )
             for day in candidate_days:
                 due = engine.due_for_day(schedule, day, include_excluded=True)
@@ -1185,8 +1187,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             range_start = dt_util.as_local(range_start).replace(hour=0, minute=0, second=0, microsecond=0)
             range_end = dt_util.as_local(range_end).replace(hour=0, minute=0, second=0, microsecond=0)
             calendar_range = (range_start, range_end)
-            days_back = max(0, (now.date() - range_start.date()).days)
-            days_forward = max(0, (range_end.date() - now.date()).days)
             events = [
                 event for event in calendar_events(start_at=range_start, end_at=range_end)
                 if event.get("schedule_id") in visible_ids and not event.get("deleted")
