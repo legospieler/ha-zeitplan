@@ -2494,10 +2494,15 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const deviceTriggerWizard=trigger.type!=='presence';
     if(deviceTriggerWizard){
       const configContainer=triggerSection.querySelector('#event-entity-configs');
-      // Keep per-entity trigger settings inside the existing trigger step;
-      // a second "trigger entities" subsection duplicates the entity selection.
-      if(configContainer)triggerSection.append(configContainer);
-      triggerConfigSection=null;
+      // Per-entity trigger conditions are a dedicated guided step directly
+      // after entity selection, rather than appearing below the picker.
+      triggerConfigSection=dialog.ownerDocument.createElement('section');
+      triggerConfigSection.className='editor-section trigger-entity-conditions';
+      triggerConfigSection.id='event-trigger-entity-conditions';
+      const conditionsHeading=dialog.ownerDocument.createElement('h4');
+      conditionsHeading.textContent='Bedingungen der Auslöseeinheiten';
+      triggerConfigSection.append(conditionsHeading);
+      if(configContainer)triggerConfigSection.append(configContainer);
       const triggerPickerButton=triggerSection.querySelector('#event-pick-entities');
       if(triggerPickerButton){
         triggerPickerButton.hidden=true;
