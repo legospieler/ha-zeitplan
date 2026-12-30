@@ -3342,8 +3342,8 @@ if(!customElements.get('zeitplan-season-card'))customElements.define('zeitplan-s
 class ZeitplanCalendarCard extends ZeitplanCard { static getStubConfig() { return {title:'Zeitplan – Kalender',grid_options:{columns:'full'}}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Kalender',card_view:'calendar'}); } }
 
 class ZeitplanEntitiesCard extends ZeitplanCard {
-  static getStubConfig() { return {title:'Zeitplan – Übersicht – Verwendete Zielentitäten'}; }
-  setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Verwendete Zielentitäten',card_view:'entities'}); }
+  static getStubConfig() { return {title:'Zeitplan – Übersicht – Verwendete Entitäten'}; }
+  setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Verwendete Entitäten',card_view:'entities'}); }
   async refresh() {
     try { this.data=await this.ws({type:'zeitplan/list'}); this.automations=[]; if(this.data?.access_profile?.admin||this.data?.access_profile?.permissions?.view){try{this.automations=await this.ws({type:'zeitplan/automation/list'});}catch(error){this.automations=[];}} if(this.querySelector('dialog[open]')){this._pendingRender=true;return;} this._pendingRender=false;this.render(); }
     catch(error){if(this.querySelector('dialog[open]')){this._pendingRender=true;return;}this.innerHTML='<ha-card><div style="padding:16px">'+this.t('error.integration_unavailable')+' '+esc(error.message)+'</div></ha-card>';}
@@ -3573,7 +3573,7 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
 if(!customElements.get('zeitplan-automations-card'))customElements.define('zeitplan-automations-card',ZeitplanAutomationsCard);
 window.customCards=window.customCards||[];
 window.customCards.push({type:'zeitplan-calendar-card',name:'Zeitplan – Kalender',description:'Hauptkarte: zentrale Kalenderansicht zum Anzeigen, Erstellen und Verwalten deiner Zeitpläne.'});
-window.customCards.push({type:'zeitplan-entities-card',name:'Zeitplan – Übersicht – Verwendete Zielentitäten',description:'Übersicht: zeigt verwendete Zielentitäten und die zugehörigen Serien mit Wiederholungen und Bedingungen.'});
+window.customCards.push({type:'zeitplan-entities-card',name:'Zeitplan – Übersicht – Verwendete Entitäten',description:'Übersicht: zeigt Automationen nach Ziel- und Auslöser-Entitäten mit aufklappbaren Details.'});
 window.customCards.push({type:'zeitplan-schedules-card',name:'Zeitplan – Übersicht – Alle Zeitpläne',description:'Übersicht: zeigt alle Zeitpläne mit Details und ermöglicht Filtern, Erstellen und Bearbeiten.'});
 window.customCards.push({type:'zeitplan-history-card',name:'Zeitplan – Übersicht – Ausführungsprotokoll',description:'Übersicht: dokumentiert vergangene Ausführungen, Ergebnisse und Status.'});
 window.customCards.push({type:'zeitplan-season-card',name:'Zeitplan – Verwaltung – Saisonale Tage',description:'Verwaltung: konfiguriert Kalenderquellen und pflegt saisonale sowie eigene Kalendertage.'});

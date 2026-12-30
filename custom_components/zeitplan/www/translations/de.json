@@ -473,7 +473,7 @@
   "access.user_col": "Benutzer",
   "access.roles_col": "Rollen",
   "access.no_role": "Keine Rolle zugewiesen",
-  "entities.title": "Verwendete Zielentitäten",
+  "entities.title": "Verwendete Entitäten",
   "entities.empty": "Keine Zielentitäten für die gewählten Filter gefunden.",
   "entities.add": "＋ Zeitplan",
   "entities.group": "Gruppe",
