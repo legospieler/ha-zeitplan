@@ -473,7 +473,7 @@
   "access.user_col": "Benutzer",
   "access.roles_col": "Rollen",
   "access.no_role": "Keine Rolle zugewiesen",
-  "entities.title": "Verwendete Entitäten",
+  "entities.title": "Verwendete Zielentitäten",
   "entities.empty": "Keine Zielentitäten für die gewählten Filter gefunden.",
   "entities.add": "＋ Zeitplan",
   "entities.group": "Gruppe",
@@ -761,8 +761,8 @@
   "automation.limit_help": "Gilt für die gesamte Automation. Jeder vollständige Lauf zählt einmal. Das Limit wird zum Beginn des Zeitraums zurückgesetzt. Standardmäßig unbegrenzt.",
   "automation.limit_invalid": "Bitte eine ganze Zahl zwischen 1 und 100000 eingeben.",
   "entities.schedules": "Zeitpläne",
-  "entities.automation_target": "Ziel",
-  "entities.automation_trigger": "Auslöser",
+  "entities.automation_target": "Automation – Ziel",
+  "entities.automation_trigger": "Automation – Auslöser",
   "entities.usages": "Verwendungen",
   "editor.quickstart": "Vorlage verwenden",
   "editor.quickstart_weekday": "Werktags · 07:00",
@@ -890,6 +890,5 @@
   "automation.trigger_color_temp_change": "Bei jeder Farbtemperaturänderung",
   "automation.trigger_color_temp_target": "Bestimmte Farbtemperatur erreichen",
   "automation.trigger_color_temp": "Farbtemperatur",
-  "calendar.loading": "Daten werden geladen …",
-  "entities.automation": "Automation"
+  "calendar.loading": "Daten werden geladen …"
 }
