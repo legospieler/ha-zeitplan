@@ -73,6 +73,17 @@ def calendar_config_signature(
     )
 
 
+
+def calendar_history_signature(history: list[dict[str, Any]]) -> str:
+    """Sign only execution records that can change native calendar descriptions."""
+    relevant = [
+        item for item in history
+        if isinstance(item, dict)
+        and item.get("status") in {"executed", "error", "skipped"}
+        and item.get("event_type", "execution") != "audit"
+    ]
+    return calendar_config_signature(relevant, [], [], {})
+
 def calendar_dependency_entity_ids(
     schedules: list[dict[str, Any]],
     automations: list[dict[str, Any]],
