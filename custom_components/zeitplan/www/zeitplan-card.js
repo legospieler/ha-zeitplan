@@ -1700,7 +1700,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
             }
             label_actions[domain]={service,service_data,value_label};
           });
-          let excluded_entity_ids=[];try{excluded_entity_ids=JSON.parse(row.dataset.excludedEntityIds||'[]');}catch(_error){} return {label_id,service:'homeassistant.turn_on',service_data:{},label_actions,excluded_entity_ids,value_label:this.t('target.label_actions')};
+          let excluded_entity_ids=[];try{excluded_entity_ids=JSON.parse(row.dataset.excludedEntityIds||'[]');}catch(_error){} const entity_overrides=this.readLabelEntityOverrides(row); return {label_id,service:'homeassistant.turn_on',service_data:{},label_actions,excluded_entity_ids,entity_overrides,value_label:this.t('target.label_actions')};
         }
         const service=row.querySelector('.service').value;
         const action=this.targetActions(entity_id).find(item=>item.service===service);
@@ -2099,75 +2099,27 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     });
   }
   renderLabelActions(row) {
-    const container=row.querySelector('.label-actions');
-    if(!container)return;
-    const labelId=row.dataset.labelId||'';
-    this.renderLabelExclusions(row);
-    if(!labelId){container.hidden=true;container.innerHTML='';return;}
-    container.hidden=false;
-    let saved={};try{saved=JSON.parse(row.dataset.labelActions||'{}');}catch(e){}
-    const members=Object.entries(this.data?.entity_labels||{}).filter(([entityId,labels])=>
-      Array.isArray(labels)&&labels.includes(labelId)&&this._hass.states[entityId]
-    );
-    const byDomain=new Map();
-    for(const [entityId] of members){
-      const domain=entityId.split('.',1)[0];
-      if(!byDomain.has(domain))byDomain.set(domain,entityId);
-    }
+    const container=row.querySelector('.label-actions');if(!container)return;
+    const labelId=row.dataset.labelId||'';this.renderLabelExclusions(row);
+    if(!labelId){container.hidden=true;container.innerHTML='';return;}container.hidden=false;
+    let saved={};try{saved=JSON.parse(row.dataset.labelActions||'{}');}catch(_error){}
+    let overrides={};try{overrides=JSON.parse(row.dataset.entityOverrides||'{}');}catch(_error){}
+    const members=Object.entries(this.data?.entity_labels||{}).filter(([id,labels])=>Array.isArray(labels)&&labels.includes(labelId)&&this._hass.states[id]).sort(([x],[y])=>x.localeCompare(y));
+    const byDomain=new Map();for(const [id] of members){const domain=id.split('.',1)[0];if(!byDomain.has(domain))byDomain.set(domain,id);}
     const domains=[...byDomain.keys()].sort();
-    if(!domains.length){
-      container.innerHTML='<p class="muted-note">'+this.t('target.no_label_members')+'</p>';
-      return;
-    }
-    container.innerHTML='<p class="muted-note">'+this.t('target.label_action_help')+'</p>'+domains.map(domain=>{
-      const entityId=byDomain.get(domain),actions=this.targetActions(entityId,false),stored=saved[domain]||{action:'none'};
-      const isNone=stored.action==='none';
-      const isPreset=!isNone&&actions.some(action=>action.service===stored.service);
-      const mode=isNone?'__none__':isPreset?stored.service:'__custom__';
-      const options='<option value="__none__" '+(mode==='__none__'?'selected':'')+'>'+this.t('target.no_action')+'</option>'+
-        actions.map(action=>'<option value="'+esc(action.service)+'" '+(mode===action.service?'selected':'')+'>'+esc(action.label)+'</option>').join('')+
-        '<option value="__custom__" '+(mode==='__custom__'?'selected':'')+'>'+this.t('target.custom_service')+'</option>';
-      const serviceData=JSON.stringify(stored.service_data||{});
-      return '<div class="label-domain-action" data-domain="'+esc(domain)+'" data-entity="'+esc(entityId)+'" data-service-data="'+esc(serviceData)+'">'+
-        '<label>'+this.t('target.action_for_domain',{domain})+'</label>'+
-        '<select class="label-domain-service">'+options+'</select>'+
-        '<div class="label-service-data" '+(mode==='__none__'?'hidden':'')+'>'+
-        '<div class="label-preset-fields"></div>'+
-        '<div class="label-custom-fields" '+(mode==='__custom__'?'':'hidden')+'>'+
-        '<label>'+this.t('target.service_name')+'</label><input class="label-custom-service" type="text" value="'+esc(isPreset||isNone?'':stored.service||'')+'" placeholder="'+esc(domain)+'.service">'+
-        '<label>'+this.t('target.service_data')+'</label><textarea class="label-custom-json" rows="2">'+esc(serviceData)+'</textarea>'+
-        '</div></div></div>';
+    const defaults=!domains.length?'<p class="muted-note">'+this.t('target.no_label_members')+'</p>':'<p class="muted-note">'+this.t('target.label_action_help')+'</p>'+domains.map(domain=>{
+      const id=byDomain.get(domain),actions=this.targetActions(id,false),stored=saved[domain]||{action:'none'},none=stored.action==='none',preset=!none&&actions.some(x=>x.service===stored.service),mode=none?'__none__':preset?stored.service:'__custom__';
+      const options='<option value="__none__" '+(mode==='__none__'?'selected':'')+'>'+this.t('target.no_action')+'</option>'+actions.map(x=>'<option value="'+esc(x.service)+'" '+(mode===x.service?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'<option value="__custom__" '+(mode==='__custom__'?'selected':'')+'>'+this.t('target.custom_service')+'</option>';
+      const data=JSON.stringify(stored.service_data||{});
+      return '<div class="label-domain-action" data-domain="'+esc(domain)+'" data-entity="'+esc(id)+'" data-service-data="'+esc(data)+'"><label>'+this.t('target.action_for_domain',{domain})+'</label><select class="label-domain-service">'+options+'</select><div class="label-service-data" '+(mode==='__none__'?'hidden':'')+'><div class="label-preset-fields"></div><div class="label-custom-fields" '+(mode==='__custom__'?'':'hidden')+'><label>'+this.t('target.service_name')+'</label><input class="label-custom-service" type="text" value="'+esc(preset||none?'':stored.service||'')+'" placeholder="'+esc(domain)+'.service"><label>'+this.t('target.service_data')+'</label><textarea class="label-custom-json" rows="2">'+esc(data)+'</textarea></div></div></div>';
     }).join('');
-    container.querySelectorAll('.label-domain-action').forEach(panel=>{
-      const select=panel.querySelector('.label-domain-service');
-      const actions=this.targetActions(panel.dataset.entity,false);
-      let storedData={};try{storedData=JSON.parse(panel.dataset.serviceData||'{}');}catch(e){}
-      const custom=panel.querySelector('.label-custom-fields');
-      const data=panel.querySelector('.label-service-data');
-      const presetFields=panel.querySelector('.label-preset-fields');
-      const customJson=panel.querySelector('.label-custom-json');
-      const update=(reset=false)=>{
-        const mode=select.value;
-        const action=actions.find(item=>item.service===mode);
-        custom.hidden=mode!=='__custom__';
-        data.hidden=mode==='__none__';
-        if(mode==='__custom__'){
-          presetFields.innerHTML='';
-          if(reset){
-            panel.querySelector('.label-custom-service').value='';
-            customJson.value='{}';
-          }
-          return;
-        }
-        const field=action?.field;
-        const fieldData=reset?(field?(field.type==='fields'?Object.fromEntries(field.fields.filter(item=>item.defaultValue!==undefined).map(item=>[item.key,item.defaultValue])):{[field.key]:field.defaultValue}):{}):storedData;
-        const fieldValue=field?.type==='fields'?fieldData:fieldData[field?.key]??field?.defaultValue;
-        presetFields.innerHTML=field?this.actionFieldHtml(field,fieldValue,'label-value'):'';
-        if(field)this.bindActionField(presetFields,field,'label-value');
-      };
-      select.onchange=()=>update(true);
-      update();
-    });
+    const rows=members.map(([id])=>{const state=this._hass.states[id],name=state?.attributes?.friendly_name||id,o=overrides[id]||{},mode=o.mode==='skip'?'skip':o.mode==='custom'?'custom':'default';return '<div class="label-entity-override" data-override-entity="'+esc(id)+'"><b>'+esc(name)+'</b><small>'+esc(id)+'</small><label>'+this.t('target.entity_action_mode')+'</label><select class="label-entity-mode"><option value="default" '+(mode==='default'?'selected':'')+'>'+this.t('target.entity_action_default')+'</option><option value="skip" '+(mode==='skip'?'selected':'')+'>'+this.t('target.entity_action_skip')+'</option><option value="custom" '+(mode==='custom'?'selected':'')+'>'+this.t('target.entity_action_custom')+'</option></select><div class="label-entity-custom" '+(mode==='custom'?'':'hidden')+'><label>'+this.t('target.service_name')+'</label><input class="label-entity-service" value="'+esc(o.service||'')+'" placeholder="'+esc(id.split('.',1)[0])+'.service"><label>'+this.t('target.service_data')+'</label><textarea class="label-entity-json" rows="2">'+esc(JSON.stringify(o.service_data||{}))+'</textarea></div></div>';}).join('');
+    container.innerHTML=defaults+'<section class="label-entity-overrides"><h4>'+this.t('target.entity_overrides')+'</h4><p class="muted-note">'+this.t('target.entity_overrides_help')+'</p>'+(rows||'<p class="muted-note">'+this.t('target.no_label_members')+'</p>')+'</section>';
+    container.querySelectorAll('.label-domain-action').forEach(panel=>{const select=panel.querySelector('.label-domain-service'),actions=this.targetActions(panel.dataset.entity,false);let data={};try{data=JSON.parse(panel.dataset.serviceData||'{}');}catch(_error){}const custom=panel.querySelector('.label-custom-fields'),wrap=panel.querySelector('.label-service-data'),fields=panel.querySelector('.label-preset-fields'),json=panel.querySelector('.label-custom-json');const update=(reset=false)=>{const mode=select.value,action=actions.find(x=>x.service===mode);custom.hidden=mode!=='__custom__';wrap.hidden=mode==='__none__';if(mode==='__custom__'){fields.innerHTML='';if(reset){panel.querySelector('.label-custom-service').value='';json.value='{}';}return;}const f=action?.field,values=reset?(f?(f.type==='fields'?Object.fromEntries(f.fields.filter(x=>x.defaultValue!==undefined).map(x=>[x.key,x.defaultValue])):{[f.key]:f.defaultValue}):{}):data,v=f?.type==='fields'?values:values[f?.key]??f?.defaultValue;fields.innerHTML=f?this.actionFieldHtml(f,v,'label-value'):'';if(f)this.bindActionField(fields,f,'label-value');};select.onchange=()=>update(true);update();});
+    container.querySelectorAll('.label-entity-override').forEach(panel=>{const mode=panel.querySelector('.label-entity-mode'),custom=panel.querySelector('.label-entity-custom');mode.onchange=()=>custom.hidden=mode.value!=='custom';});
+  }
+  readLabelEntityOverrides(row){
+    const result={};row.querySelectorAll('.label-entity-override').forEach(panel=>{const id=panel.dataset.overrideEntity,mode=panel.querySelector('.label-entity-mode')?.value||'default';if(mode==='default')return;if(mode==='skip'){result[id]={mode:'skip'};return;}const service=panel.querySelector('.label-entity-service')?.value.trim()||'';if(!service)throw new Error(this.t('validation.entity_service_required',{entity:id}));let service_data={};try{service_data=JSON.parse(panel.querySelector('.label-entity-json')?.value||'{}');}catch(_error){throw new Error(this.t('validation.entity_service_data_json',{entity:id}));}if(!service_data||Array.isArray(service_data)||typeof service_data!=='object')throw new Error(this.t('validation.service_data_object',{domain:id.split('.',1)[0]}));result[id]={mode:'custom',service,service_data,value_label:service};});return result;
   }
   renderTargetRow(row, preferredService=null, oldData=null) {
     const entity=row.dataset.entity||'';
@@ -2251,7 +2203,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         this.renumberTargets(row.closest('#targets')||this);
       };
       kind.onchange=updateKind;
-      labelSelect.onchange=()=>{row.dataset.labelId=labelSelect.value;row.dataset.labelActions='{}';row.dataset.excludedEntityIds='[]';this.renderTargetRow(row);this.updateSuggestedScheduleName();this.renumberTargets(row.closest('#targets')||this);};
+      labelSelect.onchange=()=>{row.dataset.labelId=labelSelect.value;row.dataset.labelActions='{}';row.dataset.excludedEntityIds='[]';row.dataset.entityOverrides='{}';this.renderTargetRow(row);this.updateSuggestedScheduleName();this.renumberTargets(row.closest('#targets')||this);};
       service.onchange=()=>{this.renderTargetRow(row,service.value);this.updateSuggestedScheduleName();};
       if(kind) { kind.value=row.dataset.labelId?'label':'entity'; updateKind(); }
       let storedData=null;try{storedData=JSON.parse(row.dataset.serviceData||'{}');}catch(e){}
@@ -2315,11 +2267,11 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const service=t.service||(labelId?'homeassistant.turn_on':'');
     const serviceData=JSON.stringify(t.service_data||{});
     const labelActions=JSON.stringify(t.label_actions||{});
-    const excludedEntityIds=JSON.stringify(t.excluded_entity_ids||[]);
+    const excludedEntityIds=JSON.stringify(t.excluded_entity_ids||[]);\n    const entityOverrides=JSON.stringify(t.entity_overrides||{});
     const labelOptions='<option value="">'+this.t('target.choose_label')+'</option>'+(this.data?.labels||[]).map(item=>'<option value="'+esc(item.label_id)+'" '+(item.label_id===labelId?'selected':'')+'>'+esc(item.name)+'</option>').join('');
     const isAdmin=!!(this.data?.access_profile?.admin||this.data?.access_profile?.unrestricted);
     const kindOptions='<option value="entity" '+(!labelId?'selected':'')+'>'+this.t('target.kind_entity')+'</option>'+(isAdmin?'<option value="label" '+(labelId?'selected':'')+'>'+this.t('target.kind_label')+'</option>':'');
-    return '<div class="target-edit" data-entity="'+esc(entity)+'" data-label-id="'+esc(labelId)+'" data-label-actions="'+esc(labelActions)+'" data-excluded-entity-ids="'+esc(excludedEntityIds)+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><div class="target-edit-head"><button type="button" class="remove" aria-label="'+this.t('target.action_remove')+'">'+this.t('common.remove')+'</button><b class="target-number">'+this.t('target.action')+'</b></div><label>'+this.t('target.kind')+'</label><select class="target-kind">'+kindOptions+'</select><button type="button" class="entity-pick" '+(labelId?'hidden':'')+'>'+(entity?esc(this.stateName(entity))+' · '+esc(entity):this.t('target.choose'))+'</button><select class="label-pick" '+(labelId?'':'hidden')+'>'+labelOptions+'</select><div class="action-choice-label" hidden>'+this.t('target.what_should_happen')+'</div><div class="action-choice"></div><select class="service" hidden></select><div class="value-area"></div><div class="label-exclusions" hidden><label>'+this.t('target.excluded_entities')+'</label><p class="muted-note">'+this.t('target.exclusions_help')+'</p><div class="label-exclusion-list"></div><button type="button" class="label-exclusion-pick secondary-action">'+this.t('target.add_exclusion')+'</button></div><div class="label-actions" hidden></div></div>';
+    return '<div class="target-edit" data-entity="'+esc(entity)+'" data-label-id="'+esc(labelId)+'" data-label-actions="'+esc(labelActions)+'" data-entity-overrides="'+esc(entityOverrides)+'" data-excluded-entity-ids="'+esc(excludedEntityIds)+'" data-service="'+esc(service)+'" data-service-data="'+esc(serviceData)+'"><div class="target-edit-head"><button type="button" class="remove" aria-label="'+this.t('target.action_remove')+'">'+this.t('common.remove')+'</button><b class="target-number">'+this.t('target.action')+'</b></div><label>'+this.t('target.kind')+'</label><select class="target-kind">'+kindOptions+'</select><button type="button" class="entity-pick" '+(labelId?'hidden':'')+'>'+(entity?esc(this.stateName(entity))+' · '+esc(entity):this.t('target.choose'))+'</button><select class="label-pick" '+(labelId?'':'hidden')+'>'+labelOptions+'</select><div class="action-choice-label" hidden>'+this.t('target.what_should_happen')+'</div><div class="action-choice"></div><select class="service" hidden></select><div class="value-area"></div><div class="label-exclusions" hidden><label>'+this.t('target.excluded_entities')+'</label><p class="muted-note">'+this.t('target.exclusions_help')+'</p><div class="label-exclusion-list"></div><button type="button" class="label-exclusion-pick secondary-action">'+this.t('target.add_exclusion')+'</button></div><div class="label-actions" hidden></div></div>';
   }
   openTriggerEntityPicker(parent,selectedValues,triggerType,onUpdate,initialFilters,onFiltersChange){
     const dialog=getZeitplanEntityPickerDialog(this,parent);
@@ -3025,7 +2977,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
               else if(preset?.field){Object.assign(service_data,this.readActionFieldValues(panel,preset.field,'label-value'));if(preset.field.type!=='fields'&&preset.field.type!=='json')value_label=preset.field.label+': '+Object.values(service_data).join(', ');}
               label_actions[domain]={service,service_data,value_label};
             });
-            let excluded_entity_ids=[];try{excluded_entity_ids=JSON.parse(row.dataset.excludedEntityIds||'[]');}catch(_error){}return {id:row.dataset.actionId||uid(),type:'service',config:{target:{label_id,service:'homeassistant.turn_on',service_data:{},label_actions,excluded_entity_ids},continue_on_error:row.dataset.continueOnError==='true'}};
+            let excluded_entity_ids=[];try{excluded_entity_ids=JSON.parse(row.dataset.excludedEntityIds||'[]');}catch(_error){}const entity_overrides=this.readLabelEntityOverrides(row);return {id:row.dataset.actionId||uid(),type:'service',config:{target:{label_id,service:'homeassistant.turn_on',service_data:{},label_actions,excluded_entity_ids,entity_overrides},continue_on_error:row.dataset.continueOnError==='true'}};
           }
           if(!entity_id)throw new Error(this.t('automation.choose_action_entity'));
           const service=row.querySelector('.service').value,action=this.targetActions(entity_id).find(item=>item.service===service);
