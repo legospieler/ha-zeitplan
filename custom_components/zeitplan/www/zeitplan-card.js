@@ -615,6 +615,10 @@ class ZeitplanCard extends HTMLElement {
   }
   connectedCallback() {
     CARD_INSTANCES.add(this);
+    if (!this._resumeHandler) this._resumeHandler = () => this.handlePageResume();
+    document.addEventListener('visibilitychange', this._resumeHandler);
+    window.addEventListener('pageshow', this._resumeHandler);
+    window.addEventListener('focus', this._resumeHandler);
     if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => {
       if (this._loaded && this._hass) this.refresh();
     }, 60000);
@@ -631,7 +635,24 @@ class ZeitplanCard extends HTMLElement {
     this._hasConnectedOnce = true;
     if (this._calendarStartupRetryAttempt && this._hass) this.scheduleCalendarStartupRetry();
   }
-  disconnectedCallback() { CARD_INSTANCES.delete(this); if (this._liveRefreshTimer) clearInterval(this._liveRefreshTimer); this._liveRefreshTimer = null; if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer); this._calendarStartupRetryTimer = null; }
+  disconnectedCallback() {
+    CARD_INSTANCES.delete(this);
+    if (this._resumeHandler) {
+      document.removeEventListener('visibilitychange', this._resumeHandler);
+      window.removeEventListener('pageshow', this._resumeHandler);
+      window.removeEventListener('focus', this._resumeHandler);
+    }
+    if (this._liveRefreshTimer) clearInterval(this._liveRefreshTimer);
+    this._liveRefreshTimer = null;
+    if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer);
+    this._calendarStartupRetryTimer = null;
+  }
+  handlePageResume() {
+    if (!this.isConnected || !this._hass) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (this.data && !this.querySelector('dialog[open]')) this.render();
+    this.refresh();
+  }
   liveConditionSignature() {
     if (!this._hass) return '';
     const ids = new Set(['switch.zeitplan_urlaub', 'zone.home']);
@@ -654,8 +675,12 @@ class ZeitplanCard extends HTMLElement {
   getCardSize() { return 8; }
   async ws(message) { return this._hass.callWS(message); }
   async refresh() {
-    if (this._refreshing) return;
+    if (this._refreshing) {
+      this._refreshQueued = true;
+      return;
+    }
     this._refreshing = true;
+    this._refreshQueued = false;
     const calendarView = (this.config?.card_view || 'combined') === 'calendar';
     if (calendarView) { this._calendarLoading = true; const loading = this.querySelector('#calendar-loading'); if (loading) loading.hidden = false; }
     try {
@@ -670,10 +695,14 @@ class ZeitplanCard extends HTMLElement {
         this._calendarRangeKey = range.key;
       }
       this.data = await requestZeitplanList(hass, request);
-      this._calendarLoading = false;
       // A card can be rebound while a request is in flight. Never render data
-      // fetched for the previous Home Assistant connection.
-      if (this._hass !== hass) return;
+      // fetched for the previous Home Assistant connection; queue a fresh
+      // request for the current connection instead of waiting for manual reload.
+      if (this._hass !== hass) {
+        this._refreshQueued = true;
+        return;
+      }
+      this._calendarLoading = false;
       if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer);
       this._calendarStartupRetryTimer = null;
       this._calendarStartupRetryAttempt = 0;
@@ -709,6 +738,10 @@ class ZeitplanCard extends HTMLElement {
       }
     } finally {
       this._refreshing = false;
+      if (this._refreshQueued && this.isConnected && this._hass) {
+        this._refreshQueued = false;
+        Promise.resolve().then(() => this.refresh());
+      }
     }
   }
   scheduleCalendarStartupRetry() {
