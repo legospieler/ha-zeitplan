@@ -798,14 +798,16 @@ class FrontendContractTests(unittest.TestCase):
             "data-trigger-state",
             "data-trigger-brightness-enabled",
             "data-trigger-numeric-enabled",
-            "data-trigger-attribute-enabled",
-            "data-trigger-custom-enabled",
             "readEntityTriggerConfigs",
             "rules.push({type:'state'",
             "rules.push({type:'numeric_state'",
             "trigger_control_hint",
         ):
             self.assertIn(token, editor)
+        self.assertNotIn("data-trigger-attribute-enabled", editor)
+        self.assertNotIn("data-trigger-custom-enabled", editor)
+        self.assertNotIn("trigger_watch_property", editor)
+        self.assertNotIn("trigger_custom_state", editor)
         self.assertNotIn("data-add-trigger-rule", editor)
         self.assertNotIn("data-rule-kind", editor)
         for locale in ("de", "en"):
