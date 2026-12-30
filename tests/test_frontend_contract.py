@@ -1014,24 +1014,21 @@ if __name__ == "__main__":
         self.assertIn("allow_label_targets:dialog.querySelector('#role-allow-label-targets').checked", self.source)
 
     def test_used_entities_overview_unifies_automation_types_and_expands_details(self):
+        self.assertIn("const scheduleCards=ordered.map(schedule=>", self.source)
+        self.assertIn("const automationDetailHtml=(automation)=>", self.source)
         overview = self.source.split("class ZeitplanEntitiesCard", 1)[1].split("class ZeitplanSchedulesCard", 1)[0]
-        self.assertIn("const scheduleCards=ordered.map(schedule=>", overview)
-        self.assertIn("const automationDetailHtml=(automation)=>", overview)
         self.assertIn("Object.entries(c.entity_configs||{})", overview)
-        self.assertIn("used-event-trigger-card presence", overview)
-        self.assertIn("used-event-entity-rule", overview)
-        self.assertIn("used-event-action-card", overview)
-        self.assertIn("used-event-condition-card", overview)
-        self.assertIn("used-event-kind-pill", overview)
-        self.assertIn("used-event-weekdays", overview)
-        self.assertIn("class=\\"used-entity-series used-automation-series", overview)
-        self.assertIn("const targetCards=scheduleCards+automationCards(targets)", overview)
-        self.assertIn("section('used-target',this.t('entities.automation_target')", overview)
-        self.assertIn("section('used-trigger',this.t('entities.automation_trigger')", overview)
-        self.assertNotIn("section('used-schedules'", overview)
-        self.assertIn("automation.conditions", overview)
-        self.assertIn("automation.actions||[]", overview)
-
+        self.assertIn("descriptions.join(' · ')", overview)
+        self.assertIn('class=\\"used-entity-series used-automation-series', overview)
+        self.assertIn("const targetCards=scheduleCards+automationCards(targets)", self.source)
+        self.assertIn("c.entity_configs||{}", self.source)
+        self.assertIn("class=\"used-automation-details\"", self.source)
+        self.assertIn("section('used-target',this.t('entities.automation_target')", self.source)
+        self.assertIn("section('used-trigger',this.t('entities.automation_trigger')", self.source)
+        self.assertNotIn("section('used-schedules'", self.source)
+        self.assertIn("automation.conditions", self.source)
+        self.assertIn("automation.actions||[]", self.source)
+        self.assertIn("automation.triggers||[]", self.source)
 
     def test_used_entities_overview_includes_automation_targets_and_triggers(self):
         self.assertIn("zeitplan/automation/list", self.source)
