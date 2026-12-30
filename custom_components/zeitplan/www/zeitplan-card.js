@@ -683,8 +683,10 @@ class ZeitplanCard extends HTMLElement {
     this._refreshQueued = false;
     const calendarView = (this.config?.card_view || 'combined') === 'calendar';
     if (calendarView) { this._calendarLoading = true; const loading = this.querySelector('#calendar-loading'); if (loading) loading.hidden = false; }
+    let requestHass = null;
     try {
       const hass = this._hass;
+      requestHass = hass;
       if (!hass) return;
       const request = {type: 'zeitplan/list'};
       if ((this.config?.card_view || 'combined') === 'calendar') {
@@ -716,6 +718,10 @@ class ZeitplanCard extends HTMLElement {
       this._pendingRender = false;
       this.render();
     } catch(e) {
+      if (requestHass && this._hass !== requestHass) {
+        this._refreshQueued = true;
+        return;
+      }
       if (this.querySelector('dialog[open]')) {
         this._pendingRender = true;
         return;
