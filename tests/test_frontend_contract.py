@@ -234,7 +234,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("data.all_entities_allowed && !presenceOnly", picker)
         self.assertIn("showAllEntities || includeUngrouped", picker)
         self.assertIn("id=\"picker-show-all-entities\"", picker)
-        self.assertIn("data.predefined_entities || data.all_entities", action_picker)
+        self.assertIn("getZeitplanSelectableEntities(data, showAllEntities)", action_picker)
         self.assertIn("id=\"zp-action-show-all-entities\"", action_picker)
         self.assertIn("showAllEntities: showAllToggle.checked", action_picker)
         self.assertIn("can_show_all_entities(profile, bool(data[\"access_control\"][\"groups\"]))", integration)
