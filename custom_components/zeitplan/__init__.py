@@ -73,7 +73,7 @@ async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
     """Register the bundled card as a dashboard resource before Lovelace renders it."""
     # Remove obsolete early-loaded modules from previous releases. Those URLs use
     # extra_module_url, whose parallel startup loading can race Lovelace's registry.
-    for legacy_url in LEGACY_CARD_RESOURCE_URLS:
+    for legacy_url in (*LEGACY_CARD_RESOURCE_URLS, CARD_RESOURCE_URL):
         try:
             remove_extra_js_url(hass, legacy_url)
         except KeyError:
