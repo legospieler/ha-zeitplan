@@ -224,8 +224,11 @@ class FrontendContractTests(unittest.TestCase):
     def test_schedule_and_automation_target_trees_use_group_filtered_catalogue(self):
         self.assertIn("const available=getZeitplanSelectableEntities(this.data||{},tree.dataset.showAll==='true').map(id=>{", self.source)
         self.assertIn("const entityOptions=getZeitplanSelectableEntities(this.data||{}).map(id=>{", self.source)
-        self.assertIn("if(configContainer)triggerSection.append(configContainer);", self.source)
-        self.assertIn("triggerConfigSection=null;", self.source)
+        self.assertIn("triggerConfigSection=dialog.ownerDocument.createElement('section');", self.source)
+        self.assertIn("triggerConfigSection.className='editor-section trigger-entity-conditions';", self.source)
+        self.assertIn("conditionsHeading.textContent='Bedingungen der Auslöseeinheiten';", self.source)
+        self.assertIn("if(configContainer)triggerConfigSection.append(configContainer);", self.source)
+        self.assertNotIn("if(configContainer)triggerSection.append(configContainer);", self.source)
 
     def test_action_target_and_trigger_pick_use_the_same_filtered_entity_catalogue(self):
         self.assertIn("function getZeitplanSelectableEntities(data, showAllEntities = false)", self.source)
