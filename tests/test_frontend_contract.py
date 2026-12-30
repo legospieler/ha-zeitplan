@@ -902,12 +902,49 @@ class FrontendContractTests(unittest.TestCase):
         )[0]
         self.assertIn("e?.code === 'not_loaded'", refresh)
         self.assertIn("this.scheduleCalendarStartupRetry()", refresh)
-        self.assertIn("this.data = this.data || {schedules: [], history: [], upcoming: [], armed_periods: []}", refresh)
+        self.assertIn("this.data = this.data || {schedules: [], history: [], upcoming: [], armed_periods: [], calendar_events: []}", refresh)
         self.assertIn("this.render()", refresh)
         self.assertIn("const delays = [1000, 2000, 5000, 10000, 15000]", refresh)
         self.assertIn("if (this.isConnected && this._hass) this.refresh()", refresh)
         self.assertIn("clearTimeout(this._calendarStartupRetryTimer)", self.source)
 
+
+    def test_calendar_shell_renders_before_websocket_data_and_shows_loading_status(self):
+        hass = self.source.split("  set hass(hass) {", 1)[1].split("  connectedCallback()", 1)[0]
+        refresh = self.source.split("  async refresh() {", 1)[1].split("  sortSchedules(", 1)[0]
+        self.assertIn("this._calendarLoading = true; this.render(); } this.refresh();", hass)
+        self.assertIn('id="calendar-loading"', self.source)
+        self.assertIn("this.t('calendar.loading')", self.source)
+        self.assertIn("this._calendarLoading = false", refresh)
+        self.assertIn("loading.hidden = false", refresh)
+        for locale in ("de", "en"):
+            translations = json.loads((JS.parents[1] / "www" / "translations" / f"{locale}.json").read_text(encoding="utf-8"))
+            self.assertTrue(translations.get("calendar.loading"), locale)
+
+
+
+    def test_calendar_refreshes_on_mobile_resume_and_queues_stale_requests(self):
+        connected = self.source.split("  connectedCallback() {", 1)[1].split(
+            "  disconnectedCallback()", 1
+        )[0]
+        disconnected = self.source.split("  disconnectedCallback()", 1)[1].split(
+            "  liveConditionSignature()", 1
+        )[0]
+        resume = self.source.split("  handlePageResume() {", 1)[1].split(
+            "  liveConditionSignature()", 1
+        )[0]
+        refresh = self.source.split("  async refresh() {", 1)[1].split(
+            "  scheduleCalendarStartupRetry()", 1
+        )[0]
+        self.assertIn("document.addEventListener('visibilitychange'", connected)
+        self.assertIn("window.addEventListener('pageshow'", connected)
+        self.assertIn("window.addEventListener('focus'", connected)
+        self.assertIn("document.removeEventListener('visibilitychange'", disconnected)
+        self.assertIn("document.visibilityState !== 'visible'", resume)
+        self.assertIn("this.render()", resume)
+        self.assertIn("this.refresh()", resume)
+        self.assertIn("this._refreshQueued = true", refresh)
+        self.assertIn("Promise.resolve().then(() => this.refresh())", refresh)
 
 
 class ExecutionHistoryContractTests(unittest.TestCase):
