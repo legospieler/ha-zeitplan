@@ -77,7 +77,7 @@ class ArmedPeriodTests(unittest.TestCase):
         self.end = datetime(2026, 12, 30, 0, tzinfo=BERLIN)
         self.engine = FakeEngine()
 
-    def run_calc(self, schedule=None, evaluator=always_true, hass=None, automations=None):
+    def run_calc(self, schedule=None, evaluator=always_true, hass=None, automations=None, condition_visibility=None):
         import homeassistant.util.dt as dt_util
         dt_util.as_local = lambda value: value.astimezone(BERLIN)
         dt_util.parse_datetime = lambda value: datetime.fromisoformat(value) if "T" in value else None
@@ -85,6 +85,7 @@ class ArmedPeriodTests(unittest.TestCase):
         return asyncio.run(module.calculate_armed_periods(
             hass or FakeHass(), [schedule] if schedule else [], self.engine,
             self.start, self.end, [], {}, evaluator, automations=automations,
+            condition_visibility=condition_visibility,
         ))
 
     def base(self, **kwargs):
@@ -143,11 +144,17 @@ class ArmedPeriodTests(unittest.TestCase):
             ],
         )
 
-    def test_unavailable_calendar_fails_closed(self):
+    def test_unavailable_calendar_condition_keeps_event_visible(self):
         hass = FakeHass()
         hass.states.get = lambda _entity_id: None
         schedule = self.base(condition={"type": "calendar", "calendar_entity_id": "calendar.vacation"})
-        self.assertEqual(self.run_calc(schedule, hass=hass), [])
+
+        async def unknown_but_visible(*args, **kwargs):
+            return None, True
+
+        periods = self.run_calc(schedule, hass=hass, condition_visibility=unknown_but_visible)
+        self.assertEqual(len(periods), 1)
+        self.assertEqual(periods[0]["owner_kind"], "schedule")
 
     def event_automation(self, **kwargs):
         return {

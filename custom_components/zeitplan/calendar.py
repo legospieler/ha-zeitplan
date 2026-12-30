@@ -267,6 +267,8 @@ class ZeitplanCalendar(CalendarEntity):
         evaluation_at: datetime,
         calendar_cache: dict[str, list[dict[str, Any]]],
         calendar_range: tuple[datetime, datetime],
+        season_days: list[dict[str, Any]] | None = None,
+        season_settings: dict[str, Any] | None = None,
     ) -> tuple[bool | None, bool]:
         """Return (actual condition result, whether its event should be shown)."""
         if not isinstance(node, dict):
@@ -279,7 +281,8 @@ class ZeitplanCalendar(CalendarEntity):
                 return False, False
             results = [
                 await self._condition_visibility(
-                    child, evaluation_at, calendar_cache, calendar_range
+                    child, evaluation_at, calendar_cache, calendar_range,
+                    season_days, season_settings,
                 )
                 for child in children
             ]
@@ -311,6 +314,8 @@ class ZeitplanCalendar(CalendarEntity):
             evaluation_at=evaluation_at,
             calendar_cache=calendar_cache,
             calendar_range=calendar_range,
+            season_days=season_days,
+            season_settings=season_settings,
         )
         detail_lower = detail.casefold()
         if any(
@@ -483,6 +488,7 @@ class ZeitplanCalendar(CalendarEntity):
                 data.get("season_settings", {}),
                 async_condition_matches,
                 automations=automations,
+                condition_visibility=self._condition_visibility,
             )
 
         cache = data.get("calendar_period_cache")
