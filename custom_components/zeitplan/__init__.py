@@ -960,12 +960,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             })
         return events
 
-    def calendar_events(days_back: int = 45, days_forward: int = 180) -> list[dict[str, Any]]:
-        """Build live occurrences and retain past occurrences from execution history."""
+    def calendar_events(
+        days_back: int = 45,
+        days_forward: int = 180,
+        start_at: datetime | None = None,
+        end_at: datetime | None = None,
+    ) -> list[dict[str, Any]]:
+        """Build only occurrences inside the requested visible calendar range."""
         from homeassistant.util import dt as dt_util
         now = dt_util.now()
-        start = now - timedelta(days=days_back)
-        end = now + timedelta(days=days_forward)
+        start = dt_util.as_local(start_at) if start_at is not None else now - timedelta(days=days_back)
+        end = dt_util.as_local(end_at) if end_at is not None else now + timedelta(days=days_forward)
         execution_statuses = {"executed", "error", "skipped"}
         history = [
             item for item in data["history"]
@@ -983,11 +988,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         active_ids = {schedule["id"] for schedule in data["schedules"]}
         for schedule in data["schedules"]:
             candidate_days = calendar_candidate_days(
-                schedule, start.date(), days_back + days_forward + 1
+                schedule,
+                start.date(),
+                max(1, (end.date() - start.date()).days + (0 if start_at is not None and end_at is not None else 1)),
             )
             for day in candidate_days:
                 due = engine.due_for_day(schedule, day, include_excluded=True)
-                if due is not None and start <= due <= end:
+                if due is not None and start <= due < end:
                     due_key = due.isoformat()
                     events.append({
                         "schedule_id": schedule["id"], "name": schedule["name"],
@@ -1009,7 +1016,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if due is None:
                 continue
             due = dt_util.as_local(due)
-            if start <= due <= now:
+            if start <= due < end and due <= now:
                 key = (item["schedule_id"], item["at"])
                 deleted_occurrences.setdefault(key, []).append({
                     "status": item["status"], "message": item.get("message", ""),
@@ -1123,7 +1130,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         status = "ok" if ok else "unknown" if has_unknown else "blocked"
         return {"status": status, "ok": ok, "details": details}
 
-    @websocket_api.websocket_command({vol.Required("type"): "zeitplan/list"})
+    @websocket_api.websocket_command({
+        vol.Required("type"): "zeitplan/list",
+        vol.Optional("calendar_start"): str,
+        vol.Optional("calendar_end"): str,
+        vol.Optional("calendar_only", default=False): bool,
+    })
     @websocket_api.async_response
     async def ws_list(hass, connection, msg):
         profile, areas, entity_areas, floors, entity_floors = access_context(connection)
@@ -1163,16 +1175,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if schedule_is_allowed(schedule, profile, entity_groups, entity_areas, entity_floors)
         ]
         visible_ids = {schedule["id"] for schedule in visible_schedules}
-        events = [
-            event for event in calendar_events()
-            if event.get("schedule_id") in visible_ids and not event.get("deleted")
-        ]
         from homeassistant.util import dt as dt_util
         now = dt_util.now()
-        calendar_range = (
-            (now - timedelta(days=45)).replace(hour=0, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=181)).replace(hour=0, minute=0, second=0, microsecond=0),
-        )
+        calendar_only = bool(msg.get("calendar_only", False))
+        range_start = dt_util.parse_datetime(msg.get("calendar_start", "")) if calendar_only else None
+        range_end = dt_util.parse_datetime(msg.get("calendar_end", "")) if calendar_only else None
+        if calendar_only and (range_start is None or range_end is None or range_end <= range_start):
+            connection.send_error(msg["id"], "invalid_calendar_range", "Ungültiger Kalenderzeitraum")
+            return
+        if range_start is not None:
+            range_start = dt_util.as_local(range_start).replace(hour=0, minute=0, second=0, microsecond=0)
+            range_end = dt_util.as_local(range_end).replace(hour=0, minute=0, second=0, microsecond=0)
+            calendar_range = (range_start, range_end)
+            events = [
+                event for event in calendar_events(start_at=range_start, end_at=range_end)
+                if event.get("schedule_id") in visible_ids and not event.get("deleted")
+            ]
+        else:
+            calendar_range = (
+                (now - timedelta(days=45)).replace(hour=0, minute=0, second=0, microsecond=0),
+                (now + timedelta(days=181)).replace(hour=0, minute=0, second=0, microsecond=0),
+            )
+            events = [
+                event for event in calendar_events()
+                if event.get("schedule_id") in visible_ids and not event.get("deleted")
+            ]
         calendar_cache: dict[str, list[dict[str, Any]]] = {}
         schedules_by_id = {schedule["id"]: schedule for schedule in visible_schedules}
         for event in events:
@@ -1212,19 +1239,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             (calendar_range[0].isoformat(), calendar_range[1].isoformat(), cache_scope),
             calculate_visible_armed_periods,
         )
-        upcoming_events = [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
-        visible_conflicts = [
+        upcoming_events = [] if calendar_only else [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
+        visible_conflicts = [] if calendar_only else [
             item for item in find_conflicts(90)
             if item.get("first_id") in visible_ids and item.get("second_id") in visible_ids
         ]
         history = [
             item for item in data["history"]
-            if profile.get("admin") or profile.get("unrestricted")
-            or item.get("schedule_id") in visible_ids
-            or (item.get("entity_ids") and all(
-                entity_is_allowed(entity_id, profile, entity_groups, entity_areas, entity_floors)
-                for entity_id in item["entity_ids"]
+            if (not calendar_only or (
+                range_start is not None and range_end is not None
+                and (parsed_at := dt_util.parse_datetime(item.get("at", ""))) is not None
+                and range_start <= dt_util.as_local(parsed_at) < range_end
             ))
+            and (
+                profile.get("admin") or profile.get("unrestricted")
+                or item.get("schedule_id") in visible_ids
+                or (item.get("entity_ids") and all(
+                    entity_is_allowed(entity_id, profile, entity_groups, entity_areas, entity_floors)
+                    for entity_id in item["entity_ids"]
+                ))
+            )
         ]
         configured_trackers = data["access_control"].get("attendance_device_trackers")
         if configured_trackers is None:

@@ -867,16 +867,28 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("recurringValidityFields", editor)
         self.assertIn("repeat==='once'?d.querySelector('#onceDate').value", editor)
 
-    def test_dashboard_cards_share_in_flight_list_requests(self):
+    def test_dashboard_cards_share_in_flight_list_requests_by_visible_range(self):
         self.assertIn("const ZEITPLAN_LIST_REQUESTS = new WeakMap()", self.source)
-        self.assertIn("function requestZeitplanList(hass)", self.source)
-        self.assertIn("const pending = ZEITPLAN_LIST_REQUESTS.get(hass)", self.source)
-        self.assertIn("if (pending) return pending", self.source)
-        self.assertIn("hass.callWS({type: 'zeitplan/list'})", self.source)
+        self.assertIn("function requestZeitplanList(hass, message = {type: 'zeitplan/list'})", self.source)
+        self.assertIn("const key = JSON.stringify(message)", self.source)
+        self.assertIn("pending = new Map()", self.source)
+        self.assertIn("pending.get(key)", self.source)
+        self.assertIn("hass.callWS(message)", self.source)
         self.assertIn("ZEITPLAN_LIST_REQUESTS.delete(hass)", self.source)
         refresh = self.source.split("  async refresh() {", 1)[1].split("  sortSchedules(", 1)[0]
-        self.assertIn("requestZeitplanList(hass)", refresh)
+        self.assertIn("request.calendar_start = range.start", refresh)
+        self.assertIn("request.calendar_end = range.end", refresh)
+        self.assertIn("request.calendar_only = true", refresh)
+        self.assertIn("requestZeitplanList(hass, request)", refresh)
         self.assertNotIn("this.ws({type:'zeitplan/list'})", refresh)
+
+    def test_calendar_request_range_matches_current_view(self):
+        range_method = self.source.split("  calendarRequestRange() {", 1)[1].split("  calendarKey(", 1)[0]
+        self.assertIn("(this._calendarView || 'month') === 'day'", range_method)
+        self.assertIn("this._calendarView === 'week'", range_method)
+        self.assertIn("end.setDate(end.getDate() + 42)", range_method)
+        self.assertIn("this._calendarRangeKey !== range.key", self.source)
+        self.assertIn("this.data = {...(this.data || {}), armed_periods: [], calendar_events: []}", self.source)
 
     def test_translation_completion_rerenders_existing_data_without_refetching(self):
         translation_loader = self.source.split("  async loadTranslations(", 1)[1].split("  t(key", 1)[0]
