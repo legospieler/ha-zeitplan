@@ -108,6 +108,7 @@ async def calculate_armed_periods(
     season_settings: dict[str, Any],
     condition_evaluator: Callable[..., Awaitable[tuple[bool, str]]],
     automations: list[dict[str, Any]] | None = None,
+    condition_visibility: Callable[..., Awaitable[tuple[bool | None, bool]]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return merged armed intervals intersecting [start, end).
 
@@ -249,16 +250,27 @@ async def calculate_armed_periods(
                 if left >= right:
                     continue
                 midpoint = left + (right - left) / 2
-                matched, _detail = await condition_evaluator(
-                    hass,
-                    condition,
-                    evaluation_at=midpoint,
-                    calendar_cache=calendar_cache,
-                    calendar_range=(start, end),
-                    season_days=season_days,
-                    season_settings=season_settings,
-                )
-                if matched:
+                if condition_visibility is not None:
+                    _actual, should_show = await condition_visibility(
+                        condition,
+                        evaluation_at=midpoint,
+                        calendar_cache=calendar_cache,
+                        calendar_range=(start, end),
+                        season_days=season_days,
+                        season_settings=season_settings,
+                    )
+                else:
+                    matched, _detail = await condition_evaluator(
+                        hass,
+                        condition,
+                        evaluation_at=midpoint,
+                        calendar_cache=calendar_cache,
+                        calendar_range=(start, end),
+                        season_days=season_days,
+                        season_settings=season_settings,
+                    )
+                    should_show = matched
+                if should_show:
                     active_intervals.append((left, right))
 
         active_intervals.sort(key=lambda item: item[0])
