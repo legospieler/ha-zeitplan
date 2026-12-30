@@ -26,8 +26,10 @@ class AutomationManagementCardTests(unittest.TestCase):
             with self.subTest(trigger_type=trigger_type):
                 self.assertIn('value="'+trigger_type+'"', editor)
         self.assertIn("type.value==='numeric_state'?'state':type.value", editor)
-        self.assertIn("data-trigger-custom-from", editor)
-        self.assertIn("data-trigger-custom-to", editor)
+        self.assertNotIn("data-trigger-custom-from", editor)
+        self.assertNotIn("data-trigger-custom-to", editor)
+        self.assertNotIn("data-trigger-attribute-enabled", editor)
+        self.assertNotIn("data-trigger-custom-enabled", editor)
         self.assertIn("cfg.entity_configs=readEntityTriggerConfigs()", editor)
         self.assertIn("data-state-value", editor)
         self.assertIn("hysteresis:0", editor)
