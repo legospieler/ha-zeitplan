@@ -159,7 +159,7 @@ Wenn der Einrichtungsdialog geschlossen wurde, kannst du ZeitPlan später über 
 5. Starte Home Assistant neu.
 6. Füge ZeitPlan über **Einstellungen → Geräte & Dienste → Integration hinzufügen** hinzu.
 
-Nach der Einrichtung registriert ZeitPlan die Lovelace-Karten automatisch als Dashboard-Ressource. Du findest sie beim Hinzufügen einer Karte unter den benutzerdefinierten Karten mit dem Namen **Zeitplan**. Bei YAML-verwalteten Ressourcen (`lovelace: resource_mode: yaml`) muss die URL `/zeitplan/zeitplan-card-0.6.4.js` mit `type: module` zusätzlich in `lovelace: resources` eingetragen werden.
+Nach der Einrichtung registriert ZeitPlan die Lovelace-Karten automatisch als Dashboard-Ressource. Du findest sie beim Hinzufügen einer Karte unter den benutzerdefinierten Karten mit dem Namen **Zeitplan**. Bei YAML-verwalteten Ressourcen (`lovelace: resource_mode: yaml`) muss die URL `/zeitplan/zeitplan-card-0.6.5.js` mit `type: module` zusätzlich in `lovelace: resources` eingetragen werden.
 
 ## Einrichtung und Einstellungen
 
