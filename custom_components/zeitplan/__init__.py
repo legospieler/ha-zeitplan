@@ -992,7 +992,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
             for day in candidate_days:
                 due = engine.due_for_day(schedule, day, include_excluded=True)
-                if due is not None and start <= due <= end:
+                if due is not None and start <= due < end:
                     due_key = due.isoformat()
                     events.append({
                         "schedule_id": schedule["id"], "name": schedule["name"],
@@ -1014,7 +1014,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if due is None:
                 continue
             due = dt_util.as_local(due)
-            if start <= due <= now:
+            if start <= due < end and due <= now:
                 key = (item["schedule_id"], item["at"])
                 deleted_occurrences.setdefault(key, []).append({
                     "status": item["status"], "message": item.get("message", ""),
@@ -1239,8 +1239,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             (calendar_range[0].isoformat(), calendar_range[1].isoformat(), cache_scope),
             calculate_visible_armed_periods,
         )
-        upcoming_events = [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
-        visible_conflicts = [
+        upcoming_events = [] if calendar_only else [event for event in upcoming(90) if event["schedule_id"] in visible_ids]
+        visible_conflicts = [] if calendar_only else [
             item for item in find_conflicts(90)
             if item.get("first_id") in visible_ids and item.get("second_id") in visible_ids
         ]
