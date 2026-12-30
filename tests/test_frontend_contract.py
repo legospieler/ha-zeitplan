@@ -221,6 +221,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("allowedDomains", picker)
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
+    def test_action_target_and_trigger_pick_use_the_same_filtered_entity_catalogue(self):
+        self.assertIn("function getZeitplanSelectableEntities(data, showAllEntities = false)", self.source)
+        self.assertIn("const allowed = getZeitplanSelectableEntities(data, showAllEntities)", self.source)
+        self.assertNotIn("title:this.t('automation.trigger_entities')", self.source)
+
     def test_entity_group_picker_defaults_to_groups_and_exposes_admin_only_all_entities_toggle(self):
         picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split("// Action-target picker", 1)[0]
         action_picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split("// Track live card instances", 1)[0]
