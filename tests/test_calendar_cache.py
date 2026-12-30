@@ -89,6 +89,28 @@ class CalendarPeriodCacheTests(unittest.IsolatedAsyncioTestCase):
         await self.cache.async_get("range", calculate)
         self.assertEqual(calls, 1)
 
+    def test_audit_history_does_not_change_calendar_history_signature(self):
+        before = CACHE_MODULE.calendar_history_signature([])
+        after = CACHE_MODULE.calendar_history_signature([{
+            "schedule_id": "schedule-1",
+            "at": "2026-12-30T08:00:00+01:00",
+            "status": "executed",
+            "event_type": "audit",
+            "message": "Zeitplan bearbeitet",
+        }])
+        self.assertEqual(before, after)
+
+    def test_execution_history_changes_calendar_history_signature(self):
+        before = CACHE_MODULE.calendar_history_signature([])
+        after = CACHE_MODULE.calendar_history_signature([{
+            "schedule_id": "schedule-1",
+            "at": "2026-12-30T08:00:00+01:00",
+            "status": "executed",
+            "event_type": "execution",
+            "message": "Aktion ausgeführt",
+        }])
+        self.assertNotEqual(before, after)
+
     async def test_vacation_switch_change_invalidates_periods(self):
         dependencies = CACHE_MODULE.calendar_dependency_entity_ids(
             [{"condition": {"type": "vacation", "vacation_mode": "during"}}], []
