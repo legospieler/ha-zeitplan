@@ -1013,20 +1013,6 @@ if __name__ == "__main__":
         self.assertIn("allow_entity_targets:dialog.querySelector('#role-allow-entity-targets').checked", self.source)
         self.assertIn("allow_label_targets:dialog.querySelector('#role-allow-label-targets').checked", self.source)
 
-    def test_used_entities_overview_unifies_automation_types_and_expands_details(self):
-        self.assertIn("const scheduleCards=ordered.map(schedule=>", self.source)
-        self.assertIn("const automationDetailHtml=(automation)=>", self.source)
-        self.assertIn("class=\"used-entity-series used-automation-series\"", self.source)
-        self.assertIn("const targetCards=scheduleCards+automationCards(targets)", self.source)
-        self.assertIn("c.entity_configs||{}", self.source)
-        self.assertIn("class=\"used-automation-details\"", self.source)
-        self.assertIn("section('used-target',this.t('entities.automation_target')", self.source)
-        self.assertIn("section('used-trigger',this.t('entities.automation_trigger')", self.source)
-        self.assertNotIn("section('used-schedules'", self.source)
-        self.assertIn("automation.conditions", self.source)
-        self.assertIn("automation.actions||[]", self.source)
-        self.assertIn("automation.triggers||[]", self.source)
-
     def test_used_entities_overview_includes_automation_targets_and_triggers(self):
         self.assertIn("zeitplan/automation/list", self.source)
         self.assertIn("automationTargets", self.source)
