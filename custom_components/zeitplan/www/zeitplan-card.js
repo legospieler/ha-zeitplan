@@ -325,8 +325,7 @@ function openZeitplanActionEntityPicker(host, dialog, {
   const allowed = showAllEntities && data.all_entities_allowed
     ? (data.all_entities || [])
     : (data.predefined_entities || data.all_entities || []);
-  const selectableIds = [...new Set([...allowed, ...[...selected].filter(id => (data.all_entities || []).includes(id))])];
-  const controllable = selectableIds.filter(id => {
+  const controllable = allowed.filter(id => {
     const state = states[id];
     if (!state) return false;
     const domain = id.split('.', 1)[0];
