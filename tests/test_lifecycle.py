@@ -174,8 +174,10 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.frontend_removed, [
             "/zeitplan/zeitplan-card-0.5.6.js",
             "/zeitplan/zeitplan-card-0.5.9.js",
+            "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
             "/zeitplan/zeitplan-card-0.5.6.js",
             "/zeitplan/zeitplan-card-0.5.9.js",
+            "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
         ])
 
     def test_successful_integration_unload_keeps_lovelace_resource(self):
