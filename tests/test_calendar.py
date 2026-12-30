@@ -269,6 +269,36 @@ class CalendarTests(unittest.TestCase):
         self.assertGreater(len(entity._data["engine"].calls), calls_before)
         self.assertEqual(entity._state_events_cache_date, NOW.date())
 
+    def test_concurrent_refreshes_share_one_snapshot_rebuild(self):
+        import asyncio
+
+        entity = self.entity()
+        entity.async_write_ha_state = lambda: None
+        started = asyncio.Event()
+        release = asyncio.Event()
+        calls = 0
+
+        async def calculate(_start, _end):
+            nonlocal calls
+            calls += 1
+            started.set()
+            await release.wait()
+            return ["shared-snapshot"]
+
+        entity._calculate_armed_calendar_events = calculate
+
+        async def run():
+            first = asyncio.create_task(entity._async_refresh_event_state())
+            await started.wait()
+            second = asyncio.create_task(entity._async_refresh_event_state())
+            await asyncio.sleep(0)
+            release.set()
+            await asyncio.gather(first, second)
+
+        asyncio.run(run())
+        self.assertEqual(calls, 1)
+        self.assertEqual(entity._state_events_cache, ["shared-snapshot"])
+
     def test_superseded_snapshot_calculation_is_discarded(self):
         import asyncio
 
