@@ -610,7 +610,28 @@ class ZeitplanCard extends HTMLElement {
     if (!this._loaded) { this._loaded = true; this._liveSignature = this.liveConditionSignature(); this.refresh(); }
     else { const signature = this.liveConditionSignature(); if (signature !== this._liveSignature) { this._liveSignature = signature; this.refresh(); } }
   }
-  connectedCallback() { CARD_INSTANCES.add(this); if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => { if (this._loaded && this._hass) this.refresh(); }, 60000); if (this._calendarStartupRetryAttempt && this._hass) this.scheduleCalendarStartupRetry(); }
+  connectedCallback() {
+    CARD_INSTANCES.add(this);
+    if (!this._liveRefreshTimer) this._liveRefreshTimer = setInterval(() => {
+      if (this._loaded && this._hass) this.refresh();
+    }, 60000);
+    // Lovelace may detach cards when navigating between dashboards and reuse the
+    // same element when the view is opened again. Do not leave the previous
+    // dashboard's cached data visible while the connection is being restored.
+    // Render a valid empty state immediately, then fetch the current data.
+    if (this._hasConnectedOnce && this._hass) {
+      this.data = {schedules: [], history: [], upcoming: [], armed_periods: []};
+      if (typeof this.renderAutomations === 'function') {
+        this.automations = [];
+        this.renderAutomations();
+      } else {
+        this.render();
+      }
+      this.refresh();
+    }
+    this._hasConnectedOnce = true;
+    if (this._calendarStartupRetryAttempt && this._hass) this.scheduleCalendarStartupRetry();
+  }
   disconnectedCallback() { CARD_INSTANCES.delete(this); if (this._liveRefreshTimer) clearInterval(this._liveRefreshTimer); this._liveRefreshTimer = null; if (this._calendarStartupRetryTimer) clearTimeout(this._calendarStartupRetryTimer); this._calendarStartupRetryTimer = null; }
   liveConditionSignature() {
     if (!this._hass) return '';
