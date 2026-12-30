@@ -137,6 +137,27 @@ class AutomationModelTests(unittest.TestCase):
             with self.subTest(window=window), self.assertRaises(automation.AutomationError):
                 automation.validate_automation(invalid_data)
 
+    def test_event_automation_label_overrides_round_trip_on_save_and_load(self):
+        data = self.valid()
+        target = {
+            "label_id": "covers",
+            "excluded_entity_ids": ["cover.legacy"],
+            "entity_overrides": {
+                "cover.office": {"mode": "skip"},
+                "cover.kitchen": {
+                    "mode": "custom",
+                    "service": "cover.set_cover_position",
+                    "service_data": {"position": 40},
+                    "value_label": "Position 40",
+                },
+            },
+        }
+        data["actions"] = [{"id": "action.label", "type": "service", "config": {"target": target}}]
+        saved = automation.validate_automation(data)
+        loaded = automation.validate_automation(saved.to_dict())
+        persisted_target = loaded.to_dict()["actions"][0]["config"]["target"]
+        self.assertEqual(persisted_target, target)
+
     def test_legacy_adapter_preserves_schedule_and_target_payloads(self):
         schedule = self.legacy_schedule()
         adapted = automation.schedule_to_automation(schedule)
