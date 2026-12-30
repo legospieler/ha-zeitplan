@@ -178,7 +178,7 @@ class LifecycleTests(unittest.TestCase):
             "/zeitplan/zeitplan-card-0.5.9.js",
         ])
 
-    def test_successful_integration_unload_keeps_frontend_module_for_reload(self):
+    def test_successful_integration_unload_keeps_lovelace_resource(self):
         domain_data = {
             "frontend_registered": True,
             "entry-1": {"websocket_active": True},
@@ -187,9 +187,18 @@ class LifecycleTests(unittest.TestCase):
         async def unload_platforms(_entry, _platforms):
             return True
 
+        resource = {
+            "id": "resource-existing",
+            "res_type": "module",
+            "url": "/zeitplan/zeitplan-card-0.5.9-beta.3.js",
+        }
+        self.resources.items.append(resource)
         hass = SimpleNamespace(
             config_entries=SimpleNamespace(async_unload_platforms=unload_platforms),
-            data={"zeitplan": domain_data},
+            data={
+                "zeitplan": domain_data,
+                "lovelace": SimpleNamespace(resources=self.resources),
+            },
         )
         entry = SimpleNamespace(entry_id="entry-1")
 
@@ -197,7 +206,7 @@ class LifecycleTests(unittest.TestCase):
 
         self.assertTrue(result)
         self.assertNotIn("entry-1", domain_data)
-        self.assertEqual(self.resources.items, [])
+        self.assertEqual(self.resources.items, [resource])
         self.assertEqual(self.frontend_removed, [])
 
     def test_successful_unload_releases_all_seven_resources(self):
