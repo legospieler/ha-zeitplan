@@ -118,6 +118,18 @@ async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
         _LOGGER.info("Updated ZeitPlan Lovelace resource: %s", CARD_RESOURCE_URL)
 
 
+def _device_entries_by_id(hass: HomeAssistant, device_ids: set[str]) -> dict[str, Any]:
+    """Resolve referenced devices through the supported registry lookup API."""
+    registry = device_registry.async_get(hass)
+    return {
+        device_id: device
+        for device_id in device_ids
+        if (
+            device := registry.async_get(device_id, include_child_devices=False)
+        ) is not None
+    }
+
+
 def _area_data(hass: HomeAssistant) -> tuple[list[dict[str, str]], dict[str, str]]:
     """Return areas and effective area assignments for entities."""
     areas = area_registry.async_get(hass)
