@@ -148,6 +148,63 @@ class ScheduleModelTests(unittest.TestCase):
             model.validate_schedule(s)
 
 
+    def test_shared_label_override_validation_normalizes_and_rejects_invalid_payloads(self):
+        target = {
+            "excluded_entity_ids": ["cover.old_blind"],
+            "entity_overrides": {
+                "cover.office": {"mode": "skip", "ignored": True},
+                "cover.kitchen": {
+                    "mode": "custom",
+                    "service": "cover.set_cover_position",
+                    "service_data": {"position": 40},
+                    "value_label": "Position 40",
+                    "ignored": "not persisted",
+                },
+            },
+        }
+        normalized = model.validate_label_entity_overrides(target)
+        self.assertEqual(normalized["excluded_entity_ids"], ["cover.old_blind"])
+        self.assertEqual(normalized["entity_overrides"]["cover.office"], {"mode": "skip"})
+        self.assertEqual(normalized["entity_overrides"]["cover.kitchen"], {
+            "mode": "custom",
+            "service": "cover.set_cover_position",
+            "service_data": {"position": 40},
+            "value_label": "Position 40",
+        })
+        invalid_targets = (
+            {"entity_overrides": {"cover.office": {"mode": "unknown"}}},
+            {"entity_overrides": {"cover.office": {"mode": "custom", "service": "light.turn_on"}}},
+            {"entity_overrides": {"cover.office": {"mode": "custom", "service": "cover.open_cover", "service_data": {"entity_id": "cover.other"}}}},
+            {"entity_overrides": {"cover.office": {"mode": "custom", "service": "cover.open_cover", "service_data": {"bad": object()}}}},
+            {"excluded_entity_ids": ["cover.one", "cover.one"]},
+        )
+        for invalid in invalid_targets:
+            with self.subTest(invalid=invalid), self.assertRaises(model.ScheduleError):
+                model.validate_label_entity_overrides(invalid)
+
+    def test_label_override_resolution_executes_custom_action_and_skips_individual(self):
+        target = {
+            "label_id": "covers",
+            "label_actions": {"cover": {"service": "cover.close_cover", "service_data": {}}},
+            "entity_overrides": {
+                "cover.office": {"mode": "skip"},
+                "cover.kitchen": {
+                    "mode": "custom",
+                    "service": "cover.set_cover_position",
+                    "service_data": {"position": 40},
+                },
+            },
+        }
+        skipped = model.resolve_label_target_action(target, "cover.office")
+        self.assertTrue(skipped["_no_action"])
+        custom = model.resolve_label_target_action(target, "cover.kitchen")
+        self.assertEqual(
+            (custom["entity_id"], custom["service"], custom["service_data"]),
+            ("cover.kitchen", "cover.set_cover_position", {"position": 40}),
+        )
+        default = model.resolve_label_target_action(target, "cover.bedroom")
+        self.assertEqual(default["service"], "cover.close_cover")
+
     def test_label_entity_overrides_are_validated_and_preserved(self):
         s = self.base()
         s["targets"] = [{
