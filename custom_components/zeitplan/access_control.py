@@ -132,6 +132,11 @@ def _scope_allows(entity_id: str, scope: dict[str, Any], entity_groups: dict[str
     return True
 
 
+def can_show_all_entities(profile: dict[str, Any] | None, groups_configured: bool) -> bool:
+    """Only administrators may opt into entities outside configured groups."""
+    return bool(profile and profile.get("admin") and groups_configured)
+
+
 def entity_is_allowed(entity_id: str, profile: dict[str, Any] | None, entity_groups: dict[str, list[str]],
                       entity_areas: dict[str, str], entity_floors: dict[str, str]) -> bool:
     if profile is None:

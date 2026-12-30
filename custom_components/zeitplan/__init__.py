@@ -21,7 +21,7 @@ from homeassistant.components.http import StaticPathConfig
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .history import normalize_history_retention_days, prune_history_entries
-from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin, automation_usage_is_allowed)
+from .access_control import (empty_access_control, normalize_access_control, profile_for, profile_can, entity_is_allowed, schedule_is_allowed, condition_entity_ids, is_admin, automation_usage_is_allowed, can_show_all_entities)
 from .security import async_execute_as_creator, get_authorized_upcoming_events
 from .model import ScheduleError, _validate_condition, async_condition_matches, async_condition_report, condition_matches, resolve_label_target_action, season_matches, validate_schedule
 from .scheduler import ScheduleEngine
@@ -1345,7 +1345,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 )
             ],
             "entity_labels": {key: value for key, value in entity_labels.items() if key in allowed_set},
-            "all_entities_allowed": bool(profile.get("admin") or profile.get("unrestricted") or profile.get("allow_ungrouped") or not data["access_control"]["groups"]),
+            "all_entities_allowed": can_show_all_entities(profile, bool(data["access_control"]["groups"])),
             "areas": [
                 area for area in areas
                 if area["area_id"] in {

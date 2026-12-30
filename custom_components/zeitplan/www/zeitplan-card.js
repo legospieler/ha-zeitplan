@@ -91,6 +91,7 @@ function openZeitplanEntityPicker(host, dialog, {
     '</div></details><label>' + esc(host.t('picker.target')) +
     '</label><input id="picker-search" type="search" placeholder="' +
     esc(host.t('editor.search_entity')) + '">' +
+    (data.all_entities_allowed && !presenceOnly ? '<label class="advanced-check"><input id="picker-show-all-entities" type="checkbox"> ' + esc(host.t('entities.show_all')) + '</label>' : '') +
     '<div id="picker-entity-list" class="entity-picker-list" role="listbox" aria-label="' +
     esc(host.t('picker.target')) + '"></div>' +
     '<p id="picker-selected-summary" class="entity-picker-selected-summary" hidden></p>' +
@@ -104,6 +105,7 @@ function openZeitplanEntityPicker(host, dialog, {
   const search = dialog.querySelector('#picker-search');
   const selected = new Set(multiple ? currentValues : [current].filter(Boolean));
   let browseFloor = null, browseArea = null, browseDevice = null;
+  let showAllEntities = false;
   const collapsedRooms = new Set();
   const domainCategory = {
     light: 'light', switch: 'switch', input_boolean: 'switch', cover: 'cover',
@@ -128,7 +130,7 @@ function openZeitplanEntityPicker(host, dialog, {
     const entityLabels = data.entity_labels || {};
     const domains = categories.find(item => item[0] === category.value)?.[2] || [];
     const groupMatches = id => !groupId
-      ? (includeUngrouped || presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
+      ? (showAllEntities || includeUngrouped || presenceOnly || !(data.groups || []).length || (entityGroups[id] || []).length > 0)
       : groupId === '__none__' ? (entityGroups[id] || []).length === 0
       : (entityGroups[id] || []).includes(groupId);
     const labelMatches = id => !labelId
@@ -283,6 +285,8 @@ function openZeitplanEntityPicker(host, dialog, {
     });
   };
   for (const control of [floor, area, category, status, group, label]) control.addEventListener('change', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
+  const showAllToggle = dialog.querySelector('#picker-show-all-entities');
+  if (showAllToggle) showAllToggle.addEventListener('change', () => { showAllEntities = showAllToggle.checked; browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   search.addEventListener('input', () => { browseFloor = null; browseArea = null; browseDevice = null; applyFilters(); });
   dialog.querySelector('#entity-pick-close').onclick = () => dialog.close();
   dialog.querySelector('#picker-confirm').onclick = () => {
@@ -312,11 +316,15 @@ function openZeitplanActionEntityPicker(host, dialog, {
   includeReadOnly = false,
   excludeDomains = [],
   summaryMode = 'count',
+  showAllEntities = false,
 } = {}) {
   if (!dialog) throw new Error('ZeitPlan action entity picker dialog is missing');
   const data = host.data || {};
   const states = host._hass?.states || {};
-  const allowed = data.all_entities || [];
+  const selected = new Set(multiple ? currentValues : [current].filter(Boolean));
+  const allowed = showAllEntities && data.all_entities_allowed
+    ? (data.all_entities || [])
+    : (data.predefined_entities || data.all_entities || []);
   const controllable = allowed.filter(id => {
     const state = states[id];
     if (!state) return false;
@@ -341,7 +349,6 @@ function openZeitplanActionEntityPicker(host, dialog, {
     if (!rooms.has(areaId)) rooms.set(areaId, []);
     rooms.get(areaId).push(id);
   }
-  const selected = new Set(multiple ? currentValues : [current].filter(Boolean));
   const iconFor = domain => ({
     light:'mdi:lightbulb-outline',switch:'mdi:toggle-switch-outline',input_boolean:'mdi:toggle-switch-outline',
     cover:'mdi:blinds-horizontal',climate:'mdi:thermostat',fan:'mdi:fan',media_player:'mdi:play-circle-outline',
@@ -390,6 +397,7 @@ function openZeitplanActionEntityPicker(host, dialog, {
     '<div class="editor-title"><div><h3>' + esc(title || host.t('target.choose')) + '</h3><p class="muted-note">' +
     esc(multiple ? host.t('target.exclusion_picker_help') : host.t('target.action_picker_help')) + '</p></div><button id="zp-action-picker-close" type="button">✕</button></div>' +
     '<input id="zp-action-picker-search" type="search" placeholder="' + esc(host.t('editor.search_entity')) + '">' +
+    (data.all_entities_allowed ? '<label class="advanced-check"><input id="zp-action-show-all-entities" type="checkbox" ' + (showAllEntities ? 'checked' : '') + '> ' + esc(host.t('entities.show_all')) + '</label>' : '') +
     '<div class="zp-action-entity-tree">' + (floorHtml || '<p class="muted-note">' + esc(host.t('picker.no_matching_entities')) + '</p>') + '</div>' +
     '<p class="entity-picker-selected-summary" id="zp-action-picker-summary"></p>' +
     '<div class="actions editor-actions"><button id="zp-action-picker-confirm" type="button">' + esc(host.t('editor.select')) + '</button></div>';
@@ -413,6 +421,14 @@ function openZeitplanActionEntityPicker(host, dialog, {
     updateSummary();
   }));
   const search = dialog.querySelector('#zp-action-picker-search');
+  const showAllToggle = dialog.querySelector('#zp-action-show-all-entities');
+  if (showAllToggle) showAllToggle.addEventListener('change', () => {
+    const values = [...selected];
+    openZeitplanActionEntityPicker(host, dialog, {
+      current: multiple ? '' : (values[0] || current), currentValues: values, multiple, title, onSelect,
+      includeReadOnly, excludeDomains, summaryMode, showAllEntities: showAllToggle.checked,
+    });
+  });
   search.addEventListener('input', () => {
     const term = search.value.trim().toLocaleLowerCase();
     tree.querySelectorAll('.zp-action-tree-entity').forEach(row => {

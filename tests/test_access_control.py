@@ -15,6 +15,7 @@ profile_can = access.profile_can
 schedule_is_allowed = access.schedule_is_allowed
 automation_usage_is_allowed = access.automation_usage_is_allowed
 user_can_control_entity = access.user_can_control_entity
+can_show_all_entities = access.can_show_all_entities
 
 
 class User:
@@ -139,6 +140,14 @@ class AccessControlTests(unittest.TestCase):
             "users": {"u1": {"roles": ["r1"], "groups": [], "areas": []}}})
         profile = profile_for(Connection(), data)
         self.assertTrue(entity_is_allowed("light.kitchen", profile, self.groups, self.areas, self.floors))
+
+    def test_only_admins_can_opt_into_all_entities_when_groups_exist(self):
+        normal_unrestricted = profile_for(Connection(), {"users": {}, "groups": [{"id": "g1"}]}, roles_enabled=False)
+        admin_unrestricted = profile_for(Connection(User(is_admin=True)), {"users": {}, "groups": [{"id": "g1"}]}, roles_enabled=False)
+        admin_without_groups = profile_for(Connection(User(is_admin=True)), {"users": {}, "groups": []}, roles_enabled=False)
+        self.assertFalse(can_show_all_entities(normal_unrestricted, True))
+        self.assertTrue(can_show_all_entities(admin_unrestricted, True))
+        self.assertFalse(can_show_all_entities(admin_without_groups, False))
 
     def test_admin_is_unrestricted(self):
         profile = profile_for(Connection(User(is_admin=True)), {"users": {}})

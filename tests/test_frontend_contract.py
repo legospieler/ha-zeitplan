@@ -221,6 +221,20 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("allowedDomains", picker)
         self.assertNotIn("wizardCategory;const allowedDomains", self.source)
 
+    def test_entity_group_picker_defaults_to_groups_and_exposes_admin_only_all_entities_toggle(self):
+        picker = self.source.split("function openZeitplanEntityPicker", 1)[1].split("// Action-target picker", 1)[0]
+        action_picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split("// Track live card instances", 1)[0]
+        integration = (JS.parents[1] / "__init__.py").read_text(encoding="utf-8")
+        access = (JS.parents[1] / "access_control.py").read_text(encoding="utf-8")
+        self.assertIn("data.all_entities_allowed && !presenceOnly", picker)
+        self.assertIn("showAllEntities || includeUngrouped", picker)
+        self.assertIn("id=\"picker-show-all-entities\"", picker)
+        self.assertIn("data.predefined_entities || data.all_entities", action_picker)
+        self.assertIn("id=\"zp-action-show-all-entities\"", action_picker)
+        self.assertIn("showAllEntities: showAllToggle.checked", action_picker)
+        self.assertIn("can_show_all_entities(profile, bool(data[\"access_control\"][\"groups\"]))", integration)
+        self.assertIn("profile.get(\"admin\") and groups_configured", access)
+
     def test_target_picker_all_groups_excludes_ungrouped_entities_unless_no_groups_exist(self):
         self.assertIn("!(data.groups || []).length || (entityGroups[id] || []).length > 0", self.source)
         self.assertIn("groupId === '__none__'", self.source)
