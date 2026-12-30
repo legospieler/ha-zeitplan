@@ -1,6 +1,7 @@
 """Read-only native Home Assistant calendar for Zeitplan schedules."""
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -217,6 +218,7 @@ class ZeitplanCalendar(CalendarEntity):
         self._state_events_cache: list[CalendarEvent] | None = None
         self._state_events_cache_date = None
         self._state_events_generation = 0
+        self._state_refresh_lock = asyncio.Lock()
         self._condition_state_unsub = None
         self._condition_listener_entities: set[str] = set()
 
@@ -529,28 +531,29 @@ class ZeitplanCalendar(CalendarEntity):
         return sorted(events, key=lambda item: _utc(_calendar_boundary(item.start)))
 
     async def _async_refresh_event_state(self) -> None:
-        """Refresh next-event state without publishing a superseded calculation."""
-        while True:
-            now = dt_util.now()
-            snapshot_date = now.date()
-            if (
-                self._state_events_cache is None
-                or self._state_events_cache_date != snapshot_date
-            ):
-                generation = self._state_events_generation
-                start = now - timedelta(days=1)
-                end = now + timedelta(days=400)
-                events = await self._calculate_armed_calendar_events(start, end)
-                # A condition/configuration change or midnight may have happened
-                # while calendar services were being queried. Discard stale work.
-                if generation != self._state_events_generation:
-                    continue
-                self._state_events_cache = events
-                self._state_events_cache_date = snapshot_date
-            self._visible_events = list(self._state_events_cache or [])
-            self._visibility_initialized = True
-            self.async_write_ha_state()
-            return
+        """Refresh next-event state without duplicate or superseded calculations."""
+        async with self._state_refresh_lock:
+            while True:
+                now = dt_util.now()
+                snapshot_date = now.date()
+                if (
+                    self._state_events_cache is None
+                    or self._state_events_cache_date != snapshot_date
+                ):
+                    generation = self._state_events_generation
+                    start = now - timedelta(days=1)
+                    end = now + timedelta(days=400)
+                    events = await self._calculate_armed_calendar_events(start, end)
+                    # A condition/configuration change or midnight may have happened
+                    # while calendar services were being queried. Discard stale work.
+                    if generation != self._state_events_generation:
+                        continue
+                    self._state_events_cache = events
+                    self._state_events_cache_date = snapshot_date
+                self._visible_events = list(self._state_events_cache or [])
+                self._visibility_initialized = True
+                self.async_write_ha_state()
+                return
 
     @property
     def _data(self) -> dict[str, Any]:
