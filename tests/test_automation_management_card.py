@@ -193,7 +193,8 @@ class AutomationManagementCardTests(unittest.TestCase):
         picker = self.source.split("function openZeitplanActionEntityPicker", 1)[1].split(
             "// Track live card instances", 1
         )[0]
-        self.assertIn("excluded_entity_ids = target.get", integration)
+        self.assertIn("validate_label_entity_overrides(target)", integration)
+        self.assertIn('excluded_entity_ids = target["excluded_entity_ids"]', integration)
         self.assertIn("entity_id not in excluded_set", integration)
         self.assertIn("entity_id not in excluded_entity_ids", integration)
         self.assertIn("openZeitplanActionEntityPicker(this,dialog", self.source)
