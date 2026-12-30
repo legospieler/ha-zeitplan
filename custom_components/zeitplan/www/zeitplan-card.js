@@ -2402,7 +2402,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       const status=!state||['unknown','unavailable','none',''].includes(String(state.state||''))?'unavailable':'available';
       return {id,name:state?.attributes?.friendly_name||id,domain,status,area:this.data?.entity_areas?.[id]||'',floor:this.data?.entity_floors?.[id]||'',groups,labels};
     });
-    const eventChoices=[['arrival','automation.arrival'],['departure','automation.departure'],['first_arrival','automation.first_arrival'],['last_departure','automation.last_departure'],['zone_change','automation.zone_change']];if(['enter_zone','leave_zone'].includes(c.event))eventChoices.push([c.event,c.event==='enter_zone'?'automation.enter_zone':'automation.leave_zone']);if(['any_arrival','any_departure'].includes(c.event))eventChoices.push([c.event,c.event==='any_arrival'?'automation.any_arrival':'automation.any_departure']);const eventOptions=eventChoices.map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
+    const allEntityOptions=(this.data?.all_entities||[]).map(id=>{const state=this._hass.states[id],domain=id.split('.')[0],groups=this.data?.entity_groups?.[id]||[],labels=this.data?.entity_labels?.[id]||[],status=!state||['unknown','unavailable','none',''].includes(String(state.state||''))?'unavailable':'available';return {id,name:state?.attributes?.friendly_name||id,domain,status,area:this.data?.entity_areas?.[id]||'',floor:this.data?.entity_floors?.[id]||'',groups,labels};});\n    let showAllTriggerEntities=false;\n    const eventChoices=[['arrival','automation.arrival'],['departure','automation.departure'],['first_arrival','automation.first_arrival'],['last_departure','automation.last_departure'],['zone_change','automation.zone_change']];if(['enter_zone','leave_zone'].includes(c.event))eventChoices.push([c.event,c.event==='enter_zone'?'automation.enter_zone':'automation.leave_zone']);if(['any_arrival','any_departure'].includes(c.event))eventChoices.push([c.event,c.event==='any_arrival'?'automation.any_arrival':'automation.any_departure']);const eventOptions=eventChoices.map(x=>'<option value="'+x[0]+'" '+(c.event===x[0]?'selected':'')+'>'+esc(this.t(x[1]))+'</option>').join('');
     const existingConditions=current?.conditions||null;
     const existingPresence=this.presenceConditionInfo(existingConditions);
     const existingAdvancedPresence=this.presenceAdvancedInfo(existingConditions);
@@ -2766,7 +2766,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       // rebuilt after an entity checkbox changes. New floors and rooms start closed.
       const expandedFloors=new Map([...tree.querySelectorAll('details.zp-target-selection-floor')].map(node=>[node.dataset.floorId,node.open]));
       const expandedRooms=new Map([...tree.querySelectorAll('details.zp-target-selection-room')].map(node=>[node.dataset.roomKey,node.open]));
-      const available=entityOptions.filter(item=>!['person','device_tracker','zone','sun','persistent_notification'].includes(item.domain));
+      const available=(showAllTriggerEntities?allEntityOptions:entityOptions).filter(item=>!['person','device_tracker','zone','sun','persistent_notification'].includes(item.domain));
       const floors=new Map();
       available.forEach(item=>{
         const floor=item.floor||'__no_floor__',area=item.area||'__no_area__';
@@ -2776,7 +2776,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       });
       const floorNames=new Map((this.data?.floors||[]).map(item=>[item.floor_id,item.name]));
       const areaNames=new Map((this.data?.areas||[]).map(item=>[item.area_id,item.name]));
-      tree.innerHTML=[...floors.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floor,rooms])=>{
+      tree.innerHTML=(this.data?.all_entities_allowed?'<label class="advanced-check"><input type="checkbox" data-trigger-show-all '+(showAllTriggerEntities?'checked':'')+'> '+esc(this.t('entities.show_all'))+'</label>':'')+[...floors.entries()].sort((a,b)=>a[0]==='__no_floor__'?1:b[0]==='__no_floor__'?-1:(floorNames.get(a[0])||a[0]).localeCompare(floorNames.get(b[0])||b[0],this.getLocale())).map(([floor,rooms])=>{
         const floorName=floor==='__no_floor__'?this.t('picker.no_floor'):floorNames.get(floor)||floor;
         const selectedFloorCount=[...rooms.values()].reduce((count,items)=>count+items.filter(item=>selectedEntityValues.has(item.id)).length,0),floorHasSelection=selectedFloorCount>0;
         const roomHtml=[...rooms.entries()].sort((a,b)=>(areaNames.get(a[0])||this.t('picker.no_area')).localeCompare(areaNames.get(b[0])||this.t('picker.no_area'),this.getLocale())).map(([area,items])=>{
@@ -2786,7 +2786,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
         }).join('');
         return '<details class="zp-target-selection-floor'+(floorHasSelection?' has-selected-entity':'')+'" data-floor-id="'+esc(floor)+'" '+(expandedFloors.get(floor)?'open':'')+'><summary><b>'+esc(floorName)+'</b>'+(selectedFloorCount?'<small>'+selectedFloorCount+'</small>':'')+'</summary><div class="zp-target-selection-rooms">'+roomHtml+'</div></details>';
       }).join('')||'<p class="muted-note">'+esc(this.t('automation.choose_entity'))+'</p>';
-      tree.querySelectorAll('[data-trigger-entity]').forEach(input=>input.onchange=()=>{
+      const showAllToggle=tree.querySelector('[data-trigger-show-all]');if(showAllToggle)showAllToggle.onchange=()=>{showAllTriggerEntities=showAllToggle.checked;renderTriggerSelectionTree();};\n      tree.querySelectorAll('[data-trigger-entity]').forEach(input=>input.onchange=()=>{
         if(input.checked)selectedEntityValues.add(input.dataset.triggerEntity);else selectedEntityValues.delete(input.dataset.triggerEntity);
         updateTriggerSelection();
       });
