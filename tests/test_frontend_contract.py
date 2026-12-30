@@ -808,6 +808,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("data-trigger-custom-enabled", editor)
         self.assertNotIn("trigger_watch_property", editor)
         self.assertNotIn("trigger_custom_state", editor)
+        self.assertNotIn("attributeRule", editor)
+        self.assertNotIn("attributeEnabled", editor)
         self.assertNotIn("data-add-trigger-rule", editor)
         self.assertNotIn("data-rule-kind", editor)
         for locale in ("de", "en"):
