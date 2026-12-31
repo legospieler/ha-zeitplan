@@ -106,9 +106,14 @@ class FrontendContractTests(unittest.TestCase):
     def test_label_actions_are_selected_per_entity_domain_with_none_and_custom_service(self):
         self.assertIn("renderLabelActions(row)", self.source)
         self.assertIn("target.no_action", self.source)
-        self.assertIn("target.custom_service", self.source)
+        self.assertIn("renderLabelActionEditor(panel.querySelector('.label-action-editor')", self.source)
+        self.assertIn("readLabelActionEditor(panel.querySelector('.label-action-editor')", self.source)
         self.assertIn("label_actions[domain]", self.source)
         self.assertIn("entity_labels", self.source)
+        self.assertIn('class="label-details"', self.source)
+        self.assertIn("this.targetActions(entityId)", self.source)
+        self.assertNotIn("label-custom-json", self.source)
+        self.assertNotIn("label-entity-service", self.source)
         model = (JS.parents[1] / "model.py").read_text(encoding="utf-8")
         self.assertIn('clean_target["label_actions"] = clean_label_actions', model)
         self.assertIn('action.get("action") == "none"', model)
@@ -404,18 +409,19 @@ class FrontendContractTests(unittest.TestCase):
 
         self.assertIn("return includeGeneric", actions)
         self.assertIn(": [];", actions)
-        self.assertIn("this.targetActions(id,false)", label_editor)
-        self.assertIn("this.actionFieldHtml(f,v,'label-value')", label_editor)
-        self.assertIn("f.type==='fields'?Object.fromEntries", label_editor)
-        self.assertIn("this.bindActionField(fields,f,'label-value')", label_editor)
-        self.assertIn('class="label-custom-json"', label_editor)
+        self.assertIn("this.targetActions(entityId)", label_editor)
+        self.assertIn("this.actionFieldHtml(field,value,'label-value')", label_editor)
+        self.assertIn("this.bindActionField(valueArea,field,'label-value')", label_editor)
+        self.assertIn("this.readActionFieldValues(panel.querySelector('.value-area'),action.field,'label-value')", label_editor)
         self.assertIn('class="label-entity-mode"', label_editor)
-        self.assertIn('class="label-entity-service"', label_editor)
+        self.assertIn('class="label-details"', label_editor)
+        self.assertIn("renderLabelActionEditor", label_editor)
         self.assertIn("readLabelEntityOverrides(row)", self.source)
+        self.assertIn("readLabelExcludedEntityIds(row)", self.source)
+        self.assertNotIn("label-custom-json", self.source)
+        self.assertNotIn("label-entity-service", self.source)
         self.assertNotIn("label-service-json", self.source)
-        self.assertIn("this.actionFieldHtml(field,stored)", self.source)
-        self.assertIn("this.readActionFieldValues(panel,preset.field,'label-value')", save)
-        self.assertIn("JSON.parse(panel.querySelector('.label-custom-json').value||'{}')", save)
+        self.assertNotIn("JSON.parse(panel.querySelector('.label-custom-json').value||'{}')", save)
 
     
     def test_label_target_hides_entity_picker_and_generic_entity_actions(self):
@@ -705,7 +711,7 @@ class FrontendContractTests(unittest.TestCase):
             "type==='color_rgb'", "type==='duration'", "selector.multiple",
             "item.selectorType==='number'", "item.selectorType==='color_rgb'",
             "this.readActionFieldValues(row,field)",
-            "this.readActionFieldValues(panel,preset.field,'label-value')",
+            "this.readActionFieldValues(panel.querySelector('.value-area'),action.field,'label-value')",
         ):
             self.assertIn(token, card)
         self.assertIn("data-action-field", card)
