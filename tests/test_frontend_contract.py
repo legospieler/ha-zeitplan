@@ -464,6 +464,25 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("actionArea.hidden=true", label_render)
         self.assertIn("this.renderLabelActions(row)", label_render)
 
+    def test_used_entities_shows_label_exceptions_on_entity_and_action_details(self):
+        card = self.source.split("class ZeitplanEntitiesCard", 1)[1]
+        self.assertIn("const labelExceptionForEntity=(target,entityId)=>", card)
+        self.assertIn("override?.mode==='skip'", card)
+        self.assertIn("target.excluded_entity_ids||[]", card)
+        self.assertIn("override?.mode==='custom'?override:null", card)
+        self.assertIn("const labelExceptionHtml=(target,entityId)=>", card)
+        self.assertIn("this.t('entities.not_switched')", card)
+        self.assertIn("this.t('entities.individual_action')", card)
+        self.assertIn("labelExceptionHtml(target,entityId)", card)
+        self.assertIn("const exceptionCount=", card)
+        self.assertIn("used-entity-exception-badge", card)
+        self.assertIn(".used-label-exception{", card)
+
+    def test_used_entities_keeps_skipped_label_members_visible_as_automation_targets(self):
+        card = self.source.split("class ZeitplanEntitiesCard", 1)[1]
+        self.assertIn("if((assigned||[]).includes(target.label_id))addAutomationUsage(automationTargets,entityId,automation)", card)
+        self.assertNotIn("includes(target.label_id)&&!(target.excluded_entity_ids||[]).includes(entityId)", card)
+
     def test_used_entities_includes_schedules_reached_through_effective_labels(self):
         card = self.source.split("class ZeitplanEntitiesCard", 1)[1]
         self.assertIn("const effectiveEntityLabels=this.data?.entity_labels||{}", card)
