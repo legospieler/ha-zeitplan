@@ -2080,7 +2080,7 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
       const field=selected.field;
       if(!field){valueArea.innerHTML='';return;}
       const data=oldData||{};
-      const value=data[field.key]!==undefined?data[field.key]:field.defaultValue;
+      const value=field.type==='fields'?data:(data[field.key]!==undefined?data[field.key]:field.defaultValue);
       valueArea.innerHTML=this.actionFieldHtml(field,value,'label-value');
       this.bindActionField(valueArea,field,'label-value');
     };
