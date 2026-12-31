@@ -424,6 +424,37 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("JSON.parse(panel.querySelector('.label-custom-json').value||'{}')", save)
 
     
+    def test_label_details_use_native_action_controls_and_keep_no_action_reversible(self):
+        editor = self.source.split("  renderLabelActionEditor(", 1)[1].split(
+            "  readLabelActionEditor(", 1
+        )[0]
+        details = self.source.split("  renderLabelActions(row) {", 1)[1].split(
+            "  readLabelDomainActions(row)", 1
+        )[0]
+        self.assertIn("actionArea.hidden=false", editor)
+        self.assertIn("(actions.length>1||noAction)", editor)
+        self.assertIn("class=\"action-choice-button", editor)
+        self.assertIn("this.actionFieldHtml(field,value,'label-value')", editor)
+        self.assertIn("this.bindActionField(valueArea,field,'label-value')", editor)
+        self.assertIn("this.renderLabelActionEditor(custom.querySelector('.label-action-editor')", details)
+        self.assertIn("mode.onchange=()=>{custom.hidden=mode.value!=='custom';}", details)
+        self.assertIn("readLabelActionEditor(panel.querySelector('.label-action-editor')", self.source)
+        self.assertIn("readLabelEntityOverrides(row)", self.source)
+        self.assertIn("readLabelExcludedEntityIds(row)", self.source)
+
+    def test_schedule_and_event_label_targets_serialize_individual_action_data(self):
+        schedule_save = self.source.split("d.querySelector('#save').onclick", 1)[1].split(
+            "const presenceMode=", 1
+        )[0]
+        event_save = self.source.split("const actions=[...dialog.querySelectorAll('#targets > .target-edit')]", 1)[1].split(
+            "const conditions=", 1
+        )[0]
+        for save in (schedule_save, event_save):
+            self.assertIn("this.readLabelDomainActions(row)", save)
+            self.assertIn("this.readLabelEntityOverrides(row)", save)
+            self.assertIn("this.readLabelExcludedEntityIds(row)", save)
+            self.assertIn("entity_overrides", save)
+
     def test_label_target_hides_entity_picker_and_generic_entity_actions(self):
         self.assertIn(".target-edit .entity-pick:not([hidden])", self.source)
         self.assertIn(".action-choice:not([hidden])", self.source)
