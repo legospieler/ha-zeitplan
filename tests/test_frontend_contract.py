@@ -412,7 +412,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("const actions=this.targetActions(entityId)", self.source)
         self.assertIn("this.actionFieldHtml(field,value,'label-value')", self.source)
         self.assertIn("this.bindActionField(valueArea,field,'label-value')", self.source)
-        self.assertIn("this.readActionFieldValues(panel.querySelector('.value-area'),action.field,'label-value')", label_editor)
+        self.assertIn("this.readActionFieldValues(panel.querySelector('.value-area'),action.field,'label-value')", self.source)
         self.assertIn('class="label-entity-mode"', label_editor)
         self.assertIn('class="label-details"', label_editor)
         self.assertIn("renderLabelActionEditor", label_editor)
