@@ -1121,8 +1121,8 @@ class UsedEntityLabelExceptionMembershipTests(unittest.TestCase):
         start = self.source.index("const labelExceptionHtml=(target,entityId)=>{")
         end = self.source.index("const addScheduleForEntity", start)
         helper = self.source[start:end]
-        membership_guard = "const assignedLabels=effectiveEntityLabels[entityId]||[];\\n      if(!target?.label_id||!assignedLabels.includes(target.label_id))return '';"
-        self.assertIn(membership_guard, helper)
+        self.assertIn("const assignedLabels=effectiveEntityLabels[entityId]||[];", helper)
+        self.assertIn("if(!target?.label_id||!assignedLabels.includes(target.label_id))return", helper)
         self.assertLess(helper.index("assignedLabels.includes(target.label_id)"), helper.index("labelExceptionForEntity(target,entityId)"))
 
     def test_multiple_label_actions_only_show_the_matching_label_exception(self):

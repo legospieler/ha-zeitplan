@@ -3331,8 +3331,6 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
       return override?.mode==='custom'?override:null;
     };
     const labelExceptionHtml=(target,entityId)=>{
-      const assignedLabels=effectiveEntityLabels[entityId]||[];
-      if(!target?.label_id||!assignedLabels.includes(target.label_id))return '';
       const exception=labelExceptionForEntity(target,entityId);
       if(!exception)return '';
       if(exception.mode==='skip')return '<div class="used-label-exception"><b>'+this.t('entities.exception')+'</b><span>'+this.t('entities.not_switched')+'</span></div>';
