@@ -108,7 +108,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("target.no_action", self.source)
         self.assertIn("renderLabelActionEditor(panel.querySelector('.label-action-editor')", self.source)
         self.assertIn("readLabelActionEditor(panel.querySelector('.label-action-editor')", self.source)
-        self.assertIn("label_actions[domain]", self.source)
+        self.assertIn("result[panel.dataset.domain]=action||{action:'none'}", self.source)
         self.assertIn("entity_labels", self.source)
         self.assertIn('class="label-details"', self.source)
         self.assertIn("this.targetActions(entityId)", self.source)
@@ -409,7 +409,7 @@ class FrontendContractTests(unittest.TestCase):
 
         self.assertIn("return includeGeneric", actions)
         self.assertIn(": [];", actions)
-        self.assertIn("this.targetActions(entityId)", label_editor)
+        self.assertIn("const actions=this.targetActions(entityId)", self.source)
         self.assertIn("this.actionFieldHtml(field,value,'label-value')", label_editor)
         self.assertIn("this.bindActionField(valueArea,field,'label-value')", label_editor)
         self.assertIn("this.readActionFieldValues(panel.querySelector('.value-area'),action.field,'label-value')", label_editor)
