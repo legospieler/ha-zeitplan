@@ -2065,18 +2065,26 @@ this.bindActionStepRows(d,row=>{const entityId=row.dataset.entity||'',labelId=ro
     const actions=this.targetActions(entityId);
     const render=(service,oldData=null)=>{
       serviceSelect.innerHTML=(allowNone?'<option value="__none__">'+this.t('target.no_action')+'</option>':'')+actions.map(action=>'<option value="'+esc(action.service)+'">'+esc(action.label)+'</option>').join('');
-      if(service==='__none__'&&allowNone){
-        serviceSelect.value='__none__';actionArea.hidden=true;valueArea.hidden=true;noneButton?.classList.add('selected');return;
+      const noAction=service==='__none__'&&allowNone;
+      const selected=noAction?null:(actions.find(action=>action.service===service)||actions[0]);
+      serviceSelect.value=noAction?'__none__':selected?.service||'';
+      actionArea.hidden=false;
+      valueArea.hidden=noAction;
+      noneButton?.classList.toggle('selected',noAction);
+      if(!selected&&!noAction){
+        actionArea.innerHTML='';
+        valueArea.innerHTML='<p class="muted-note">'+this.t('editor.entity_not_controllable')+'</p>';
+        return;
       }
-      const selected=actions.find(action=>action.service===service)||actions[0];
-      if(!selected){serviceSelect.value='';actionArea.innerHTML='';valueArea.innerHTML='<p class="muted-note">'+this.t('editor.entity_not_controllable')+'</p>';actionArea.hidden=false;valueArea.hidden=false;noneButton?.classList.remove('selected');return;}
-      serviceSelect.value=selected.service;actionArea.hidden=false;valueArea.hidden=false;noneButton?.classList.remove('selected');
-      actionArea.innerHTML=actions.length>1?actions.map(action=>'<button type="button" class="action-choice-button '+(action.service===selected.service?'selected':'')+'" data-service="'+esc(action.service)+'">'+esc(action.label.replace(' · Helligkeit','').replace(' einstellen',''))+'</button>').join(''):'';
+      // Keep action choices available while "Nicht schalten" is active so the
+      // user can switch back without closing and reopening the editor.
+      actionArea.innerHTML=(actions.length>1||noAction)?actions.map(action=>'<button type="button" class="action-choice-button '+(action.service===selected?.service?'selected':'')+'" data-service="'+esc(action.service)+'">'+esc(action.label.replace(' · Helligkeit','').replace(' einstellen',''))+'</button>').join(''):'';
       actionArea.querySelectorAll('button').forEach(button=>button.onclick=()=>{
         const current=actions.find(action=>action.service===serviceSelect.value);
         const data=current?.field?this.readActionFieldValues(valueArea,current.field,'label-value'):{};
         render(button.dataset.service,data);
       });
+      if(noAction)return;
       const field=selected.field;
       if(!field){valueArea.innerHTML='';return;}
       const data=oldData||{};
