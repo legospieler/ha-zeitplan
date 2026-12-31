@@ -1109,3 +1109,40 @@ if __name__ == "__main__":
         self.assertIn("this.openEditor()", wizard)
         self.assertIn("this.openEventEditor(null,'presence')", wizard)
         self.assertIn("this.openEventEditor(null,'device')", wizard)
+
+
+class UsedEntityLabelExceptionMembershipTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        cls.source = (Path(__file__).parents[1] / "custom_components/zeitplan/www/zeitplan-card.js").read_text(encoding="utf-8")
+
+    def test_event_automation_exception_details_require_current_label_membership(self):
+        start = self.source.index("const labelExceptionHtml=(target,entityId)=>{")
+        end = self.source.index("const addScheduleForEntity", start)
+        helper = self.source[start:end]
+        membership_guard = "const assignedLabels=effectiveEntityLabels[entityId]||[];\\n      if(!target?.label_id||!assignedLabels.includes(target.label_id))return '';"
+        self.assertIn(membership_guard, helper)
+        self.assertLess(helper.index("assignedLabels.includes(target.label_id)"), helper.index("labelExceptionForEntity(target,entityId)"))
+
+    def test_multiple_label_actions_only_show_the_matching_label_exception(self):
+        start = self.source.index("const actionCards=(automation.actions||[]).map((action,index)=>{")
+        end = self.source.index("const conditionNodes=", start)
+        action_renderer = self.source[start:end]
+        self.assertIn("labelExceptionHtml(target,entityId)", action_renderer)
+        self.assertIn("target.label_id?", action_renderer)
+        # The shared helper must reject a label that is not assigned to this entity,
+        # even when another action in the same automation targets that label.
+        helper_start = self.source.index("const labelExceptionHtml=(target,entityId)=>{")
+        helper_end = self.source.index("const addScheduleForEntity", helper_start)
+        helper = self.source[helper_start:helper_end]
+        self.assertIn("!assignedLabels.includes(target.label_id)", helper)
+
+    def test_removed_label_members_do_not_show_stale_skip_or_custom_overrides(self):
+        helper_start = self.source.index("const labelExceptionHtml=(target,entityId)=>{")
+        helper_end = self.source.index("const addScheduleForEntity", helper_start)
+        helper = self.source[helper_start:helper_end]
+        self.assertLess(helper.index("!assignedLabels.includes(target.label_id)"), helper.index("labelExceptionForEntity(target,entityId)"))
+        self.assertIn("if(!exception)return ''", helper)
+        self.assertIn("if(exception.mode==='skip')", helper)
+        self.assertIn("this.targetValueHtml({entity_id:entityId", helper)
