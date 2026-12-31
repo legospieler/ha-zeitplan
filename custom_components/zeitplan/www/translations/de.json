@@ -898,5 +898,6 @@
   "automation.trigger_color_temp_change": "Bei jeder Farbtemperaturänderung",
   "automation.trigger_color_temp_target": "Bestimmte Farbtemperatur erreichen",
   "automation.trigger_color_temp": "Farbtemperatur",
-  "calendar.loading": "Daten werden geladen …"
+  "calendar.loading": "Daten werden geladen …",
+  "target.label_details": "Label-Details"
 }

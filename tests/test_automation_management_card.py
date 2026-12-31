@@ -198,7 +198,10 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("entity_id not in excluded_set", integration)
         self.assertIn("entity_id not in excluded_ids", integration)
         self.assertIn("openZeitplanActionEntityPicker(this,dialog", self.source)
-        self.assertIn("this.openLabelExclusionPicker(row)", self.source)
+        self.assertIn('class="label-details"', self.source)
+        self.assertIn("readLabelExcludedEntityIds(row)", self.source)
+        self.assertNotIn("openLabelExclusionPicker", self.source)
+        self.assertNotIn("label-exclusion-pick", self.source)
         self.assertIn("data-excluded-entity-ids", self.source)
         self.assertIn("entity_overrides},continue_on_error", self.source)
         self.assertIn("data-entity-overrides", self.source)
@@ -444,6 +447,23 @@ class AutomationManagementCardTests(unittest.TestCase):
         self.assertIn("cfg.entity_zones[id]", editor)
         self.assertIn("zp-target-selection-floor", editor)
         self.assertIn("zp-target-selection-room", editor)
+
+
+    def test_label_actions_use_native_controls_and_keep_entity_exceptions_in_details(self):
+        self.assertIn("renderLabelActionEditor", self.source)
+        self.assertGreaterEqual(self.source.count("this.renderLabelActionEditor("), 2)
+        self.assertIn("this.actionFieldHtml(field,value,'label-value')", self.source)
+        self.assertIn("this.readLabelDomainActions(row)", self.source)
+        self.assertIn("this.readLabelEntityOverrides(row)", self.source)
+        self.assertIn("this.readLabelExcludedEntityIds(row)", self.source)
+        self.assertIn('class="label-details"', self.source)
+        self.assertIn("this.t('target.label_details')", self.source)
+        self.assertNotIn("label-custom-service", self.source)
+        self.assertNotIn("label-entity-service", self.source)
+        self.assertNotIn("label-entity-json", self.source)
+        self.assertNotIn("label-exclusion-pick", self.source)
+        self.assertNotIn('class="label-exclusions"', self.source)
+
 
 
 
