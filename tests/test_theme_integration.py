@@ -26,15 +26,28 @@ class ThemeIntegrationTests(unittest.TestCase):
             "--ha-color-text-primary",
             "--ha-color-text-secondary",
             "--ha-color-text-disabled",
-            "--ha-color-on-primary-normal",
+            "--ha-color-on-primary-loud",
         )
         for token in expected:
             with self.subTest(token=token):
                 self.assertIn(token, self.source)
         self.assertIn("--primary-color,#03a9f4", self.source)
         self.assertIn("--success-color,#168447", self.source)
+        self.assertIn("--zp-text-on-primary:var(--ha-color-on-primary-loud,var(--text-primary-color,#fff))", self.source)
+        self.assertNotIn("--zp-text-on-primary:var(--ha-color-on-primary-normal", self.source)
         self.assertIn("--warning-color,#b7791f", self.source)
         self.assertIn("--error-color,#cf4545", self.source)
+
+    def test_mobile_label_details_layout_stacks_actions_without_overlap(self):
+        for rule in (
+            ".label-actions{display:block;width:100%;min-width:0}",
+            ".label-action-editor{display:flex;flex-direction:column;align-items:stretch;min-width:0}",
+            ".label-no-action{display:block;width:100%;max-width:100%;box-sizing:border-box",
+            ".label-details{clear:both;position:relative;display:block;width:100%;min-width:0;box-sizing:border-box",
+            ".label-details>summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;flex-wrap:wrap",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.source)
 
     def test_typography_tokens_cover_body_heading_sizes_and_weights(self):
         expected = (
