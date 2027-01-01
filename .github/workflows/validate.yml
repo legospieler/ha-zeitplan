@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14.2"
       - name: Install target Home Assistant Core
         run: python -m pip install "homeassistant @ git+https://github.com/home-assistant/core.git@${{ matrix.ha-ref }}" hijridate==2.6.0
       - name: Import integration with deprecations treated as errors
