@@ -29,3 +29,24 @@ jobs:
       - name: Validate manifest JSON
         if: always()
         run: python -m json.tool custom_components/zeitplan/manifest.json
+
+  home-assistant-deprecations:
+    name: HA Core ${{ matrix.ha-ref }} deprecation tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ha-ref:
+          - "2026.12.4"
+          - "2027.1.0b0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install target Home Assistant Core
+        run: python -m pip install "homeassistant @ git+https://github.com/home-assistant/core.git@${{ matrix.ha-ref }}" hijridate==2.6.0
+      - name: Import integration with deprecations treated as errors
+        run: python tests/check_ha_deprecations.py
+      - name: Run unit tests against target Home Assistant Core
+        run: python -W error::DeprecationWarning -m unittest discover -s tests -v
