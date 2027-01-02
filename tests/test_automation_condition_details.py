@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-import pytest
+import unittest
 
 
 WWW = Path(__file__).parents[1] / "custom_components/zeitplan/www"
@@ -68,9 +68,10 @@ def test_automation_condition_badges_cover_calendar_vacation_and_season():
 
 
 
-def test_condition_renderer_runtime_fixtures():
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node.js is required for frontend condition renderer fixtures")
-    script = Path(__file__).with_name("test_condition_renderer.js")
-    subprocess.run([node, str(script)], check=True, capture_output=True, text=True)
+class ConditionRendererRuntimeTests(unittest.TestCase):
+    def test_condition_renderer_runtime_fixtures(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is required for frontend condition renderer fixtures")
+        script = Path(__file__).with_name("test_condition_renderer.js")
+        subprocess.run([node, str(script)], check=True, capture_output=True, text=True)
