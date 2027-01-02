@@ -1150,16 +1150,17 @@ class ZeitplanCard extends HTMLElement {
     return this.t('condition.advanced');
   }
   conditionBadgesForAutomation(automation) {
-    const conds=Array.isArray(automation?.conditions)?automation.conditions:[];
-    if(!conds.length) return '';
     const types=new Set();
-    conds.forEach(c=>{
-      const t=c.condition||c.type||'';
+    const visit=node=>{
+      if(!node||typeof node!=='object') return;
+      if(node.operator==='and'||node.operator==='or') { (node.children||[]).forEach(visit); return; }
+      const t=node.type||node.condition||'';
       if(t==='state'||t==='numeric_state'||t==='template'||t==='binary') types.add('external');
       else if(t==='zone'||t==='home'||t==='away') types.add('presence');
       else if(t==='time'||t==='sun') types.add('time');
-      else types.add('external');
-    });
+      if(Array.isArray(node.conditions)) node.conditions.forEach(visit);
+    };
+    visit(automation?.conditions);
     const map=[['presence','🏠',this.t('badge.presence')],['time','🕐','Zeitfenster'],['external','🔗',this.t('badge.binary')]];
     return map.filter(([k])=>types.has(k)).map(([,icon,label])=>'<span class="zp-condition-badge" title="'+label+'" aria-label="'+label+'"><span aria-hidden="true">'+icon+'</span><span>'+label+'</span></span>').join('');
   }
@@ -3485,9 +3486,9 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
           const targetHtml=target.label_id?this.targetValueHtml({label_id:target.label_id,label_actions:target.label_actions,service:target.service})+labelExceptionHtml(target,entityId):entityIds.length?entityIds.map(id=>this.targetValueHtml({entity_id:id,service:target.service||cfg.service||'',service_data:target.service_data||cfg.service_data||{},value_label:target.value_label})).join(''):'<div class="used-event-action-fallback">'+esc(target.service||cfg.service||action.type||'Aktion')+'</div>';
           return '<div class="used-event-action-card"><span class="used-event-step">'+(index+1)+'</span><div class="used-event-action-content"><small>AKTION</small>'+targetHtml+(cfg.continue_on_error?'<span class="used-event-action-note">Bei Fehlern fortfahren</span>':'')+'</div></div>';
         }).join('');
-        const haCondListA=Array.isArray(automation.conditions)?automation.conditions:(automation.conditions?[automation.conditions]:[]);
-        const conditionTypeLabelsA={state:'Zustand',numeric_state:'Zahlenwert',template:'Template',zone:'Zone',home:'Zuhause',away:'Abwesend',time:'Zeitfenster',sun:'Sonnenstand',binary:'Binärsensor'};
-        const conditionCards=haCondListA.length?haCondListA.map((c,ci)=>{const t=c.condition||c.type||'?';const lbl=conditionTypeLabelsA[t]||t;const ent=c.entity_id?(' · '+this.stateName(c.entity_id)):'';const st=c.state!==undefined?' = '+c.state:'';const ab=c.above!==undefined?' > '+c.above:'';const bl=c.below!==undefined?' < '+c.below:'';return '<div class="used-event-condition-card"><span class="used-event-condition-icon">◇</span><span>'+(ci+1)+'. '+esc(lbl+ent+st+ab+bl)+'</span></div>';}).join(''):'';
+        const conditionRoot=automation.conditions;
+        const conditionText=conditionRoot?this.conditionLabel(conditionRoot):'';
+        const conditionCards=conditionText?'<div class="used-event-condition-card"><span class="used-event-condition-icon">◇</span><span>'+esc(conditionText)+'</span></div>':'';
         const execution=automation.execution||{},window=execution.time_window;
         const executionBits=[window?'Zeitfenster '+window.start+'–'+window.end:'',execution.cooldown_seconds?'Pause '+execution.cooldown_seconds+' s':'',execution.max_runs?'Max. '+execution.max_runs+' / '+(execution.period||'Zeitraum'):''].filter(Boolean);
         const executionHtml=executionBits.length?'<div class="used-event-execution">'+executionBits.map(bit=>'<span>'+esc(bit)+'</span>').join('')+'</div>':'';
