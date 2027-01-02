@@ -65,7 +65,7 @@ assert.match(nested,/dauer > 0 and dauer <= 18000/);
 assert.match(host.conditionLabel({type:'binary',entity_id:'input_boolean.waschmaschine_laeuft',state:'off'}),/muss ausgeschaltet sein/);
 assert.match(host.conditionLabel({type:'numeric_state',entity_id:'sensor.tasmota_energy_power_4',equal:0}),/gleich 0/);
 assert.match(host.conditionLabel({type:'calendar',calendar_entity_id:'calendar.family',calendar_match:'title',calendar_title:'Urlaub',invert:true}),/Kein Termin „Urlaub“ im Kalender calendar.family/);
-assert.match(host.conditionLabel({type:'season',season:{start_anchor:'fixed',start_date:'04-01',end_anchor:'easter_monday',end_offset_days:2}}),/01.04. bis Ostermontag \+2 Tage/);
+assert.match(host.conditionLabel({type:'season',season:{start_anchor:'fixed',start_date:'04-01',end_anchor:'easter_monday',end_offset_days:2}}),/01.04 bis Ostermontag \+2 Tage/);
 const badges=host.conditionBadgesForAutomation({conditions:{operator:'and',children:[
  {type:'calendar',calendar_entity_id:'calendar.family'},
  {type:'vacation',vacation_mode:'outside'},
