@@ -1013,8 +1013,8 @@ class ZeitplanCard extends HTMLElement {
       return '<div class="execution-row"><b>'+esc((index+1)+'. '+(action.type==='service'?'Aktion':action.type))+'</b>'+(target?this.targetValueHtml(target):'<small>'+esc(action.type)+'</small>')+(config.continue_on_error?'<small>Bei Fehlern fortfahren</small>':'')+'</div>';
     }).join('');
     const conditionRoot=automation.conditions;
-    const conditionNodes=Array.isArray(conditionRoot)?conditionRoot:(conditionRoot?[conditionRoot]:[]);
-    const conditions=conditionNodes.length?conditionNodes.map((node,index)=>conditionNodes.length>1?(index+1)+'. '+this.conditionLabel(node):this.conditionLabel(node)).join('; '):'Keine zusätzlichen Bedingungen';
+    const conditionText=conditionRoot?this.conditionLabel(conditionRoot):'';
+    const conditionCard=conditionText?'<div class="used-event-condition-card"><span class="used-event-condition-icon" aria-hidden="true">◇</span><span>'+esc(conditionText)+'</span></div>':'<p class="used-event-empty">Keine zusätzlichen Bedingungen</p>';
     const execution=automation.execution||{},window=execution.time_window;
     const executionRows=[
       window?'<p><b>Ausführungszeit:</b><br>'+esc(window.start)+' – '+esc(window.end)+'</p>':'<p><b>Ausführungszeit:</b><br>Ganztägig innerhalb der konfigurierten Wochentage</p>',
@@ -1025,7 +1025,7 @@ class ZeitplanCard extends HTMLElement {
     const occurrenceDate=selectedDate||this.calendarKey(start),occurrenceDay=this.calendarDate(occurrenceDate),excluded=(automation.excluded_dates||[]).includes(occurrenceDate),dateLabel=occurrenceDay.toLocaleDateString(this.getLocale(),{weekday:'long',day:'2-digit',month:'long',year:'numeric'}),p=this._accessPermissions||{};
     const detailActions=(p.canToggle?'<button id="detail-toggle">'+(automation.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+(p.canCreate?'<button id="detail-copy">Kopieren</button>':'')+(p.canEdit?'<button id="detail-edit">Bearbeiten</button>':'');
     const detailChanges=(p.canEdit?(excluded?'<button id="detail-restore-day">Termin wieder aktivieren</button>':'<button id="detail-delete-day" class="danger">Termin aussetzen</button>'):'')+(p.canDelete?'<button id="detail-delete-series" class="danger">Automation löschen</button>':'');
-    d.innerHTML='<div class="detail-head"><div><h3>'+esc(automation.name||period.name)+'</h3><span class="muted">'+(automation.enabled?'● Aktiv':'○ Deaktiviert')+' · '+type+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Dieser Termin:</b><br>'+esc(dateLabel)+(period.all_day?' · Ganztägig':' · '+esc(fmt(start))+' – '+esc(fmt(end)))+(excluded?' · <b>'+this.t('detail.skipped')+'</b>':'')+'</p><b>Auslöser</b>'+(triggerRows||'<p class="muted">Keine Auslöser konfiguriert.</p>')+'<p><b>'+this.t('detail.conditions')+'</b><br>'+esc(conditions)+'</p><b>Aktionen</b>'+(actionRows||'<p class="muted">Keine Aktionen konfiguriert.</p>')+executionRows+(period.condition_snapshot?'<p class="muted-note">Dynamische Bedingungen werden mit dem aktuellen Zustand ausgewertet und bei der tatsächlichen Ausführung erneut geprüft.</p>':'')+'</div>'+(detailActions?'<div class="actions detail-actions">'+detailActions+'</div>':'')+(detailChanges?'<div class="detail-delete">'+detailChanges+'</div>':'');
+    d.innerHTML='<div class="detail-head"><div><h3>'+esc(automation.name||period.name)+'</h3><span class="muted">'+(automation.enabled?'● Aktiv':'○ Deaktiviert')+' · '+type+'</span></div><button id="detail-close" aria-label="'+this.t('common.close')+'">✕</button></div><div class="detail-info"><p><b>Dieser Termin:</b><br>'+esc(dateLabel)+(period.all_day?' · Ganztägig':' · '+esc(fmt(start))+' – '+esc(fmt(end)))+(excluded?' · <b>'+this.t('detail.skipped')+'</b>':'')+'</p><b>Auslöser</b>'+(triggerRows||'<p class="muted">Keine Auslöser konfiguriert.</p>')+'<section class="used-event-section"><h5><span>◇</span>'+esc(this.t('detail.conditions'))+'</h5><div class="used-event-condition-list">'+conditionCard+'</div></section><b>Aktionen</b>'+(actionRows||'<p class="muted">Keine Aktionen konfiguriert.</p>')+executionRows+(period.condition_snapshot?'<p class="muted-note">Dynamische Bedingungen werden mit dem aktuellen Zustand ausgewertet und bei der tatsächlichen Ausführung erneut geprüft.</p>':'')+'</div>'+(detailActions?'<div class="actions detail-actions">'+detailActions+'</div>':'')+(detailChanges?'<div class="detail-delete">'+detailChanges+'</div>':'');
     if(!d.open)d.showModal();
     d.querySelector('#detail-close').onclick=()=>d.close();
     const detailToggle=d.querySelector('#detail-toggle');if(detailToggle)detailToggle.onclick=async()=>{try{await this.ws({type:'zeitplan/automation/toggle',automation_id:automation.id,enabled:!automation.enabled});d.close();await this.refresh();}catch(e){alert(this.t('error.toggle',{error:e.message}));}};
@@ -1134,47 +1134,97 @@ class ZeitplanCard extends HTMLElement {
   }
   conditionLabel(node) {
     if(!node) return this.t('condition.none');
+    if(Array.isArray(node)) return node.map(child=>this.conditionLabel(child)).filter(Boolean).join('; ')||this.t('condition.none');
+    if(typeof node!=='object') return this.t('condition.advanced');
     const info=this.presenceConditionInfo(node);
     if(info) {
       const names=info.entityIds.map(id=>this.stateName(id)).join(', ');
-      const label=this.t(info.mode==='any_home'?'condition.any_home':info.mode==='all_home'?'condition.all_home':'condition.none_home',{names});
-      return label;
+      return this.t(info.mode==='any_home'?'condition.any_home':info.mode==='all_home'?'condition.all_home':'condition.none_home',{names});
     }
-    const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:null);
-    if(operator==='and'||operator==='or') return this.t(operator==='and'?'condition.and':'condition.or',{conditions:(node.children||node.conditions||[]).map(child=>this.conditionLabel(child)).join('; ')});
+    const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:['and','or'].includes(node.type)?node.type:null);
+    const children=Array.isArray(node.children)?node.children:Array.isArray(node.conditions)?node.conditions:[];
+    if(operator==='and'||operator==='or') {
+      const labels=children.map(child=>this.conditionLabel(child)).filter(Boolean);
+      return labels.length?this.t(operator==='and'?'condition.and':'condition.or',{conditions:labels.join('; ')}):this.t('condition.advanced');
+    }
     const type=node.type||node.condition||'';
     if(type==='home'||type==='away') return this.stateName(node.entity_id)+' '+(type==='home'?this.t('condition.home'):this.t('condition.away'));
-    if(type==='zone') { const zones=Array.isArray(node.zone_entity_ids)&&node.zone_entity_ids.length?node.zone_entity_ids:[node.zone_entity_id].filter(Boolean); return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.zone_not':'condition.zone_any',{zones:zones.map(id=>this.stateName(id)).join(', ')}); }
-    if(type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+node.state;
-    if(type==='numeric_state') return this.stateName(node.entity_id)+' '+(node.above!==undefined?'über '+node.above:'')+(node.below!==undefined?' unter '+node.below:'');
+    if(type==='zone') {
+      const zones=Array.isArray(node.zone_entity_ids)&&node.zone_entity_ids.length?node.zone_entity_ids:[node.zone_entity_id].filter(Boolean);
+      return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.zone_not':'condition.zone_any',{zones:zones.map(id=>this.stateName(id)).join(', ')});
+    }
+    if(type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+(node.state??this.t('condition.advanced'));
+    if(type==='numeric_state') {
+      const bounds=[];
+      if(node.above!==undefined) bounds.push('über '+node.above);
+      if(node.below!==undefined) bounds.push('unter '+node.below);
+      if(node.equal!==undefined) bounds.push('gleich '+node.equal);
+      return this.stateName(node.entity_id)+' '+(bounds.join(' und ')||this.t('condition.advanced'));
+    }
     if(type==='template') return 'Template: '+(node.value_template||node.template||this.t('condition.advanced'));
-    if(type==='time') return 'Zeitfenster '+(node.after||'')+(node.before?' – '+node.before:'');
-    if(type==='sun') return 'Sonnenstand '+(node.after||node.before||this.t('condition.advanced'));
+    if(type==='time') {
+      const detail=(node.after?'ab '+node.after:'')+(node.before?(node.after?' · ':'')+'bis '+node.before:'');
+      return detail?'Zeitfenster '+detail:this.t('condition.advanced');
+    }
+    if(type==='sun') {
+      const detail=(node.after?'nach '+node.after:'')+(node.before?(node.after?' · ':'')+'vor '+node.before:'');
+      return detail?'Sonnenstand '+detail:this.t('condition.advanced');
+    }
     if(type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' (zum Ausführungszeitpunkt)';
     if(type==='vacation') return node.vacation_mode==='outside'?this.t('editor.only_outside_vacation'):this.t('editor.only_during_vacation');
-    if(type==='binary') return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.binary_not':'condition.binary_yes');
+    if(type==='binary') {
+      const inverted=!!node.invert||node.state==='off';
+      return this.stateName(node.entity_id)+' '+this.t(inverted?'condition.binary_not':'condition.binary_yes');
+    }
+    if(type==='season') {
+      const season=node.season||{};
+      const days=this.data?.season_days||[];
+      const endpoint=side=>{
+        const anchor=season[side+'_anchor'];
+        if(anchor==='fixed') {
+          const value=season[side+'_date'];
+          return value?String(value).split('-').reverse().join('.'):this.t('condition.advanced');
+        }
+        const name=days.find(day=>day.id===anchor)?.name||anchor||this.t('condition.advanced');
+        const offset=Number(season[side+'_offset_days']||0);
+        return name+(offset?(offset>0?' +':' ')+offset+' Tage':'');
+      };
+      return 'Saisonzeitraum '+endpoint('start')+' bis '+endpoint('end')+((node.invert||season.invert)?' · außerhalb des Zeitraums':' · innerhalb des Zeitraums');
+    }
     return this.t('condition.advanced');
   }
+
   conditionBadgesForAutomation(automation) {
     const types=new Set();
     const visit=node=>{
       if(!node||typeof node!=='object') return;
       if(Array.isArray(node)) { node.forEach(visit); return; }
-      const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:null);
+      const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:['and','or'].includes(node.type)?node.type:null);
       if(operator==='and'||operator==='or') {
-        (node.children||node.conditions||[]).forEach(visit);
+        (Array.isArray(node.children)?node.children:Array.isArray(node.conditions)?node.conditions:[]).forEach(visit);
         return;
       }
-      const t=node.type||node.condition||'';
-      if(t==='state'||t==='numeric_state'||t==='template'||t==='binary') types.add('external');
-      else if(t==='zone'||t==='home'||t==='away') types.add('presence');
-      else if(t==='time'||t==='sun') types.add('time');
-      (node.children||node.conditions||[]).forEach(visit);
+      const type=node.type||node.condition||'';
+      if(['state','numeric_state','template','binary'].includes(type)) types.add('external');
+      else if(['zone','home','away'].includes(type)) types.add('presence');
+      else if(type==='time'||type==='sun') types.add('time');
+      else if(type==='calendar') types.add('calendar');
+      else if(type==='vacation') types.add('vacation');
+      else if(type==='season') types.add('season');
+      (Array.isArray(node.children)?node.children:Array.isArray(node.conditions)?node.conditions:[]).forEach(visit);
     };
     visit(automation?.conditions);
-    const map=[['presence','🏠',this.t('badge.presence')],['time','🕐','Zeitfenster'],['external','🔗',this.t('badge.binary')]];
-    return map.filter(([k])=>types.has(k)).map(([,icon,label])=>'<span class="zp-condition-badge" title="'+label+'" aria-label="'+label+'"><span aria-hidden="true">'+icon+'</span><span>'+label+'</span></span>').join('');
+    const map=[
+      ['presence','🏠',this.t('badge.presence')],
+      ['time','🕐','Zeitfenster'],
+      ['external','🔗',this.t('badge.binary')],
+      ['calendar','📅',this.t('badge.calendar')],
+      ['vacation','🧳',this.t('badge.vacation')],
+      ['season','🌿',this.t('badge.season')]
+    ];
+    return map.filter(([key])=>types.has(key)).map(([,icon,label])=>'<span class="zp-condition-badge" title="'+label+'" aria-label="'+label+'"><span aria-hidden="true">'+icon+'</span><span>'+label+'</span></span>').join('');
   }
+
   conditionBadges(schedule) {
     const types=new Set();
     const visit=node=>{
