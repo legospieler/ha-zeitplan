@@ -3263,14 +3263,24 @@ class ZeitplanAccessCard extends HTMLElement {
   }
 }
 
-class ZeitplanRolesCard extends ZeitplanAccessCard {}
+class ZeitplanRolesCard extends ZeitplanAccessCard {
+  static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
+  static getStubConfig() { return {title:'Zeitplan – Verwaltung – Rollen und Benutzer'}; }
+  setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Verwaltung – Rollen und Benutzer'}); }
+}
 if(!customElements.get('zeitplan-roles-card'))customElements.define('zeitplan-roles-card',ZeitplanRolesCard);
 class ZeitplanGroupsCard extends ZeitplanAccessCard {
+  static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
+  static getStubConfig() { return {title:'Zeitplan – Verwaltung – Gruppen'}; }
+  setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Verwaltung – Gruppen'}); }
   render(){ this.renderGroups(); }
 }
 if(!customElements.get('zeitplan-groups-card'))customElements.define('zeitplan-groups-card',ZeitplanGroupsCard);
 
 class ZeitplanSeasonCard extends ZeitplanCard {
+  static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
+  static getStubConfig() { return {title:'Zeitplan – Verwaltung – Saisonale Tage'}; }
+  setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Verwaltung – Saisonale Tage'}); }
   async refresh() {
     try {
       this.data=await this.ws({type:"zeitplan/list"});
@@ -3303,9 +3313,10 @@ class ZeitplanSeasonCard extends ZeitplanCard {
 }
 if(!customElements.get('zeitplan-season-card'))customElements.define('zeitplan-season-card',ZeitplanSeasonCard);
 
-class ZeitplanCalendarCard extends ZeitplanCard { static getStubConfig() { return {title:'Zeitplan – Kalender',grid_options:{columns:'full'}}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Kalender',card_view:'calendar'}); } }
+class ZeitplanCalendarCard extends ZeitplanCard { static getConfigElement() { return document.createElement('zeitplan-card-editor'); } static getStubConfig() { return {title:'Zeitplan – Kalender',grid_options:{columns:'full'}}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Kalender',card_view:'calendar'}); } }
 
 class ZeitplanEntitiesCard extends ZeitplanCard {
+  static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
   static getStubConfig() { return {title:'Zeitplan – Übersicht – Verwendete Entitäten'}; }
   setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Verwendete Entitäten',card_view:'entities'}); }
   async refresh() {
@@ -3496,8 +3507,8 @@ class ZeitplanEntitiesCard extends ZeitplanCard {
 }
 if(!customElements.get('zeitplan-entities-card'))customElements.define('zeitplan-entities-card',ZeitplanEntitiesCard);
 
-class ZeitplanSchedulesCard extends ZeitplanCard { static getStubConfig() { return {title:'Zeitplan – Übersicht – Alle Zeitpläne'}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Alle Zeitpläne',card_view:'schedules'}); } }
-class ZeitplanHistoryCard extends ZeitplanCard { static getStubConfig() { return {title:'Zeitplan – Übersicht – Ausführungsprotokoll'}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Ausführungsprotokoll',card_view:'history'}); } }
+class ZeitplanSchedulesCard extends ZeitplanCard { static getConfigElement() { return document.createElement('zeitplan-card-editor'); } static getStubConfig() { return {title:'Zeitplan – Übersicht – Alle Zeitpläne'}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Alle Zeitpläne',card_view:'schedules'}); } }
+class ZeitplanHistoryCard extends ZeitplanCard { static getConfigElement() { return document.createElement('zeitplan-card-editor'); } static getStubConfig() { return {title:'Zeitplan – Übersicht – Ausführungsprotokoll'}; } setConfig(config) { super.setConfig({...config,title:config?.title||'Zeitplan – Übersicht – Ausführungsprotokoll',card_view:'history'}); } }
 if(!customElements.get('zeitplan-calendar-card'))customElements.define('zeitplan-calendar-card',ZeitplanCalendarCard);
 if(!customElements.get('zeitplan-schedules-card'))customElements.define('zeitplan-schedules-card',ZeitplanSchedulesCard);
 if(!customElements.get('zeitplan-history-card'))customElements.define('zeitplan-history-card',ZeitplanHistoryCard);
@@ -3543,7 +3554,7 @@ if(!customElements.get('zeitplan-card-editor'))customElements.define('zeitplan-c
 
 class ZeitplanAutomationsCard extends ZeitplanCard {
   static getConfigElement() { return document.createElement('zeitplan-card-editor'); }
-  static getStubConfig() { return {title:'Automationen'}; }
+  static getStubConfig() { return {title:'Zeitplan – Automationen'}; }
   async refresh() {
     try {
       const result=await Promise.all([this.ws({type:'zeitplan/list'}),this.ws({type:'zeitplan/automation/list'})]);
@@ -3626,6 +3637,4 @@ window.customCards.push({type:'zeitplan-roles-card',name:'Zeitplan – Verwaltun
 window.customCards.push({type:'zeitplan-groups-card',name:'Zeitplan – Verwaltung – Gruppen',description:'Verwaltung: erstellt Gruppen und ordnet Home-Assistant-Entitäten zu.'});
 
 
-if(!customElements.get('zeitplan-automations-card'))customElements.define('zeitplan-automations-card',ZeitplanAutomationsCard);
-window.customCards=window.customCards||[];
-window.customCards.push({type:'zeitplan-automations-card',name:'ZeitPlan – Automationen',description:'Gemeinsame Verwaltung zeitgesteuerter und ereignisbasierter Automationen mit Editor.'});
+window.customCards.push({type:'zeitplan-automations-card',name:'Zeitplan – Automationen',description:'Gemeinsame Verwaltung zeitgesteuerter und ereignisbasierter Automationen mit Editor.'});
