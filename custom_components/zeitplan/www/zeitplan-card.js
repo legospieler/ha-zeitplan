@@ -1162,8 +1162,14 @@ class ZeitplanCard extends HTMLElement {
       return this.stateName(node.entity_id)+' '+(bounds.join(' und ')||this.t('condition.advanced'));
     }
     if(type==='template') return 'Template: '+(node.value_template||node.template||this.t('condition.advanced'));
-    if(type==='time') return 'Zeitfenster '+(node.after?'ab '+node.after:'')+(node.before?(node.after?' · ':'')+'bis '+node.before:'')||this.t('condition.advanced');
-    if(type==='sun') return 'Sonnenstand '+(node.after?'nach '+node.after:'')+(node.before?(node.after?' · ':'')+'vor '+node.before:'')||this.t('condition.advanced');
+    if(type==='time') {
+      const detail=(node.after?'ab '+node.after:'')+(node.before?(node.after?' · ':'')+'bis '+node.before:'');
+      return detail?'Zeitfenster '+detail:this.t('condition.advanced');
+    }
+    if(type==='sun') {
+      const detail=(node.after?'nach '+node.after:'')+(node.before?(node.after?' · ':'')+'vor '+node.before:'');
+      return detail?'Sonnenstand '+detail:this.t('condition.advanced');
+    }
     if(type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' (zum Ausführungszeitpunkt)';
     if(type==='vacation') return node.vacation_mode==='outside'?this.t('editor.only_outside_vacation'):this.t('editor.only_during_vacation');
     if(type==='binary') {
