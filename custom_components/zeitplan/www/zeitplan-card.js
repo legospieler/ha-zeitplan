@@ -1140,13 +1140,19 @@ class ZeitplanCard extends HTMLElement {
       const label=this.t(info.mode==='any_home'?'condition.any_home':info.mode==='all_home'?'condition.all_home':'condition.none_home',{names});
       return label;
     }
-    if(node.operator==='and'||node.operator==='or') return this.t(node.operator==='and'?'condition.and':'condition.or',{conditions:(node.children||[]).map(child=>this.conditionLabel(child)).join('; ')});
-    if(node.type==='home'||node.type==='away') return this.stateName(node.entity_id)+' '+(node.type==='home'?this.t('condition.home'):this.t('condition.away'));
-    if(node.type==='zone') { const zones=Array.isArray(node.zone_entity_ids)&&node.zone_entity_ids.length?node.zone_entity_ids:[node.zone_entity_id].filter(Boolean); return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.zone_not':'condition.zone_any',{zones:zones.map(id=>this.stateName(id)).join(', ')}); }
-    if(node.type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+node.state;
-    if(node.type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' (zum Ausführungszeitpunkt)';
-    if(node.type==='vacation') return node.vacation_mode==='outside'?this.t('editor.only_outside_vacation'):this.t('editor.only_during_vacation');
-    if(node.type==='binary') return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.binary_not':'condition.binary_yes');
+    const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:null);
+    if(operator==='and'||operator==='or') return this.t(operator==='and'?'condition.and':'condition.or',{conditions:(node.children||node.conditions||[]).map(child=>this.conditionLabel(child)).join('; ')});
+    const type=node.type||node.condition||'';
+    if(type==='home'||type==='away') return this.stateName(node.entity_id)+' '+(type==='home'?this.t('condition.home'):this.t('condition.away'));
+    if(type==='zone') { const zones=Array.isArray(node.zone_entity_ids)&&node.zone_entity_ids.length?node.zone_entity_ids:[node.zone_entity_id].filter(Boolean); return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.zone_not':'condition.zone_any',{zones:zones.map(id=>this.stateName(id)).join(', ')}); }
+    if(type==='state') return this.stateName(node.entity_id)+' hat den Zustand '+node.state;
+    if(type==='numeric_state') return this.stateName(node.entity_id)+' '+(node.above!==undefined?'über '+node.above:'')+(node.below!==undefined?' unter '+node.below:'');
+    if(type==='template') return 'Template: '+(node.value_template||node.template||this.t('condition.advanced'));
+    if(type==='time') return 'Zeitfenster '+(node.after||'')+(node.before?' – '+node.before:'');
+    if(type==='sun') return 'Sonnenstand '+(node.after||node.before||this.t('condition.advanced'));
+    if(type==='calendar') return (node.invert?'Kein ':'')+(node.calendar_match==='title'?'Termin „'+node.calendar_title+'“':'Termin')+' im Kalender '+this.stateName(node.calendar_entity_id)+' (zum Ausführungszeitpunkt)';
+    if(type==='vacation') return node.vacation_mode==='outside'?this.t('editor.only_outside_vacation'):this.t('editor.only_during_vacation');
+    if(type==='binary') return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.binary_not':'condition.binary_yes');
     return this.t('condition.advanced');
   }
   conditionBadgesForAutomation(automation) {
