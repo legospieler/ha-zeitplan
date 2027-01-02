@@ -1012,9 +1012,9 @@ class ZeitplanCard extends HTMLElement {
       const config=action.config||{},target=config.target||(config.entity_id?{entity_id:config.entity_id,service:(config.domain||'homeassistant')+'.'+(config.service||'turn_on'),service_data:config.service_data||{}}:null);
       return '<div class="execution-row"><b>'+esc((index+1)+'. '+(action.type==='service'?'Aktion':action.type))+'</b>'+(target?this.targetValueHtml(target):'<small>'+esc(action.type)+'</small>')+(config.continue_on_error?'<small>Bei Fehlern fortfahren</small>':'')+'</div>';
     }).join('');
-    const conditionTypeLabels={state:'Zustand',numeric_state:'Zahlenwert',template:'Template',zone:'Zone',home:'Zuhause',away:'Abwesend',time:'Zeitfenster',sun:'Sonnenstand',binary:'Binärsensor'};
-    const haCondList=Array.isArray(automation.conditions)?automation.conditions:[];
-    const conditions=haCondList.length?haCondList.map((c,i)=>{const t=c.condition||c.type||'?';const label=conditionTypeLabels[t]||t;const entity=c.entity_id?(' · '+this.stateName(c.entity_id)):'';const state=c.state!==undefined?' = '+c.state:'';const above=c.above!==undefined?' > '+c.above:'';const below=c.below!==undefined?' < '+c.below:'';return (i+1)+'. '+label+entity+state+above+below;}).join('; '):'Keine zusätzlichen Bedingungen';
+    const conditionRoot=automation.conditions;
+    const conditionNodes=Array.isArray(conditionRoot)?conditionRoot:(conditionRoot?[conditionRoot]:[]);
+    const conditions=conditionNodes.length?conditionNodes.map((node,index)=>conditionNodes.length>1?(index+1)+'. '+this.conditionLabel(node):this.conditionLabel(node)).join('; '):'Keine zusätzlichen Bedingungen';
     const execution=automation.execution||{},window=execution.time_window;
     const executionRows=[
       window?'<p><b>Ausführungszeit:</b><br>'+esc(window.start)+' – '+esc(window.end)+'</p>':'<p><b>Ausführungszeit:</b><br>Ganztägig innerhalb der konfigurierten Wochentage</p>',
@@ -1159,12 +1159,17 @@ class ZeitplanCard extends HTMLElement {
     const types=new Set();
     const visit=node=>{
       if(!node||typeof node!=='object') return;
-      if(node.operator==='and'||node.operator==='or') { (node.children||[]).forEach(visit); return; }
+      if(Array.isArray(node)) { node.forEach(visit); return; }
+      const operator=node.operator||(['and','or'].includes(node.condition)?node.condition:null);
+      if(operator==='and'||operator==='or') {
+        (node.children||node.conditions||[]).forEach(visit);
+        return;
+      }
       const t=node.type||node.condition||'';
       if(t==='state'||t==='numeric_state'||t==='template'||t==='binary') types.add('external');
       else if(t==='zone'||t==='home'||t==='away') types.add('presence');
       else if(t==='time'||t==='sun') types.add('time');
-      if(Array.isArray(node.conditions)) node.conditions.forEach(visit);
+      (node.children||node.conditions||[]).forEach(visit);
     };
     visit(automation?.conditions);
     const map=[['presence','🏠',this.t('badge.presence')],['time','🕐','Zeitfenster'],['external','🔗',this.t('badge.binary')]];
