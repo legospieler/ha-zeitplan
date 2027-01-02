@@ -1127,7 +1127,7 @@ class UsedEntityLabelExceptionMembershipTests(unittest.TestCase):
 
     def test_multiple_label_actions_only_show_the_matching_label_exception(self):
         start = self.source.index("const actionCards=(automation.actions||[]).map((action,index)=>{")
-        end = self.source.index("const conditionNodes=", start)
+        end = self.source.index("const haCondListA=", start)
         action_renderer = self.source[start:end]
         self.assertIn("labelExceptionHtml(target,entityId)", action_renderer)
         self.assertIn("target.label_id?", action_renderer)
