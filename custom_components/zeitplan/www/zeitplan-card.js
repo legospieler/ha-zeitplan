@@ -965,8 +965,7 @@ class ZeitplanCard extends HTMLElement {
     const executionLabels={'✓':'Ausgeführt','✓!':'Teilweise ausgeführt','!':'Fehler','⊘':'Übersprungen','?':'Ausführungsstatus unbekannt','◷':'Noch nicht ausgeführt'};
     const executionBadge='<span class="cal-status" role="img" aria-label="'+executionLabels[execution]+'" title="'+executionLabels[execution]+'">'+execution+'</span>';
     const owner=event.owner_kind==='automation'?(this.data?.automations||[]).find(a=>a.id===event.schedule_id):(this.data?.schedules||[]).find(s=>s.id===event.schedule_id);
-    const badgeObj=event.owner_kind==='automation'?{condition:owner?.conditions}:owner;
-    const condBadges=owner?this.conditionBadges(badgeObj):'';
+    const condBadges=owner?(event.owner_kind==='automation'?this.conditionBadgesForAutomation(owner):this.conditionBadges(owner)):'';
     const condBadgesHtml=condBadges?'<span class="cal-event-condition-badges">'+condBadges+'</span>':'';
     return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+executionBadge+' '+time+' · '+esc(event.name)+'</b>'+condBadgesHtml+snapshot+'</button>';
   }
@@ -1013,7 +1012,9 @@ class ZeitplanCard extends HTMLElement {
       const config=action.config||{},target=config.target||(config.entity_id?{entity_id:config.entity_id,service:(config.domain||'homeassistant')+'.'+(config.service||'turn_on'),service_data:config.service_data||{}}:null);
       return '<div class="execution-row"><b>'+esc((index+1)+'. '+(action.type==='service'?'Aktion':action.type))+'</b>'+(target?this.targetValueHtml(target):'<small>'+esc(action.type)+'</small>')+(config.continue_on_error?'<small>Bei Fehlern fortfahren</small>':'')+'</div>';
     }).join('');
-    const conditions=automation.conditions?this.conditionLabel(automation.conditions):'Keine zusätzlichen Bedingungen';
+    const conditionTypeLabels={state:'Zustand',numeric_state:'Zahlenwert',template:'Template',zone:'Zone',home:'Zuhause',away:'Abwesend',time:'Zeitfenster',sun:'Sonnenstand',binary:'Binärsensor'};
+    const haCondList=Array.isArray(automation.conditions)?automation.conditions:[];
+    const conditions=haCondList.length?haCondList.map((c,i)=>{const t=c.condition||c.type||'?';const label=conditionTypeLabels[t]||t;const entity=c.entity_id?(' · '+this.stateName(c.entity_id)):'';const state=c.state!==undefined?' = '+c.state:'';const above=c.above!==undefined?' > '+c.above:'';const below=c.below!==undefined?' < '+c.below:'';return (i+1)+'. '+label+entity+state+above+below;}).join('; '):'Keine zusätzlichen Bedingungen';
     const execution=automation.execution||{},window=execution.time_window;
     const executionRows=[
       window?'<p><b>Ausführungszeit:</b><br>'+esc(window.start)+' – '+esc(window.end)+'</p>':'<p><b>Ausführungszeit:</b><br>Ganztägig innerhalb der konfigurierten Wochentage</p>',
@@ -1147,6 +1148,20 @@ class ZeitplanCard extends HTMLElement {
     if(node.type==='vacation') return node.vacation_mode==='outside'?this.t('editor.only_outside_vacation'):this.t('editor.only_during_vacation');
     if(node.type==='binary') return this.stateName(node.entity_id)+' '+this.t(node.invert?'condition.binary_not':'condition.binary_yes');
     return this.t('condition.advanced');
+  }
+  conditionBadgesForAutomation(automation) {
+    const conds=Array.isArray(automation?.conditions)?automation.conditions:[];
+    if(!conds.length) return '';
+    const types=new Set();
+    conds.forEach(c=>{
+      const t=c.condition||c.type||'';
+      if(t==='state'||t==='numeric_state'||t==='template'||t==='binary') types.add('external');
+      else if(t==='zone'||t==='home'||t==='away') types.add('presence');
+      else if(t==='time'||t==='sun') types.add('time');
+      else types.add('external');
+    });
+    const map=[['presence','🏠',this.t('badge.presence')],['time','🕐','Zeitfenster'],['external','🔗',this.t('badge.binary')]];
+    return map.filter(([k])=>types.has(k)).map(([,icon,label])=>'<span class="zp-condition-badge" title="'+label+'" aria-label="'+label+'"><span aria-hidden="true">'+icon+'</span><span>'+label+'</span></span>').join('');
   }
   conditionBadges(schedule) {
     const types=new Set();
