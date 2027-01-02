@@ -3556,12 +3556,47 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
   }
   renderAutomations() {
     const schedules=this.data?.schedules||[], automations=this.automations||[];
-    const scheduleRows=schedules.map(item=>'<article class="zp-automation-row"><div><b>'+esc(item.name)+'</b><small>'+esc(this.t('automation.time_schedule'))+' · '+esc(item.time||item.time_type||'')+'</small></div><button data-edit-schedule="'+esc(item.id)+'">'+esc(this.t('automation.edit'))+'</button></article>').join('');
+    const p=this._accessPermissions||{};
+
+    // ── Zeitgesteuerte Automationen: Akkordeon wie scheduleHtml() ──
+    const scheduleRows=schedules.map(s=>{
+      const timeIcon=s.time_type==='fixed'?'◷':s.time_type==='sunset'?'☾':'☀';
+      const timeLabel=s.time_type==='fixed'?this.t('editor.time'):s.time_type==='sunset'?this.t('schedule.sunset'):this.t('schedule.sunrise');
+      const timeValue=s.time_type==='fixed'?(s.time||'—'):(timeLabel+' '+(Number(s.offset)>0?'+':'')+(s.offset||0)+' Min.');
+      const weekdayIndexes=Array.isArray(s.weekdays)?s.weekdays:[];
+      const repeatLabel=this.t('schedule.repeat',{count:s.interval_weeks||1});
+      const annualSeasonDay=(this.data?.season_days||[]).find(d=>d.id===s.season_day_id);
+      const annualPreview=(this.data?.season_preview||[]).find(d=>d.id===s.season_day_id);
+      const annualDisplay=s.annual_mode==='fixed'&&s.annual_date?s.annual_date.split('-').reverse().join('.'):annualSeasonDay?.name||s.season_day_id||this.t('schedule.annual');
+      const weekdayHtml=s.repeat_type==='once'
+        ?'<div class="zp-weekdays zp-once"><span class="zp-once-date">▣ '+esc(s.start_date||this.t('schedule.open_date'))+'</span></div>'
+        :s.repeat_type==='annual'
+          ?'<div class="zp-weekdays zp-once"><span class="zp-once-date">↻ '+esc(annualDisplay)+'</span></div><span class="zp-repeat-label">'+esc(this.t('schedule.annual'))+(s.annual_mode==='fixed'?'':annualPreview?.date?' · '+esc(annualPreview.date):'')+'</span>'
+          :'<div class="zp-weekdays">'+this.weekdayShortLabels().map((day,i)=>'<span class="zp-weekday'+(weekdayIndexes.includes(i)?' active':'')+'" >'+day+'</span>').join('')+'</div><span class="zp-repeat-label">'+esc(repeatLabel)+'</span>';
+      const next=(this.data?.upcoming||[]).find(e=>e.schedule_id===s.id);
+      const nextHtml=next?'<div class="muted-note">⏭ '+esc(new Date(next.at).toLocaleString(this.getLocale()))+'</div>':'';
+      const targets=(s.targets||[]);
+      const targetsHtml=targets.length?'<div class="targets">'+targets.map(t=>'<div class="target">'+this.targetValueHtml(t)+'</div>').join('')+'</div>':'';
+      const conditionBadges=this.conditionBadges(s);
+      const actions=(p.canToggle?'<button class="toggle" data-toggle-schedule="'+esc(s.id)+'">'+(s.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+(p.canEdit?'<button data-edit-schedule="'+esc(s.id)+'">'+esc(this.t('automation.edit'))+'</button>':'')+(p.canDelete?'<button class="danger" data-delete-schedule="'+esc(s.id)+'">'+esc(this.t('automation.delete'))+'</button>':'');
+      const content='<section class="item" data-id="'+esc(s.id)+'"><div class="head"><span class="name">'+esc(s.name)+'</span><span class="muted">'+(s.enabled?'● Aktiv':'○ Deaktiviert')+'</span></div><div class="zp-schedule-meta"><div class="zp-schedule-time"><span class="zp-time-icon" aria-hidden="true">'+timeIcon+'</span><span class="zp-time-copy"><small>'+esc(timeLabel)+'</small><b>'+esc(timeValue)+'</b></span></div><div class="zp-schedule-repeat">'+weekdayHtml+'</div></div>'+targetsHtml+(conditionBadges?'<div class="zp-condition-icons">'+conditionBadges+'</div>':'')+nextHtml+(actions?'<div class="actions">'+actions+'</div>':'')+'</section>';
+      const iconBadges=conditionBadges?'<span class="zp-accordion-condition-icons">'+conditionBadges+'</span>':'';
+      return '<details class="zp-schedule-accordion" data-disclosure-key="sched:'+esc(s.id)+'"><summary><span class="zp-accordion-title">'+esc(s.name)+'</span><span class="zp-accordion-meta">'+(s.enabled?'● Aktiv':'○ Deaktiviert')+'</span>'+iconBadges+'<span class="zp-accordion-chevron" aria-hidden="true">⌄</span></summary><div class="zp-schedule-accordion-content">'+content+'</div></details>';
+    }).join('');
+
+    // ── Ereignis-Automationen: kompaktes Akkordeon mit Auslöser, Ziele, Status ──
     const eventRows=automations.map(item=>{
       const trigger=(item.triggers||[])[0]||{},c=trigger.config||{};
-      const labels={state:this.t('automation.trigger_state'),numeric_state:this.t('automation.trigger_sensor'),presence:this.t('automation.trigger_presence')};
-      const detail=trigger.type==='state'?(c.entity_id+' · '+(c.from||'*')+' → '+(c.to||'*')):trigger.type==='numeric_state'?(c.entity_id+' · '+(c.above!==undefined?'>'+c.above:'<'+c.below)):trigger.type==='presence'?(c.entity_id+' · '+c.event):trigger.type;
-      const p=this._accessPermissions||{};return '<article class="zp-automation-row"><div><b>'+esc(item.name)+'</b><small>'+esc(labels[trigger.type]||trigger.type)+' · '+esc(detail)+' · '+esc(item.enabled?this.t('status.active'):this.t('status.disabled'))+'</small></div><div class="zp-automation-actions">'+(p.canToggle?'<button data-toggle-automation="'+esc(item.id)+'" data-enabled="'+(item.enabled?'1':'0')+'">'+(item.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+'<button data-edit-automation="'+esc(item.id)+'">'+esc(this.t('automation.edit'))+'</button>'+( p.canDelete?'<button class="danger" data-delete-automation="'+esc(item.id)+'">'+esc(this.t('automation.delete'))+'</button>':'')+'</div></article>';
+      const triggerLabels={state:this.t('automation.trigger_state'),numeric_state:this.t('automation.trigger_sensor'),presence:this.t('automation.trigger_presence')};
+      const triggerIcon={state:'🔗',numeric_state:'📊',presence:'🏠'}[trigger.type]||'⚡';
+      const triggerDetail=trigger.type==='state'?(c.entity_id+' · '+(c.from||'*')+' → '+(c.to||'*')):trigger.type==='numeric_state'?(c.entity_id+' · '+(c.above!==undefined?'>'+c.above:'<'+c.below)):trigger.type==='presence'?(c.entity_id+' · '+c.event):trigger.type;
+      const targets=(item.targets||[]);
+      const targetsHtml=targets.length?'<div class="targets">'+targets.map(t=>'<div class="target">'+this.targetValueHtml(t)+'</div>').join('')+'</div>':'';
+      const conditionBadges=this.conditionBadges(item);
+      const actions=(p.canToggle?'<button data-toggle-automation="'+esc(item.id)+'">'+(item.enabled?this.t('schedule.disable'):this.t('schedule.enable'))+'</button>':'')+(p.canEdit?'<button data-edit-automation="'+esc(item.id)+'">'+esc(this.t('automation.edit'))+'</button>':'')+(p.canDelete?'<button class="danger" data-delete-automation="'+esc(item.id)+'">'+esc(this.t('automation.delete'))+'</button>':'');
+      const content='<section class="item" data-id="'+esc(item.id)+'"><div class="head"><span class="name">'+esc(item.name)+'</span><span class="muted">'+(item.enabled?'● Aktiv':'○ Deaktiviert')+'</span></div><div class="muted-note">'+triggerIcon+' '+esc(triggerLabels[trigger.type]||trigger.type)+' · '+esc(triggerDetail)+'</div>'+targetsHtml+(conditionBadges?'<div class="zp-condition-icons">'+conditionBadges+'</div>':'')+(actions?'<div class="actions">'+actions+'</div>':'')+'</section>';
+      const iconBadges=conditionBadges?'<span class="zp-accordion-condition-icons">'+conditionBadges+'</span>':'';
+      return '<details class="zp-schedule-accordion" data-disclosure-key="auto:'+esc(item.id)+'"><summary><span class="zp-accordion-title">'+esc(item.name)+'</span><span class="zp-accordion-meta">'+(item.enabled?'● Aktiv':'○ Deaktiviert')+'</span>'+iconBadges+'<span class="zp-accordion-chevron" aria-hidden="true">⌄</span></summary><div class="zp-schedule-accordion-content">'+content+'</div></details>';
     }).join('');
     this.innerHTML='<ha-card><header class="zp-automation-head"><div><h2>'+esc(this.config?.title||this.t('automation.title'))+'</h2><p>'+esc(this.t('automation.description'))+'</p></div><div class="zp-automation-actions"><button id="automation-reload">'+esc(this.t('automation.reload'))+'</button><button class="primary" id="automation-create">＋ '+esc(this.t('wizard.title'))+'</button></div></header><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.time_section'))+'</h3></div>'+(scheduleRows||'<p class="muted">'+esc(this.t('automation.empty_time'))+'</p>')+'</section><section class="zp-automation-section"><div class="zp-automation-section-head"><h3>'+esc(this.t('automation.event_section'))+'</h3></div>'+(eventRows||'<p class="muted">'+esc(this.t('automation.empty_event'))+'</p>')+'</section><dialog id="dialog" class="dialog"></dialog><dialog id="entityPicker" class="dialog entity-picker-dialog"></dialog><dialog id="event-dialog" class="dialog zp-event-dialog"></dialog></ha-card>';
     const style=document.createElement('style');
