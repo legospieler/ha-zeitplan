@@ -913,6 +913,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         log(current, status, message, triggered_at)
         await persist()
 
+    async def update_limit_log(automation_id: str, message: str, triggered_at, attempt_count: int) -> None:
+        """Update the existing execution-limit log entry instead of appending a new one.
+
+        When the daily/hourly execution limit is already reached and the trigger
+        fires again, this replaces the timestamp and message of the *most recent*
+        limit entry for this automation so that only a single entry accumulates
+        per period instead of one per trigger.
+        """
+        existing = next(
+            (
+                entry for entry in reversed(data["history"])
+                if entry.get("schedule_id") == automation_id
+                and entry.get("status") == "skipped"
+                and entry.get("event_type") == "execution"
+                and "Execution limit reached" in entry.get("message", "")
+            ),
+            None,
+        )
+        if existing is not None:
+            from homeassistant.util import dt as dt_util
+            existing["at"] = (triggered_at or dt_util.now()).isoformat()
+            existing["message"] = message
+            await persist()
+        else:
+            # First time the limit is hit in this period: create a regular entry
+            await log_dispatch(automation_id, "skipped", message, triggered_at)
+
     dispatcher = AutomationDispatcher(
         resolve_automation=resolve_automation,
         evaluate_conditions=evaluate_automation_conditions,
@@ -921,6 +948,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         max_concurrent=1,
         execution_limits=data["execution_limits"],
         persist_execution_limits=persist,
+        update_limit_log=update_limit_log,
     )
     data["dispatcher"] = dispatcher
     entry.async_on_unload(dispatcher.stop)
