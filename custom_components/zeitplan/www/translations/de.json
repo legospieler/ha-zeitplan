@@ -928,5 +928,12 @@
   "detail.season": "Saison / Zeitraum",
   "detail.outside": "außerhalb",
   "detail.inside": "innerhalb",
-  "detail.read_only": "Du hast für diesen Zeitplan nur Leserechte."
+  "detail.read_only": "Du hast für diesen Zeitplan nur Leserechte.",
+  "toolbar": {
+    "new_schedule": "Neue Automation"
+  },
+  "automation": {
+    "add_time": "Neue Automation",
+    "add_event": "Neue Automation"
+  }
 }
