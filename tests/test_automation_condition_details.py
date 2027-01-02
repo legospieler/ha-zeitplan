@@ -17,7 +17,7 @@ def test_automation_condition_badges_walk_nested_conditions():
     end = card.index("\n  conditionBadges(schedule)", start)
     method = card[start:end]
     assert "const visit=node=>" in method
-    assert "node.operator==='and'||node.operator==='or'" in method
+    assert "operator==='and'||operator==='or'" in method
     assert "visit(automation?.conditions);" in method
 
 
@@ -49,7 +49,7 @@ def test_condition_label_covers_real_automation_condition_types_and_legacy_array
     assert "if(Array.isArray(node))" in method
     assert "node.state==='off'" in method
     assert "node.equal!==undefined" in method
-    assert "season.start_anchor" in method
+    assert "season[side+'_anchor']" in method
 
 
 def test_automation_condition_badges_cover_calendar_vacation_and_season():
