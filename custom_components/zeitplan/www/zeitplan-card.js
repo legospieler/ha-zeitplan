@@ -964,7 +964,11 @@ class ZeitplanCard extends HTMLElement {
     const execution=this.executionStatus(event);
     const executionLabels={'✓':'Ausgeführt','✓!':'Teilweise ausgeführt','!':'Fehler','⊘':'Übersprungen','?':'Ausführungsstatus unbekannt','◷':'Noch nicht ausgeführt'};
     const executionBadge='<span class="cal-status" role="img" aria-label="'+executionLabels[execution]+'" title="'+executionLabels[execution]+'">'+execution+'</span>';
-    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+executionBadge+' '+time+' · '+esc(event.name)+'</b>'+snapshot+'</button>';
+    const owner=event.owner_kind==='automation'?(this.data?.automations||[]).find(a=>a.id===event.schedule_id):(this.data?.schedules||[]).find(s=>s.id===event.schedule_id);
+    const badgeObj=event.owner_kind==='automation'?{condition:owner?.conditions}:owner;
+    const condBadges=owner?this.conditionBadges(badgeObj):'';
+    const condBadgesHtml=condBadges?'<span class="cal-event-condition-badges">'+condBadges+'</span>':'';
+    return '<button class="cal-event '+colorClass+(allDay?' all-day':'')+'" data-armed-period="'+esc(event.schedule_id)+'" data-armed-kind="'+esc(event.owner_kind||'')+'" data-armed-start="'+esc(event.start)+'" data-armed-date="'+esc(calendarDate||this.calendarKey(start))+'"><b>'+executionBadge+' '+time+' · '+esc(event.name)+'</b>'+condBadgesHtml+snapshot+'</button>';
   }
   showArmedPeriodDetails(event, selectedDate) {
     const ownerKind=event.owner_kind||((this.data?.automations||[]).some(item=>item.id===event.schedule_id)?'automation':'schedule');
