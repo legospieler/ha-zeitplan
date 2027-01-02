@@ -928,5 +928,12 @@
   "detail.season": "Season / period",
   "detail.outside": "outside",
   "detail.inside": "inside",
-  "detail.read_only": "You have read-only access to this schedule."
+  "detail.read_only": "You have read-only access to this schedule.",
+  "toolbar": {
+    "new_schedule": "New automation"
+  },
+  "automation": {
+    "add_time": "New automation",
+    "add_event": "New automation"
+  }
 }
