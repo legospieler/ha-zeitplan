@@ -742,12 +742,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 continue
 
             if target.get("_no_action"):
-                log(
-                    schedule, "skipped",
-                    f"Aktion {index}: {entity_id}: {target.get('_skip_reason', 'Keine Aktion')}",
-                    due, entity_id=entity_id, label_id=target.get("label_id"),
-                )
-                await persist()
+                # Domain has "no action" configured – skip silently without a log entry
+                # so the execution status stays "executed" instead of "partially executed".
                 continue
 
             domain, service = target["service"].split(".", 1)
