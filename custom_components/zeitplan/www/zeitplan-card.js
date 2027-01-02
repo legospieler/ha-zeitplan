@@ -3546,6 +3546,8 @@ class ZeitplanAutomationsCard extends ZeitplanCard {
     try {
       const result=await Promise.all([this.ws({type:'zeitplan/list'}),this.ws({type:'zeitplan/automation/list'})]);
       this.data=result[0];this.automations=result[1]||[];
+      const profile=this.data?.access_profile||{},permissions=profile.permissions||{},isAdmin=profile.admin||false;
+      this._accessPermissions={canCreate:isAdmin||!!permissions.create,canEdit:isAdmin||!!permissions.edit,canDelete:isAdmin||!!permissions.delete,canToggle:isAdmin||!!permissions.toggle};
       if(this.querySelector('dialog[open]')){this._pendingRender=true;return;}
       this._pendingRender=false;this.renderAutomations();
     } catch(error) {
