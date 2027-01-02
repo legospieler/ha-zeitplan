@@ -74,4 +74,5 @@ class ConditionRendererRuntimeTests(unittest.TestCase):
         if node is None:
             self.skipTest("Node.js is required for frontend condition renderer fixtures")
         script = Path(__file__).with_name("test_condition_renderer.js")
-        subprocess.run([node, str(script)], check=True, capture_output=True, text=True)
+        result = subprocess.run([node, str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
