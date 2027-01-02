@@ -45,6 +45,18 @@ jobs:
           else
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Read release notes
+        if: steps.meta.outputs.should_release == 'true'
+        id: notes
+        shell: bash
+        run: |
+          NOTES_FILE="release-notes/${{ steps.meta.outputs.version }}.md"
+          if [[ -f "$NOTES_FILE" ]]; then
+            echo "body_path=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+          else
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release notes file found at $NOTES_FILE – using fallback body."
+          fi
       - name: Create immutable release tag
         if: steps.meta.outputs.should_release == 'true'
         shell: bash
@@ -52,8 +64,18 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           git tag "$VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/$VERSION"
-      - name: Publish GitHub release
-        if: steps.meta.outputs.should_release == 'true'
+      - name: Publish GitHub release (with notes file)
+        if: steps.meta.outputs.should_release == 'true' && steps.notes.outputs.body_path != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: ZeitPlan ${{ steps.meta.outputs.version }}
+          body_path: ${{ steps.notes.outputs.body_path }}
+          make_latest: ${{ steps.meta.outputs.make_latest }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          fail_on_unmatched_files: false
+      - name: Publish GitHub release (fallback body)
+        if: steps.meta.outputs.should_release == 'true' && steps.notes.outputs.body_path == ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.version }}
@@ -90,6 +112,18 @@ jobs:
           else
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Read release notes
+        if: steps.meta.outputs.should_release == 'true'
+        id: notes
+        shell: bash
+        run: |
+          NOTES_FILE="release-notes/${{ steps.meta.outputs.version }}.md"
+          if [[ -f "$NOTES_FILE" ]]; then
+            echo "body_path=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+          else
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release notes file found at $NOTES_FILE – using fallback body."
+          fi
       - name: Create immutable beta release tag
         if: steps.meta.outputs.should_release == 'true'
         shell: bash
@@ -97,8 +131,18 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           git tag "$VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/$VERSION"
-      - name: Publish GitHub pre-release
-        if: steps.meta.outputs.should_release == 'true'
+      - name: Publish GitHub pre-release (with notes file)
+        if: steps.meta.outputs.should_release == 'true' && steps.notes.outputs.body_path != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: ZeitPlan ${{ steps.meta.outputs.version }}
+          body_path: ${{ steps.notes.outputs.body_path }}
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: false
+      - name: Publish GitHub pre-release (fallback body)
+        if: steps.meta.outputs.should_release == 'true' && steps.notes.outputs.body_path == ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.version }}
