@@ -26,6 +26,7 @@ class AutomationDispatcher:
         max_concurrent: int = 1, monotonic: Callable[[], float] | None = None,
         execution_limits: dict[str, dict[str, Any]] | None = None,
         persist_execution_limits: Callable[[], Awaitable[None]] | None = None,
+        update_limit_log: Callable[[str, str, datetime, int], Awaitable[None]] | None = None,
     ) -> None:
         if type(max_concurrent) is not int or max_concurrent < 1:
             raise ValueError("max_concurrent must be a positive integer")
@@ -40,6 +41,7 @@ class AutomationDispatcher:
         self._monotonic = monotonic
         self._execution_limits = execution_limits if execution_limits is not None else {}
         self._persist_execution_limits = persist_execution_limits
+        self._update_limit_log = update_limit_log
         self._stopped = False
 
     def _now(self) -> float:
@@ -161,7 +163,10 @@ class AutomationDispatcher:
                     used = usage.get('count', 0) if usage.get('period_key') == period_key else 0
                     if used >= max_runs:
                         message = f"Execution limit reached ({max_runs} per {period})"
-                        await self._log(automation_id, "skipped", message, triggered_at)
+                        if self._update_limit_log is not None:
+                            await self._update_limit_log(automation_id, message, triggered_at, used)
+                        else:
+                            await self._log(automation_id, "skipped", message, triggered_at)
                         return DispatchResult(automation_id, trigger_id, "limit", message)
                     self._execution_limits[automation_id] = {"period_key": period_key, "count": used + 1}
                     if self._persist_execution_limits is not None:
