@@ -19,7 +19,11 @@ concurrency:
 
 jobs:
   merge-and-release:
-    if: github.event.workflow_run.event == 'pull_request'
+    # Nur PRs des Repository-Eigentümers aus diesem Repository (keine Forks).
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login == github.repository_owner
     runs-on: ubuntu-latest
     steps:
       - name: Find the beta pull request for this commit
@@ -28,9 +32,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
         shell: bash
         run: |
-          PR_NUMBER="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.base.ref == "beta" and .head.sha == env.SHA and .state == "open" and .draft == false)][0].number // empty')"
+          PR_NUMBER="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.base.ref == "beta" and .head.sha == env.SHA and .state == "open" and .draft == false and .head.repo.full_name == env.REPO and .user.login == env.OWNER)][0].number // empty')"
           if [[ -z "$PR_NUMBER" ]]; then
             echo "No open, ready beta PR found for $SHA; nothing to merge."
             exit 0
@@ -64,7 +69,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           REPO: ${{ github.repository }}
-        run: gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --delete-branch=false
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --delete-branch=false --match-head-commit "$SHA"
 
       - name: Check out the updated beta branch
         if: steps.pr.outputs.number != '' && steps.checks.outputs.ready == 'true'
