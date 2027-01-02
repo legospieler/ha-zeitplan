@@ -17,7 +17,7 @@ def test_automation_condition_badges_walk_nested_conditions():
     end = card.index("\n  conditionBadges(schedule)", start)
     method = card[start:end]
     assert "const visit=node=>" in method
-    assert "operator==='and'||operator==='or'" in method
+    assert "const operator=node.operator||" in method
     assert "visit(automation?.conditions);" in method
 
 
@@ -39,7 +39,7 @@ def test_calendar_automation_details_use_shared_condition_tree_renderer():
 def test_condition_label_covers_real_automation_condition_types_and_legacy_arrays():
     card = (WWW / "zeitplan-card.js").read_text(encoding="utf-8")
     start = card.index("  conditionLabel(node) {")
-    end = card.index("\\n  conditionBadgesForAutomation(automation)", start)
+    end = card.index("\n  conditionBadgesForAutomation(automation)", start)
     method = card[start:end]
     for condition_type in (
         "home", "away", "zone", "state", "numeric_state", "template",
@@ -55,7 +55,7 @@ def test_condition_label_covers_real_automation_condition_types_and_legacy_array
 def test_automation_condition_badges_cover_calendar_vacation_and_season():
     card = (WWW / "zeitplan-card.js").read_text(encoding="utf-8")
     start = card.index("  conditionBadgesForAutomation(automation) {")
-    end = card.index("\\n  conditionBadges(schedule)", start)
+    end = card.index("\n  conditionBadges(schedule)", start)
     method = card[start:end]
     for condition_type in ("calendar", "vacation", "season"):
         assert f"type==='{condition_type}'" in method
