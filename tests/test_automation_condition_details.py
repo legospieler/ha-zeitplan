@@ -1,4 +1,8 @@
 from pathlib import Path
+import shutil
+import subprocess
+
+import unittest
 
 
 WWW = Path(__file__).parents[1] / "custom_components/zeitplan/www"
@@ -61,3 +65,14 @@ def test_automation_condition_badges_cover_calendar_vacation_and_season():
         assert f"type==='{condition_type}'" in method
     for badge in ("badge.calendar", "badge.vacation", "badge.season"):
         assert badge in method
+
+
+
+class ConditionRendererRuntimeTests(unittest.TestCase):
+    def test_condition_renderer_runtime_fixtures(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is required for frontend condition renderer fixtures")
+        script = Path(__file__).with_name("test_condition_renderer.js")
+        result = subprocess.run([node, str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
