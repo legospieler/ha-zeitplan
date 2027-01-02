@@ -28,6 +28,36 @@ def test_calendar_automation_details_use_shared_condition_tree_renderer():
     end = card.index("\n  renderCalendar() {", start)
     method = card[start:end]
     assert "const conditionRoot=automation.conditions;" in method
-    assert "this.conditionLabel(node)" in method
-    assert "conditionTypeLabels" not in method
+    assert "this.conditionLabel(conditionRoot)" in method
+    assert "used-event-condition-card" in method
+    assert "used-event-condition-list" in method
     assert "Keine zusätzlichen Bedingungen" in method
+    assert "const conditionNodes=" not in method
+
+
+
+def test_condition_label_covers_real_automation_condition_types_and_legacy_arrays():
+    card = (WWW / "zeitplan-card.js").read_text(encoding="utf-8")
+    start = card.index("  conditionLabel(node) {")
+    end = card.index("\\n  conditionBadgesForAutomation(automation)", start)
+    method = card[start:end]
+    for condition_type in (
+        "home", "away", "zone", "state", "numeric_state", "template",
+        "time", "sun", "calendar", "vacation", "binary", "season",
+    ):
+        assert f"type==='{condition_type}'" in method
+    assert "if(Array.isArray(node))" in method
+    assert "node.state==='off'" in method
+    assert "node.equal!==undefined" in method
+    assert "season.start_anchor" in method
+
+
+def test_automation_condition_badges_cover_calendar_vacation_and_season():
+    card = (WWW / "zeitplan-card.js").read_text(encoding="utf-8")
+    start = card.index("  conditionBadgesForAutomation(automation) {")
+    end = card.index("\\n  conditionBadges(schedule)", start)
+    method = card[start:end]
+    for condition_type in ("calendar", "vacation", "season"):
+        assert f"type==='{condition_type}'" in method
+    for badge in ("badge.calendar", "badge.vacation", "badge.season"):
+        assert badge in method
